@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 12 of 80.** The offline workspace supports editing direction markers on the active layer in 3D and 2D. The circuit model and electrical components are pending.
+**Step 13 of 80.** The Python core now defines the circuit model and stable IDs. The offline workspace still edits non-electrical direction markers. Component definitions and placement are pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 10 | Added layer creation, selection, renaming, hiding, isolation, restoration and confirmed deletion. Camera fit covers the visible stack. |
 | 11 | Added a locked 2D view with coordinate rulers, active-layer picker and independent pan and zoom. Both views share the cursor and layer state. |
 | 12 | Added selection, grid-snapped movement, quarter turns and confirmed deletion for non-electrical markers in both views. |
+| 13 | Added immutable circuit snapshots, UUIDs, SI parameters, explicit references, revision tracking and checked in-memory JSON exchange. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -35,4 +36,8 @@ Step 11 passed 28 tests each in Chrome and Edge, plus lint, strict type checking
 
 Step 12 passed 35 browser tests each in Chrome and Edge, lint, strict type checking and the two standalone solver cases. Five initial failures exposed overlapping accessible names for the layer picker and delete controls. Distinct names resolved them with the existing tests unchanged. New tests cover cross-view editing, the same XY point on two layers, invalid moves, selection, deletion and interrupted touch gestures. Touch input was emulated. Marker labels can overlap at low zoom. Markers reset on reload and supply no electrical validation.
 
-**Next step upon request** — Step 13. Define the circuit data model and stable identifiers.
+Step 13 passed 38 model tests, both standalone solver references and 35 browser tests each in Chrome and Edge. Ruff, strict TypeScript and actionlint passed. A targeted check showed that the JSON decoder rounded 1e-999 to zero. The model now rejects silent underflow and tests genuine zero separately. A long validation line flagged by Ruff was corrected. These checks cover data integrity. The model has no component library, editor bridge or electrical analysis yet.
+
+Running pytest directly initially failed to import the core, while the npm command worked. Setting the repository root as the pytest import path fixed direct invocation.
+
+**Next step upon request** — Step 14. Establish the component library.

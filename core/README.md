@@ -1,3 +1,55 @@
 # Circuit core
 
-Reserved for Python circuit representation, validation, project storage, solver jobs and result mapping. Keep coordinate handling separate from electrical connectivity.
+The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. Project files, editor integration and solver jobs are separate roadmap steps.
+
+## Build and revise a circuit
+
+Run this example from the repository root with Python 3.12. It creates two coincident contacts, explicitly links them and verifies that a layer rename preserves contact identity.
+
+```python
+from dataclasses import replace
+from core.circuit import Circuit, Junction, Layer, Via
+
+base = Layer(name="Base", z=0)
+upper = Layer(name="Upper", z=5)
+a = Junction(layer_id=base.id, x=2, y=3)
+b = Junction(layer_id=upper.id, x=2, y=3)
+separate = Circuit(layers=(base, upper), junctions=(a, b))
+link = Via(junction_ids=(a.id, b.id))
+joined = replace(separate, vias=(link,))
+renamed = replace(joined, layers=(base, replace(upper, name="Read plane")))
+
+assert separate.vias == ()
+assert renamed.vias[0].junction_ids == (a.id, b.id)
+assert renamed.id == separate.id
+assert len({separate.revision, joined.revision, renamed.revision}) == 3
+assert Circuit.from_json(renamed.to_json()) == renamed
+```
+
+Records are frozen. Use tuples for collections and `dataclasses.replace` to edit an existing object. Create a fresh instance for a new object. Constructing or replacing a circuit validates the entire candidate and raises `ModelError` on a structural error. References must be updated or removed in the same revision as any deletion.
+
+## Schema and identity
+
+| Record | Meaning |
+| --- | --- |
+| Circuit | One or more layers, component instances, junctions, wires, vias, named nets and a schema version. |
+| Layer | Unique name and integer schematic height. Visibility and camera state stay in the editor. |
+| Component | Unique display reference, kind key, layer ID, integer XY, quarter-turn orientation, ordered terminals and named parameters. |
+| Terminal | Pin with its own ID and a name unique within the component. Terminal order is significant for signed quantities. |
+| Parameter | A named value owned by a component. Supply a finite number in the indicated SI unit. For example, 10 kΩ is represented by 10000 and `ohm`. |
+| Junction | Explicit contact point on one layer. |
+| Wire | References two distinct terminal or junction IDs on one layer. |
+| Via | References at least two junctions at equal XY, each on a different layer. An intervening layer needs its own listed contact to participate. |
+| Net | A unique name and a terminal or junction anchor. Determining the full set of connected endpoints is deferred to connectivity analysis. |
+
+All records except parameters have canonical UUIDv4 identifiers unique within a circuit, including nested terminals. Names are compared with Unicode normalization and case folding. Parameters are keyed by name within a component. Schematic coordinates have no physical scale.
+
+The accepted unit tokens are `1` (dimensionless), `V`, `A`, `ohm`, `S`, `F`, `H`, `s`, `Hz`, `K` and `m`. The model uses binary64 numbers. JSON input rejects overflow, nonfinite values and nonzero values that would become zero. Device-specific unit matching, parameter ranges and pin definitions belong to the component library.
+
+## Exchange and revisions
+
+`to_json()` and `from_json()` exchange circuit records in memory. All schema fields are mandatory on input, including IDs and empty collections. Unexpected fields, duplicate keys and unknown versions fail validation. Application project files will also need workspace data.
+
+`revision` is the SHA-256 digest of the Python model's normalized JSON representation including schema version and IDs. Collections are sorted by ID, parameters by name and via contacts by junction ID for this calculation. Terminal order is preserved. Renames, moves and value changes produce a new revision. Restoring identical content restores its revision. Electrically equivalent circuits can have different revisions. Future result mapping must also account for analysis settings and solver inputs.
+
+Run `npm run test:model` to check the contract independently of ngspice.

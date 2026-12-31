@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the Python circuit model with stable UUIDs, ordered terminals, SI quantities, explicit connections, structural validation and deterministic revisions. Added a separate circuit model test stage locally and on GitHub Actions.
+
 - Added direction markers on the active layer with selection, snapped movement, 90° rotation and confirmed deletion in 3D and 2D. The inspector lists markers and shows the selected position and orientation. Layer deletion warns how many markers will be removed.
 
 - Added the 2D active-layer workspace with coordinate rulers, a layer picker, independent pan and zoom, and keyboard switching between 2D and 3D.

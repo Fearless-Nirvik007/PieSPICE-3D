@@ -1,6 +1,6 @@
 # Development checks
 
-Run these checks from the repository root after [dependency setup](README.md#development-setup). The tests exercise the development tools and application shell. Future electrical features and memory models require separate verification and [scientific validation](VALIDATION.md).
+Run these checks from the repository root after [dependency setup](README.md#development-setup). The tests exercise the development tools, circuit data model and application shell. Future electrical features and memory models require separate verification and [scientific validation](VALIDATION.md).
 
 ## Windows PowerShell
 
@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Circuit model tests check the identity of edited and replaced records, reference integrity, explicit contacts on stacked planes, terminal order, quantity representation and revision stability. They also reject malformed exchange data and nonzero inputs that would silently round to zero. These are structural checks. Electrical correctness requires separate evidence.
+
 Marker checks exercise selection, snapped movement, projected direction, cancellation, layer separation, confirmation, keyboard use and emulated touch. Tests calculate pointer positions from the displayed plane corners and compare committed coordinates with the inspector. They also interrupt a drag with a second touch and check that the original location survives. No physical touch hardware or electrical behavior is verified by these checks.
 
 Layer checks cover name validation, identity and height after deletion, isolation and visibility recovery, elevated stacks in all camera presets, keyboard and pointer use, modal confirmation, narrow screens and reload. An empty electrical results panel is expected.
@@ -41,6 +43,7 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | --- | --- |
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
+| `npm run test:model` | pytest checks immutable circuit snapshots and in-memory data exchange without a solver or browser. |
 | `npm run test:solver` | pytest runs the console solver twice in fresh temporary directories. It checks the midpoint and signed source current against the [analytical values](PHYSICS.md). |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 

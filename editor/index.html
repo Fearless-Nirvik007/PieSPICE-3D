@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PieSPICE 3D</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="#59e1c8" fill-rule="evenodd" d="M1 9 16 1 31 9 16 17ZM13 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/>
+        <path fill="none" stroke="#82afff" stroke-width="2.5" d="m2 16 14 7 14-7M2 23l14 7 14-7"/>
+        <path stroke="#59e1c8" stroke-width="2.5" d="M16 15v15"/>
+      </svg>
+      PieSPICE <span>3D</span>
+    </div>
+    <nav aria-label="Application menus"></nav>
+    <div id="layout" role="group" aria-label="Panel visibility">
+      <button data-icon="left" data-panel="explorer" aria-label="Explorer"></button>
+      <button data-icon="bottom" data-panel="output" aria-label="Output"></button>
+      <button data-icon="right" data-panel="inspector" aria-label="Inspector"></button>
+    </div>
+  </header>
+  <div class="tools" role="group" aria-label="Circuit tools">
+    <button data-icon="undo" aria-label="Undo" disabled></button>
+    <button data-icon="redo" aria-label="Redo" disabled></button>
+    <i></i>
+    <button data-icon="pointer" disabled>Select</button>
+    <button data-icon="move" disabled>Move</button>
+    <button data-icon="wire" disabled>Wire</button>
+    <button data-icon="via" disabled>Via</button>
+    <button data-icon="probe" disabled>Probe</button>
+    <i></i>
+    <button data-icon="focus" disabled>Fit</button>
+    <button data-icon="check" class="check" disabled>Check</button>
+    <button data-icon="play" class="run" disabled>Run</button>
+  </div>
+  <div class="workspace">
+    <aside id="explorer" aria-label="Explorer">
+      <section>
+        <h2 data-icon="stack">Layers</h2>
+        <p>No layers</p>
+        <button disabled data-icon="plus">Add layer</button>
+      </section>
+      <section>
+        <h2 data-icon="parts">Components</h2>
+        <label data-icon="search"><input disabled type="search" placeholder="Search parts" aria-label="Search parts"></label>
+        <div class="parts">
+          <button disabled data-icon="resistor">Resistor</button>
+          <button disabled data-icon="source">Voltage source</button>
+          <button disabled data-icon="ground">Ground</button>
+          <button disabled data-icon="wire">Wire</button>
+          <button disabled data-icon="via">Via</button>
+        </div>
+      </section>
+      <section>
+        <h2 data-icon="connection">Connections</h2>
+        <p>No interlayer connections</p>
+      </section>
+    </aside>
+    <main>
+      <section class="scene" aria-label="Circuit workspace">
+        <div class="scene-bar">
+          <div class="mode">
+            <span data-icon="cube">3D stack</span>
+            <button disabled data-icon="plane">2D layer</button>
+          </div>
+          <button data-icon="expand" id="focus" aria-label="Focus mode" aria-pressed="false"></button>
+        </div>
+        <div class="empty">
+          <svg class="stack-art" viewBox="0 0 284 170" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="top" x2="1" y2="1">
+                <stop stop-color="#47d9ca" stop-opacity=".34"/><stop offset="1" stop-color="#257887" stop-opacity=".12"/>
+              </linearGradient>
+              <linearGradient id="base" x2="1" y2="1">
+                <stop stop-color="#427ede" stop-opacity=".24"/><stop offset="1" stop-color="#368cca" stop-opacity=".04"/>
+              </linearGradient>
+              <path id="plane" d="M46 0 142-38 238 0 142 38Z"/>
+              <g id="pad">
+                <ellipse rx="6" ry="3" fill="#101b27" stroke="currentColor" stroke-width="1.4"/>
+                <ellipse rx="2.2" ry="1.2" fill="currentColor"/>
+              </g>
+            </defs>
+            <g stroke="#425c75" stroke-dasharray="3 5">
+              <path d="M46 46v76M238 46v76M142 9v74M142 84v76M18 111l55 22m138 0 55-22M18 58l55-22m138 0 55 22"/>
+            </g>
+            <g stroke-linejoin="round">
+              <use href="#plane" y="122" fill="url(#base)" stroke="#659de9"/>
+              <path d="m46 122v4l96 38 96-38v-4l-96 38Z" fill="#244c79"/>
+              <use href="#plane" y="84" fill="url(#base)" stroke="#5998d9"/>
+              <path d="m46 84v4l96 38 96-38v-4l-96 38Z" fill="#295884"/>
+              <use href="#plane" y="46" fill="url(#top)" stroke="#6fe8d8" stroke-width="1.4"/>
+              <path d="m46 46v4l96 38 96-38v-4l-96 38Z" fill="#267b80"/>
+            </g>
+            <g color="#6be6d2">
+              <path d="m89 46 35-14 36 14 17-7m-71 14 18-7 36 14 35-14" stroke="currentColor" stroke-width="1.5"/>
+              <use href="#pad" x="124" y="32"/><use href="#pad" x="160" y="60"/>
+              <use href="#pad" x="106" y="53"/><use href="#pad" x="177" y="39"/>
+            </g>
+            <g color="#f3bd73">
+              <path stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" d="M89 46v76M195 46v76"/>
+              <use href="#pad" x="89" y="122"/><use href="#pad" x="195" y="122"/>
+              <use href="#pad" x="89" y="84"/><use href="#pad" x="195" y="84"/>
+              <use href="#pad" x="89" y="46"/><use href="#pad" x="195" y="46"/>
+            </g>
+          </svg>
+          <h1>Empty workspace</h1>
+          <p>Explore the layout and tools. Circuit editing and simulation are unavailable in this build.</p>
+          <div class="actions">
+            <button data-icon="book" data-guide="guide" class="primary">Workspace guide</button>
+            <button data-icon="keys" data-guide="shortcuts">Shortcuts</button>
+          </div>
+        </div>
+      </section>
+      <section id="output" aria-label="Output">
+        <div role="tablist" aria-label="Output views">
+          <button role="tab" id="results" data-icon="wave">Results</button>
+          <button role="tab" id="netlist" data-icon="code">Netlist</button>
+          <button role="tab" id="log" data-icon="log">Log</button>
+        </div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="results">No simulation results</div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="netlist" hidden>No netlist generated. This view will show the devices, connections and SPICE directives sent to ngspice.</div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="log" hidden>No solver messages</div>
+      </section>
+    </main>
+    <aside id="inspector" aria-label="Inspector">
+      <section>
+        <h2 data-icon="sliders">Inspector</h2>
+        <p>Nothing selected</p>
+      </section>
+      <section>
+        <h2 data-icon="wave">Analysis</h2>
+        <p>No analysis configured</p>
+        <button disabled data-icon="settings">Analysis settings</button>
+        <button id="show-netlist" data-icon="code">View netlist</button>
+      </section>
+    </aside>
+  </div>
+  <footer>
+    <span data-icon="monitor">Local workspace</span>
+    <span id="notice" role="status"></span>
+    <button data-guide="shortcuts" data-icon="keys">Shortcuts</button>
+  </footer>
+  <dialog aria-labelledby="heading">
+    <form method="dialog">
+      <h2 id="heading"></h2>
+      <button data-icon="close" aria-label="Close" autofocus></button>
+    </form>
+    <div id="guide">
+      <h3>Arrange the workspace</h3>
+      <p>The three panel buttons at the top toggle the explorer, output and inspector. Focus mode hides all three temporarily. Use View → Reset layout to bring everything back.</p>
+      <h3>Read the circuit</h3>
+      <p>The left panel is for layers, parts and vertical connections. The right panel is for selection details and analysis settings. Dimmed tools are unavailable in this build.</p>
+      <h3>Understand a netlist</h3>
+      <p>A netlist describes the circuit in text. PieSPICE will generate it from the drawing and analysis settings. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
+      <h3>Review a simulation</h3>
+      <p>Netlist will show the input to ngspice. Results will hold measurements and plots. Log will show solver messages. This build cannot generate a netlist or run a circuit.</p>
+    </div>
+    <div id="shortcuts">
+      <dl></dl>
+      <p>Use arrow keys within menus and output tabs. Press Enter to choose a command and Esc to close a menu or dialog.</p>
+    </div>
+    <div id="about">
+      <p>PieSPICE 3D · Development build</p>
+      <p>Offline workspace for multilayer circuit research. This build provides the interface only. No electrical results are computed or validated.</p>
+    </div>
+  </dialog>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

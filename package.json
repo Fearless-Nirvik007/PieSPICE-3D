@@ -2,6 +2,9 @@
   "name": "piespice-3d",
   "private": true,
   "scripts": {
+    "dev": "vite editor --host 127.0.0.1",
+    "build": "node scripts/build.mjs",
+    "pretest:browser": "npm run build",
     "check": "npm run lint && npm run typecheck && npm run test:solver && npm run test:browser",
     "lint": "python -m ruff check core tests && python -m ruff format --check core tests",
     "typecheck": "tsc --noEmit",

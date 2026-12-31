@@ -1,0 +1,174 @@
+import { renderIcons } from "./icons";
+import { installMenus, type Command } from "./menus";
+
+const byId = (id: string) => document.getElementById(id)!;
+const panels = [...document.querySelectorAll<HTMLButtonElement>("[data-panel]")];
+const dialog = document.querySelector("dialog")!;
+const storageKey = "piespice.layout.v1";
+const hidden = new Set<string>();
+let focusing = false;
+
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+  for (const button of panels) {
+    const id = button.dataset.panel!;
+    if (Array.isArray(stored) && stored.includes(id)) hidden.add(id);
+  }
+} catch {
+  // Private browsing, file URLs or damaged preferences can leave storage unavailable.
+}
+
+function refresh() {
+  for (const button of panels) {
+    const id = button.dataset.panel!;
+    const visible = !focusing && !hidden.has(id);
+    byId(id).hidden = !visible;
+    button.setAttribute("aria-controls", id);
+    button.setAttribute("aria-pressed", String(visible));
+    button.title = (visible ? "Hide " : "Show ") + button.getAttribute("aria-label");
+  }
+  byId("focus").setAttribute("aria-pressed", String(focusing));
+  byId("focus").title = (focusing ? "Exit focus mode" : "Focus mode") + " (Shift+F)";
+  byId("notice").textContent = focusing ? "Focus mode · Esc to exit" : "Development build";
+}
+
+function saveLayout() {
+  focusing = false;
+  refresh();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify([...hidden]));
+  } catch {
+    byId("notice").textContent = "Layout saved for this session only";
+  }
+}
+
+const panelCommands = panels.map(button => {
+  const id = button.dataset.panel!;
+  const command = {
+    label: button.getAttribute("aria-label")!,
+    checked: () => !byId(id).hidden,
+    run() {
+      if (byId(id).hidden) hidden.delete(id);
+      else hidden.add(id);
+      saveLayout();
+      if (!byId(id).hidden) byId(id).scrollIntoView({ block: "nearest" });
+    },
+  };
+  button.onclick = command.run;
+  return command;
+});
+
+const focusMode = {
+  label: "Focus mode", key: "Shift+F", checked: () => focusing,
+  run() {
+    focusing = !focusing;
+    refresh();
+  },
+};
+byId("focus").onclick = focusMode.run;
+
+const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+const views = [...document.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+function selectTab(tab: HTMLButtonElement) {
+  for (const item of tabs) {
+    item.tabIndex = item === tab ? 0 : -1;
+    item.setAttribute("aria-selected", String(item === tab));
+  }
+  for (const view of views) view.hidden = view.getAttribute("aria-labelledby") !== tab.id;
+}
+tabs.forEach((tab, index) => {
+  const view = views.find(view => view.getAttribute("aria-labelledby") === tab.id)!;
+  view.id = tab.id + "-view";
+  tab.setAttribute("aria-controls", view.id);
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = event => {
+    const next: Record<string, number> = {
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      Home: 0, End: tabs.length - 1,
+    };
+    if (!Object.hasOwn(next, event.key)) return;
+    event.preventDefault();
+    const target = tabs[next[event.key]];
+    selectTab(target);
+    target.focus();
+  };
+});
+function showOutput(id: string) {
+  hidden.delete("output");
+  saveLayout();
+  const tab = tabs.find(item => item.id === id)!;
+  selectTab(tab);
+  tab.focus();
+  byId("output").scrollIntoView({ block: "nearest" });
+}
+const netlist = { label: "View netlist", run: () => showOutput("netlist") };
+byId("show-netlist").onclick = netlist.run;
+
+const help: Record<string, Command> = {};
+for (const [id, label] of Object.entries({
+  guide: "Workspace guide", shortcuts: "Keyboard shortcuts", about: "About PieSPICE 3D",
+})) {
+  help[id] = {
+    label,
+    run() {
+      byId("heading").textContent = label;
+      for (const section of dialog.querySelectorAll("div")) section.hidden = section.id !== id;
+      dialog.showModal();
+    },
+  };
+}
+help.shortcuts.key = "?";
+for (const button of document.querySelectorAll<HTMLElement>("[data-guide]")) {
+  button.onclick = help[button.dataset.guide!].run;
+}
+
+const closeMenu = installMenus({
+  File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
+  Edit: ["Undo", "Redo", "Select all", "Delete"],
+  View: [...panelCommands, focusMode, {
+    label: "Reset layout",
+    run() {
+      hidden.clear();
+      saveLayout();
+      selectTab(tabs[0]);
+    },
+  }, "Fit all", "Isolate layer", "Show all layers"],
+  Place: ["Resistor", "Voltage source", "Ground", "Wire", "Via"],
+  Circuit: ["Add layer", "Manage layers", "Check connections", "Trace net", netlist],
+  Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
+    { label: "View results", run: () => showOutput("results") },
+    { label: "View log", run: () => showOutput("log") }],
+  Help: Object.values(help),
+});
+
+const shortcuts = [
+  focusMode, help.shortcuts, { label: "Exit focus mode", key: "Esc" },
+];
+for (const command of shortcuts) {
+  const term = document.createElement("dt");
+  const key = document.createElement("dd");
+  term.textContent = command.label;
+  key.textContent = command.key!;
+  dialog.querySelector("dl")!.append(term, key);
+}
+document.addEventListener("keydown", event => {
+  const target = event.target as HTMLElement;
+  if (dialog.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+      target.isContentEditable || target.matches("input, textarea, select")) return;
+  if (event.key === "?") {
+    closeMenu(true);
+    help.shortcuts.run();
+  } else if ((event.shiftKey && event.key.toLowerCase() === "f") ||
+             (event.key === "Escape" && focusing)) {
+    closeMenu(true);
+    if (target.closest("aside, #output")) byId("focus").focus();
+    focusMode.run();
+  }
+});
+for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled")) {
+  button.title = (button.getAttribute("aria-label") || button.textContent) + " · Unavailable in this build";
+}
+renderIcons();
+selectTab(tabs[0]);
+refresh();

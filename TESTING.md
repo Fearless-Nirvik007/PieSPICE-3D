@@ -1,6 +1,6 @@
 # Development checks
 
-Run these checks from the repository root after [dependency setup](README.md#development-setup). The tests exercise the development tools. The application and memory models still need their own verification and [scientific validation](VALIDATION.md).
+Run these checks from the repository root after [dependency setup](README.md#development-setup). The tests exercise the development tools and application shell. Future electrical features and memory models require separate verification and [scientific validation](VALIDATION.md).
 
 ## Windows PowerShell
 
@@ -36,7 +36,7 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
 | `npm run test:solver` | pytest runs the console solver twice in fresh temporary directories. It checks the midpoint and signed source current against the [analytical values](PHYSICS.md). |
-| `npm run test:browser` | Vite builds a local bundle. Playwright checks for a visible cube, WebGL errors, script errors and unexpected requests in an offline page. |
+| `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 
 The divider tests use 1 part per million relative or 10⁻¹² absolute tolerance in the reported SI unit to allow for printed precision. A missing executable, a timeout, solver diagnostics flagged as errors or warnings, or a missing or duplicate reading fails the test. The tolerance applies only to these ideal cases.
 

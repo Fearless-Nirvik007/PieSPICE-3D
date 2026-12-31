@@ -151,7 +151,7 @@ export function installNavigation(
     event.preventDefault();
   });
   return {
-    view, reset,
+    view, reset, fit,
     commands: [
       { label: "Fit all", key: "F", run: fit },
       { label: "Reset camera", key: "0", run: reset },

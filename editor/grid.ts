@@ -1,11 +1,13 @@
 import { gridProjection, limit, major, origin, step, type GridPoint } from "./coordinates";
 import { installNavigation } from "./navigation";
+import type { Layer, LayerStack } from "./layers";
 
 type Screen = { x: number; y: number };
 type Projection = ReturnType<typeof gridProjection>;
 const xy = (point: Screen) => point.x + "," + point.y;
 
-function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn }: Projection) {
+function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn, activeZ, low, high }: Projection,
+  visible: Layer[]) {
   svg.replaceChildren();
   function add(tag: string, attrs: Record<string, string | number>, text = "") {
     const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -15,9 +17,22 @@ function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn }: Projection) {
     return node;
   }
   const corners = [[-limit, -limit], [limit, -limit], [limit, limit], [-limit, limit]];
-  add("polygon", {
-    class: "plane", points: corners.map(([x, y]) => xy(project(x, y))).join(" "),
-  });
+  const labels: { layer: Layer; anchor: Screen }[] = [];
+  const stacked = high !== low;
+  // Draw the inspected plane last so its grid remains legible through the stack.
+  for (const layer of [...visible.filter(row => row.z !== activeZ), ...visible.filter(row => row.z === activeZ)]) {
+    const vertices = corners.map(([x, y]) => project(x, y, layer.z));
+    const active = layer.z === activeZ;
+    const face = add("polygon", {
+      class: active ? "plane" : "context-plane",
+      points: vertices.map(xy).join(" "), "data-layer": layer.id,
+    });
+    if (stacked && active) face.classList.add("highlight");
+    if (stacked) {
+      const anchor = vertices.reduce((a, b) => a.x <= b.x ? a : b);
+      labels.push({ layer, anchor });
+    }
+  }
   for (let n = -limit + 1; !edgeOn && n < limit; n++) {
     if (n === 0) continue;
     const d = "M" + xy(project(n, -limit)) + "L" + xy(project(n, limit))
@@ -27,7 +42,7 @@ function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn }: Projection) {
 
   const center = project(0, 0);
   function axis(name: string, x: number, y: number, z: number, length: number) {
-    const at = (n: number) => project(n * x, n * y, n * z);
+    const at = (n: number) => project(n * x, n * y, activeZ + n * z);
     const tip = at(length);
     const distance = Math.hypot(tip.x - center.x, tip.y - center.y);
     if (distance < 16) return;
@@ -37,27 +52,36 @@ function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn }: Projection) {
     function offset(point: Screen, along: number, across: number) {
       return { x: point.x + ux * along - uy * across, y: point.y + uy * along + ux * across };
     }
-    const start = z ? center : at(-limit);
+    const start = z ? at(low - activeZ) : at(-limit);
     const color = "var(--" + name.toLowerCase() + ")";
     add("path", { class: "axis", d: "M" + xy(start) + "L" + xy(tip), stroke: color });
     add("polygon", {
       fill: color, points: [tip, offset(tip, -9, -4), offset(tip, -9, 4)].map(xy).join(" "),
     });
     add("text", { ...offset(tip, 14, 0), fill: color, class: "axis-name" }, name);
-    for (let n = z ? 1 : -limit; n <= length; n++) {
+    for (let n = z ? major : -limit; n <= length; n += major) {
       if (!n || n % major !== 0 || (!z && Math.abs(n) === limit && scale < 16)) continue;
       const point = at(n);
       add("path", { d: "M" + xy(offset(point, 0, -4)) + "L" + xy(offset(point, 0, 4)), stroke: color });
       if (distance / length >= 10 && (!edgeOn || z)) {
-        add("text", { ...offset(point, 0, y ? -14 : 14), class: "tick" }, String(n));
+        add("text", { ...offset(point, 0, y ? -14 : 14), class: "tick" }, String(z ? n + activeZ : n));
       }
     }
   }
   axis("X", 1, 0, 0, limit + 2);
   axis("Y", 0, 1, 0, limit + 2);
-  axis("Z", 0, 0, 1, 8);
+  axis("Z", 0, 0, 1, Math.max((low + high) / 2 + 8, high + 2) - activeZ);
   add("circle", { cx: center.x, cy: center.y, r: 3.5, class: "zero" });
-  if (scale >= 12 && !edgeOn) add("text", { x: center.x, y: center.y + 21, class: "tick" }, "0");
+  if (scale >= 12 && !edgeOn) {
+    add("text", { x: center.x, y: center.y + 21, class: "tick" }, activeZ ? "(0, 0)" : "0");
+  }
+  const occupied: number[] = [];
+  for (const { layer, anchor } of labels.reverse()) {
+    if (occupied.some(y => Math.abs(anchor.y - y) < 19)) continue;
+    occupied.push(anchor.y);
+    add("text", { x: anchor.x - 22, y: anchor.y, class: "layer-tag",
+      fill: layer.z === activeZ ? "var(--accent)" : "#a3caff" }, "L" + layer.id);
+  }
   const guides = add("path", { class: "guides" });
   const marker = add("circle", { class: "marker", r: 6 });
   return (point: GridPoint) => {
@@ -70,7 +94,7 @@ function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn }: Projection) {
   };
 }
 
-export function installGrid() {
+export function installGrid(stack: LayerStack) {
   const surface = document.getElementById("grid")!;
   const svg = document.querySelector<SVGSVGElement>("#projection")!;
   const values = document.querySelectorAll("#coordinates b");
@@ -86,7 +110,9 @@ export function installGrid() {
   function redraw() {
     const { width, height } = surface.getBoundingClientRect();
     if (!width || !height) return;
-    projection = gridProjection(width, height, navigation.view);
+    const visible = stack.visible;
+    projection = gridProjection(width, height, navigation.view, stack.active.z,
+      visible[0].z, visible[visible.length - 1].z);
     const { azimuth, elevation } = navigation.view;
     angles.textContent = "Az " + ((azimuth + 360) % 360).toFixed(1) + "° · El " + elevation.toFixed(1) + "°";
     hint.textContent = projection.edgeOn
@@ -94,17 +120,18 @@ export function installGrid() {
       : surface.classList.contains("pan-mode")
         ? "Drag to pan · Turn off the hand to rotate · Scroll or pinch to zoom"
         : normalHint;
-    mark = drawGrid(svg, projection);
+    mark = drawGrid(svg, projection, visible);
     mark(point);
   }
   new ResizeObserver(redraw).observe(surface);
 
   function move(next: GridPoint) {
-    if (point.x === next.x && point.y === next.y) return;
-    point = next;
+    if (point.x === next.x && point.y === next.y && point.z === stack.active.z) return;
+    point = { ...next, z: stack.active.z };
     mark?.(point);
     values[0].textContent = String(point.x);
     values[1].textContent = String(point.y);
+    values[2].textContent = String(point.z);
   }
   function inspect(event: PointerEvent) {
     const rect = surface.getBoundingClientRect();
@@ -145,6 +172,11 @@ export function installGrid() {
   document.getElementById("origin")!.onclick = goHome.run;
   return {
     lines, origin: goHome, camera: navigation.commands,
+    layersChanged(refit: boolean) {
+      if (refit) navigation.fit();
+      move(point);
+      redraw();
+    },
     reset() { showLines(true); move(origin); navigation.reset(); },
   };
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added session layer creation, selection, naming, visibility, isolation, restoration and confirmed deletion. Grid inspection follows the active Z coordinate and camera fitting includes the visible stack.
+
 - Added camera rotation, pan, zoom, fit, reset and eight preset views with mouse, keyboard and touch controls. Pointer inspection pauses when XY is edge-on.
 
 - Added a right-handed 3D reference grid with live coordinates, pointer and keyboard inspection, grid visibility controls and automated projection tests. The standalone build now includes the Three.js license.

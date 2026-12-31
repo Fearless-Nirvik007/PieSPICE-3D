@@ -24,11 +24,15 @@ The first electrical model uses explicit resistor values. The diagram does not i
 
 ## Workspace coordinates
 
-The editor uses right-handed schematic coordinates. X and Y span the horizontal plane and +Z points up. The origin is a spatial reference, independent of electrical ground. Three.js projects reference geometry through an orthographic camera. An SVG overlay draws the projected lines and labels in CSS pixels. Ray intersections with Z = 0 use the same camera and viewport. No screen-space measurement creates a connection or sets a device parameter.
+The editor uses right-handed schematic coordinates. X and Y span the horizontal plane and +Z points up. The origin is a spatial reference, independent of electrical ground. Three.js projects reference geometry through an orthographic camera. An SVG overlay draws the projected lines and labels in CSS pixels. Ray intersections with the active layer use the same camera and viewport. No screen-space measurement creates a connection or sets a device parameter.
+
+### Layers
+
+The editor owns a session-only stack ordered by increasing Z. Identifiers increase monotonically within the session. Names and visibility can change independently of identity and height. Isolation temporarily overrides the hidden flags. Active-layer grid inspection is independent of drawing order. The five-unit display interval carries no physical or electrical assumptions.
 
 ### Camera navigation
 
-The orthographic camera orbits the origin. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The last fitted orientation sets the reference scale until Fit or a preset change. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
+The orthographic camera orbits the midpoint of the visible stack. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The fitted scale covers the projected XY footprint, visible Z span and axis tips. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
 
 ## Planned simulation controls
 

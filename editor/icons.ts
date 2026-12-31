@@ -1,4 +1,8 @@
 const icons: Record<string, string> = {
+  rename: "M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8",
+  trash: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
+  eye: "M2 12Q12-3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+  hidden: "M3 3l18 18M8 6q8-3 14 6l-3 4M5 8l-3 4q6 9 14 6",
   hand: "M6 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12 5l-4-6q-1-3 2-2l2 2z",
   minus: "M5 12h14",
   reset: "M4 5v6h6M4 11a8 8 0 1 1 2 7",
@@ -39,8 +43,9 @@ const icons: Record<string, string> = {
   close: "M5 5l14 14M5 19 19 5",
 };
 
-export function renderIcons() {
-  for (const node of document.querySelectorAll<HTMLElement>("[data-icon]")) {
+export function renderIcons(root: ParentNode = document) {
+  for (const node of root.querySelectorAll<HTMLElement>("[data-icon]")) {
+    if (node.querySelector(":scope > .icon")) continue;
     const path = icons[node.dataset.icon!];
     if (!path) throw new Error("Unknown icon " + node.dataset.icon);
     node.insertAdjacentHTML("afterbegin", `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`);

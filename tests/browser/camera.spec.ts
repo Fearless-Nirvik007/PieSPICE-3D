@@ -133,10 +133,17 @@ test("hand mode and zoom buttons keep a displayed point inspectable after resize
   await expect.poll(() => offset(page)).toEqual([30, -30]);
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(page.locator("#zoom-level")).toHaveText("125%");
+  // The viewport can resize before the grid's ResizeObserver runs. Use the
+  // redrawn plane as the signal that the marker has its new screen position.
+  const plane = page.locator(".plane");
+  const beforeResize = await plane.getAttribute("points");
   await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(plane).not.toHaveAttribute("points", beforeResize!);
   await page.locator("#grid").press("Shift+ArrowRight");
+  await expect(page.locator("#coordinates b")).toHaveText(["5", "0", "0"]);
   const marker = await page.locator(".marker").boundingBox();
   await page.locator("#grid").press("Home");
+  await expect(page.locator("#coordinates b")).toHaveText(["0", "0", "0"]);
   await page.mouse.move(marker!.x + marker!.width / 2, marker!.y + marker!.height / 2);
   await expect(page.locator("#coordinates b")).toHaveText(["5", "0", "0"]);
   await page.getByRole("button", { name: "Zoom out" }).click();

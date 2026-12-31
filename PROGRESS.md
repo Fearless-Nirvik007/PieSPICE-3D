@@ -43,4 +43,6 @@ Running pytest directly initially failed to import the core, while the npm comma
 
 Step 14 passed 38 circuit model tests, 28 library tests, two standalone solver references and 39 browser tests each in Chrome and Edge, plus lint and strict type checking. Both the development server and offline build displayed the catalog. Tests reject swapped source terminals, wrong units, missing values and unsupported built-in versions. Touch was emulated. The solver fixtures still use independent inputs. These checks provide no electrical validation for library instances.
 
+The first Step 14 run on main failed the existing camera resize test on Ubuntu. Delaying the resize callback locally reproduced the stale marker measurement and the unexpected origin reading. The test now waits for the plane to redraw and verifies both keyboard coordinates before checking the original pointer target. No production behavior or tolerances changed.
+
 **Next step upon request** — Step 15. Place and edit resistors.

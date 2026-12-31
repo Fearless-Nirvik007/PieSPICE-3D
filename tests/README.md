@@ -7,5 +7,6 @@
 - `browser/camera.spec.ts` checks preset directions, fit, projection under navigation, zoom bounds and mouse, keyboard and emulated touch controls.
 - `browser/layers.spec.ts` checks layer state, visibility recovery, height-aware projection, commands, dialogs and session reset.
 - `browser/planar.spec.ts` checks camera independence, layer selection, planar coordinate inspection, ruler behavior, keyboard controls and emulated touch in a narrow viewport.
+- `browser/objects.spec.ts` checks the same markers across both projections, edits on the active layer, rejected drops, gesture cancellation, keyboard operation, deletion and touch controls.
 
 See [Testing](../TESTING.md) for the commands. Keep fixtures small and independent of private measurements. Add application tests alongside each future feature.

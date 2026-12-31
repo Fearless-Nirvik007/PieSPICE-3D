@@ -1,7 +1,8 @@
 import { renderIcons } from "./icons";
 import type { LayerStack } from "./layers";
 
-export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => void, reveal: () => void) {
+export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => void,
+  markerCount: () => number, reveal: () => void) {
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.getElementById("layer-list")!;
   const picker = document.querySelector<HTMLSelectElement>("#plan-layer")!;
@@ -129,7 +130,9 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
     input.disabled = deleting;
     input.value = stack.active.name;
     warning.hidden = !deleting;
-    warning.textContent = "Delete “" + stack.active.name + "”? This cannot be undone.";
+    const count = markerCount();
+    const contents = count ? " and " + count + (count === 1 ? " marker" : " markers") : "";
+    warning.textContent = "Delete “" + stack.active.name + "”" + contents + "? This cannot be undone.";
     button("confirm-layer").textContent = deleting ? "Delete" : "Rename";
     button("confirm-layer").classList.toggle("danger", deleting);
     dialog.showModal();

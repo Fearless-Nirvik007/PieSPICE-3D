@@ -1,5 +1,7 @@
 # Editor
 
+`markers.ts` stores session annotations and projects their direction onto the SVG. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes active-marker drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
+
 `layers.ts` owns session layer state. `layer-panel.ts` binds the explorer, planar layer picker, inspector and layer dialogs to this state. The grid uses visible heights for 3D framing and the active height for inspection in both modes. Navigation keeps separate 3D and locked top-down 2D cameras.
 
 Run `npm run dev` from the repository root to preview changes on loopback. Run `npm run build` to package the [offline workspace](../docs/workspace.md). The build inlines the stylesheet and a single JavaScript bundle. Keep assets local and check the resulting file offline.

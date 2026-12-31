@@ -1,5 +1,6 @@
 import { gridProjection, limit, major, origin, step, type GridPoint } from "./coordinates";
 import { installNavigation } from "./navigation";
+import { installObjects } from "./object-editor";
 import type { Layer, LayerStack } from "./layers";
 
 type Screen = { x: number; y: number };
@@ -141,7 +142,8 @@ export function installGrid(stack: LayerStack) {
   let projection: Projection | undefined;
   let mark: ((point: GridPoint) => void) | undefined;
 
-  const navigation = installNavigation(surface, redraw, inspect);
+  const objects = installObjects(stack, surface, redraw, move, () => point);
+  const navigation = installNavigation(surface, redraw, inspect, objects);
   const hint = document.getElementById("grid-help")!;
   const angles = document.getElementById("angles")!;
   const normalHint = hint.textContent;
@@ -161,6 +163,7 @@ export function installGrid(stack: LayerStack) {
     } else hint.textContent = normalHint;
     mark = drawGrid(svg, projection, visible, navigation.planar);
     mark(point);
+    objects.draw(svg, projection, visible);
   }
   new ResizeObserver(redraw).observe(surface);
 
@@ -179,6 +182,11 @@ export function installGrid(stack: LayerStack) {
   }
   surface.onkeydown = event => {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (objects.key(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const stride = event.shiftKey ? major : 1;
     switch (event.key) {
       case "ArrowRight": move(step(point, stride, 0)); break;
@@ -210,11 +218,11 @@ export function installGrid(stack: LayerStack) {
   toggle.onclick = lines.run;
   document.getElementById("origin")!.onclick = goHome.run;
   return {
-    lines, origin: goHome, modes: navigation.modes, camera: navigation.commands,
+    lines, objects, origin: goHome, modes: navigation.modes, camera: navigation.commands,
     layersChanged(refit: boolean) {
       if (refit && !navigation.planar) navigation.fit();
       move(point);
-      redraw();
+      objects.layersChanged();
     },
     reset() { showLines(true); move(origin); navigation.resetLayout(); },
   };

@@ -1,4 +1,5 @@
 import { presets, viewFor, zoomAt, type Preset } from "./coordinates";
+import type { installObjects } from "./object-editor";
 
 type Position = { x: number; y: number };
 const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -6,6 +7,7 @@ const zoomStep = 1.25;
 
 export function installNavigation(
   surface: HTMLElement, redraw: () => void, inspect: (event: PointerEvent) => void,
+  objects: ReturnType<typeof installObjects>,
 ) {
   const selector = document.querySelector<HTMLSelectElement>("#camera-view")!;
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
@@ -94,6 +96,7 @@ export function installNavigation(
       if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
     }
     pointers.clear();
+    objects.cancelDrag();
     surface.classList.remove("dragging");
     view = next;
     selector.hidden = panButton.hidden = planar;
@@ -119,6 +122,8 @@ export function installNavigation(
   let start: Position;
   let dragging = false;
   let panning = false;
+  let editing = false;
+  let cameraOnly = false;
   const position = (event: PointerEvent) => ({ x: event.clientX, y: event.clientY });
   surface.onpointerdown = event => {
     if (event.button > 1 || pointers.size >= 2) return;
@@ -128,9 +133,14 @@ export function installNavigation(
     const point = position(event);
     if (!pointers.size) {
       start = point;
-      panning = view === plan || event.button === 1 || event.shiftKey || surface.classList.contains("pan-mode");
+      cameraOnly = event.button === 1 || event.shiftKey;
+      const hand = view === spatial && surface.classList.contains("pan-mode");
+      panning = view === plan || cameraOnly || hand;
+      editing = !cameraOnly && !hand && objects.begin(event);
       dragging = event.button === 1;
     } else {
+      objects.cancelDrag();
+      editing = false;
       dragging = true;
       panning = true;
     }
@@ -145,6 +155,11 @@ export function installNavigation(
     const point = position(event);
     if (!dragging && distance(point, start) < 4) return;
     dragging = true;
+    if (editing) {
+      objects.drag(event, false);
+      pointers.set(event.pointerId, point);
+      return;
+    }
     surface.classList.add("dragging");
     const rect = surface.getBoundingClientRect();
     const dx = (point.x - last.x) / rect.width;
@@ -161,7 +176,9 @@ export function installNavigation(
   };
   function finish(event: PointerEvent) {
     if (!pointers.delete(event.pointerId)) return;
-    if (!dragging && event.type === "pointerup") inspect(event);
+    if (event.type !== "pointerup") objects.cancelDrag();
+    else if (dragging && editing) objects.drag(event, true);
+    else if (!dragging && !cameraOnly) objects.click(event);
     if (!pointers.size) surface.classList.remove("dragging");
   }
   surface.onpointerup = surface.onpointercancel = surface.onlostpointercapture = finish;

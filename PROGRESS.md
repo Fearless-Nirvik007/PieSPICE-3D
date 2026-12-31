@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 7 of 80.** The offline application shell is ready for layout feedback. Circuit editing and simulation are pending.
+**Step 8 of 80.** The offline workspace has a 3D reference grid with coordinate inspection. Circuit editing and simulation are pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -11,6 +11,7 @@
 | 5 | Added local lint, strict type checking, two analytical solver cases, offline rendering and a GitHub Actions workflow. |
 | 6 | Reviewed the workspace, menu and tool layout using an offline mockup. Compared stack, planar, edited, updated and error examples. |
 | 7 | Built the offline shell with menus, collapsible panels, focus mode, help and separate Results, Netlist and Log tabs. |
+| 8 | Added a right-handed reference grid, axes, cursor readout and pointer, touch and keyboard inspection on the XY plane. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -20,4 +21,6 @@ The [Step 5 workflow on main](https://github.com/Fearless-Nirvik007/PieSPICE-3D/
 
 Step 7 checks cover [workspace](docs/workspace.md) navigation, empty states, layout recovery and offline operation. The first strict check caught a generic element type in button tooltip setup. The selector now specifies buttons. The smallest layout initially wrapped the last tool and menu onto separate rows. Reduced small-screen spacing keeps them together. Toolchain checks and a static illustration provide no electrical validation.
 
-**Next step upon request** — Step 8. Add the coordinate system and 3D grid.
+Step 8 passed the local Chrome and Edge suites. The first strict check caught a mismatch in ray input, corrected by using a Three.js Vector2. Declaring ES modules also removed a Three.js test loading warning. The tests check reference positions and all 441 grid points at three viewport sizes. Touch was emulated. The grid represents schematic positions only. The [compatibility goal](docs/workspace.md#compatibility-goal) records how future graphical and text-driven analyses will be tested.
+
+**Next step upon request** — Step 9. Add camera rotation, zoom, pan and standard views.

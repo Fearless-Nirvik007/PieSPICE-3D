@@ -1,4 +1,5 @@
 import { renderIcons } from "./icons";
+import { installGrid } from "./grid";
 import { installMenus, type Command } from "./menus";
 
 const byId = (id: string) => document.getElementById(id)!;
@@ -123,13 +124,15 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-guide]")) {
   button.onclick = help[button.dataset.guide!].run;
 }
 
+const grid = installGrid();
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
   Edit: ["Undo", "Redo", "Select all", "Delete"],
-  View: [...panelCommands, focusMode, {
+  View: [...panelCommands, focusMode, grid.lines, grid.origin, {
     label: "Reset layout",
     run() {
       hidden.clear();
+      grid.reset();
       saveLayout();
       selectTab(tabs[0]);
     },

@@ -68,52 +68,22 @@
             <span data-icon="cube">3D stack</span>
             <button disabled data-icon="plane">2D layer</button>
           </div>
+          <button id="lines" data-icon="grid" aria-pressed="true" aria-label="Grid lines" title="Toggle grid lines"><span>Grid</span></button>
           <button data-icon="expand" id="focus" aria-label="Focus mode" aria-pressed="false"></button>
         </div>
-        <div class="empty">
-          <svg class="stack-art" viewBox="0 0 284 170" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="top" x2="1" y2="1">
-                <stop stop-color="#47d9ca" stop-opacity=".34"/><stop offset="1" stop-color="#257887" stop-opacity=".12"/>
-              </linearGradient>
-              <linearGradient id="base" x2="1" y2="1">
-                <stop stop-color="#427ede" stop-opacity=".24"/><stop offset="1" stop-color="#368cca" stop-opacity=".04"/>
-              </linearGradient>
-              <path id="plane" d="M46 0 142-38 238 0 142 38Z"/>
-              <g id="pad">
-                <ellipse rx="6" ry="3" fill="#101b27" stroke="currentColor" stroke-width="1.4"/>
-                <ellipse rx="2.2" ry="1.2" fill="currentColor"/>
-              </g>
-            </defs>
-            <g stroke="#425c75" stroke-dasharray="3 5">
-              <path d="M46 46v76M238 46v76M142 9v74M142 84v76M18 111l55 22m138 0 55-22M18 58l55-22m138 0 55 22"/>
-            </g>
-            <g stroke-linejoin="round">
-              <use href="#plane" y="122" fill="url(#base)" stroke="#659de9"/>
-              <path d="m46 122v4l96 38 96-38v-4l-96 38Z" fill="#244c79"/>
-              <use href="#plane" y="84" fill="url(#base)" stroke="#5998d9"/>
-              <path d="m46 84v4l96 38 96-38v-4l-96 38Z" fill="#295884"/>
-              <use href="#plane" y="46" fill="url(#top)" stroke="#6fe8d8" stroke-width="1.4"/>
-              <path d="m46 46v4l96 38 96-38v-4l-96 38Z" fill="#267b80"/>
-            </g>
-            <g color="#6be6d2">
-              <path d="m89 46 35-14 36 14 17-7m-71 14 18-7 36 14 35-14" stroke="currentColor" stroke-width="1.5"/>
-              <use href="#pad" x="124" y="32"/><use href="#pad" x="160" y="60"/>
-              <use href="#pad" x="106" y="53"/><use href="#pad" x="177" y="39"/>
-            </g>
-            <g color="#f3bd73">
-              <path stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" d="M89 46v76M195 46v76"/>
-              <use href="#pad" x="89" y="122"/><use href="#pad" x="195" y="122"/>
-              <use href="#pad" x="89" y="84"/><use href="#pad" x="195" y="84"/>
-              <use href="#pad" x="89" y="46"/><use href="#pad" x="195" y="46"/>
-            </g>
-          </svg>
-          <h1>Empty workspace</h1>
-          <p>Explore the layout and tools. Circuit editing and simulation are unavailable in this build.</p>
-          <div class="actions">
-            <button data-icon="book" data-guide="guide" class="primary">Workspace guide</button>
-            <button data-icon="keys" data-guide="shortcuts">Shortcuts</button>
+        <div class="grid-area">
+          <div id="grid" tabindex="0" role="group" aria-label="3D reference grid" aria-describedby="grid-help coordinates">
+            <svg id="projection" aria-hidden="true"></svg>
           </div>
+        </div>
+        <p id="grid-help">Point or tap to inspect the grid. Use arrow keys to step.</p>
+        <div class="grid-bar">
+          <button id="origin" data-icon="origin" aria-label="Return to origin" title="Return to origin (Home)"></button>
+          <output id="coordinates" aria-label="Grid cursor" aria-atomic="true">
+            <span>X</span> <b>0</b> <span>Y</span> <b>0</b> <span>Z</span> <b>0</b>
+          </output>
+          <span class="spacing">1 unit per division</span>
+          <button data-icon="book" data-guide="guide" aria-label="Workspace guide"><span>Workspace guide</span></button>
         </div>
       </section>
       <section id="output" aria-label="Output">
@@ -151,6 +121,9 @@
       <button data-icon="close" aria-label="Close" autofocus></button>
     </form>
     <div id="guide">
+      <h3>Inspect coordinates</h3>
+      <p>The XY reference plane lies at Z = 0. Each square spans one schematic unit on each axis. The brighter lines are five units apart. Grid spacing has no physical scale.</p>
+      <p>Point or tap to inspect a grid intersection. With the grid focused, use left and right for X and down and up for Y. Hold Shift to move five units. Press Home or use the target button to return to the origin.</p>
       <h3>Arrange the workspace</h3>
       <p>The three panel buttons at the top toggle the explorer, output and inspector. Focus mode hides all three temporarily. Use View → Reset layout to bring everything back.</p>
       <h3>Read the circuit</h3>
@@ -162,6 +135,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
+      <p>On the grid, use the arrow keys for one unit, Shift with an arrow for five units, and Home to return to the origin.</p>
       <p>Use arrow keys within menus and output tabs. Press Enter to choose a command and Esc to close a menu or dialog.</p>
     </div>
     <div id="about">

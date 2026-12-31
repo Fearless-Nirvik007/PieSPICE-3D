@@ -9,7 +9,7 @@ test("standalone workspace loads offline with empty panels and no active circuit
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => requests.push(request.url()));
   await page.goto(app);
-  await expect(page.getByRole("heading", { name: "Empty workspace" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "3D reference grid" })).toBeVisible();
   for (const name of ["Explorer", "Inspector"]) {
     await expect(page.getByRole("complementary", { name })).toBeVisible();
   }
@@ -87,7 +87,7 @@ test("blocked preference storage does not prevent layout changes", async ({ page
   });
   await page.goto(app);
   await page.getByRole("button", { name: "Inspector" }).click();
-  await expect(page.getByRole("status")).toContainText("session only");
+  await expect(page.locator("#notice")).toContainText("session only");
   await expect(page.getByRole("complementary", { name: "Inspector" })).toBeHidden();
 });
 

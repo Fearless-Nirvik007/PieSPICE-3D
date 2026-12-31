@@ -1,5 +1,6 @@
 {
   "name": "piespice-3d",
+  "type": "module",
   "private": true,
   "scripts": {
     "dev": "vite editor --host 127.0.0.1",

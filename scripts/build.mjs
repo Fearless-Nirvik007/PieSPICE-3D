@@ -23,5 +23,9 @@ function inline(tag, replacement) {
 }
 inline('<link rel="stylesheet" href="./style.css">', `<style>${styles}</style>`);
 inline('<script type="module" src="./main.ts"></script>', `<script>${files[0].code}</script>`);
+for (const file of ["LICENSE", "node_modules/three/LICENSE"]) {
+  const license = await readFile(file, "utf8");
+  html = html.replace("</head>", () => `<!--\n${license}\n-->\n</head>`);
+}
 await mkdir("dist", { recursive: true });
 await writeFile("dist/PieSPICE-3D.html", html);

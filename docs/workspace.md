@@ -1,6 +1,16 @@
 # Using the PieSPICE 3D workspace
 
-**Step 7** provides an offline interface. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. The artwork marks an empty workspace. There are no projects, active layers or electrical results in this build.
+**Step 8** provides a 3D reference grid. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. There are no projects, active layers or electrical results in this build.
+
+## Inspect the grid
+
+The reference plane spans −10 through +10 along X and Y at Z = 0. The arrows show positive directions. Z points up. Each square spans one schematic unit per side and brighter lines mark five-unit intervals. The spacing has no physical scale.
+
+Point or tap inside the plane to inspect an intersection. The amber marker and the X, Y, Z readout retain the last position until you choose another. Coordinates round independently to the nearest integer, with ties away from zero. A half-division margin makes edge points easier to reach.
+
+Click or Tab into the grid to move the cursor with the keyboard. Right increases X and up increases Y. Left and down decrease them. Hold Shift to move five units. Press Home or use the target button beside the readout to return to the origin.
+
+**Grid** toggles lines while leaving axes and coordinate inspection available. The same controls are in **View**. **Reset layout** also shows the lines and returns the cursor to the origin. The camera is fixed for this step.
 
 ## Arrange the workspace
 
@@ -24,4 +34,10 @@ A netlist is the text description of components, values and connections that ngs
 | Inspect plotted results | Waveform viewer | 37 |
 | Define parameters and vary their values across runs | `.param` defines a value. A sweep requires additional run control. | 38 |
 
-The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The interface does not accept arbitrary commands or promise compatibility with every LTspice directive. Future support needs per-analysis reference tests and traceability to the exact circuit revision and input.
+The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The application does not run directives yet.
+
+## Compatibility goal
+
+Retain established ngspice and LTspice workflows as new 3D features arrive. Provide graphical settings, direct entry of supported SPICE directives, an inspectable generated netlist and interactive plots. Track coverage separately by simulator version, syntax, device model, analysis and output behavior. Mark unverified capabilities explicitly. Report incompatible or conflicting commands before running and never silently discard them.
+
+For each supported analysis, build the same case through the graphical controls and through directives. Compare the resulting solver input, raw samples and plots with independently prepared references. Record units, signs, tolerances, versions and diagnostics. Keep passing cases as regression tests and include a failure case for each unsupported variant. See [validation](../VALIDATION.md) for the separate research checks.

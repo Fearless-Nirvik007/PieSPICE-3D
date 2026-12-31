@@ -2,7 +2,7 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 
-**Status — offline application shell.** Try the menus, layout and output views. Circuit editing, netlist generation, simulation and scientific validation are future milestones.
+**Status — offline 3D reference grid.** Inspect schematic coordinates, adjust the panel layout and explore the output views. Circuit editing, netlist generation, simulation and scientific validation are future milestones.
 
 ## Open the workspace
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a right-handed 3D reference grid with live coordinates, pointer and keyboard inspection, grid visibility controls and automated projection tests. The standalone build now includes the Three.js license.
+
 - Added a standalone offline application shell with accessible menus, configurable panels, focus mode, help and empty Results, Netlist and Log views. Added offline browser tests for the shell.
 
 - Added an offline workspace design review and command map with five illustrated states for a two-layer divider.

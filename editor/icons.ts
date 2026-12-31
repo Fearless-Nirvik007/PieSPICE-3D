@@ -1,4 +1,6 @@
 const icons: Record<string, string> = {
+  grid: "M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18",
+  origin: "M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2",
   left: "M3 4h18v16H3z M9 4v16",
   right: "M3 4h18v16H3z M15 4v16",
   bottom: "M3 4h18v16H3z M3 14h18",

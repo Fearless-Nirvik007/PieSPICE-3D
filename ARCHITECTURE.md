@@ -21,3 +21,11 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 | docs/ | Developer and user guides |
 
 The first electrical model uses explicit resistor values. The diagram does not infer fields, parasitics or temperature from geometry.
+
+## Workspace coordinates
+
+The editor uses right-handed schematic coordinates. X and Y span the horizontal plane and +Z points up. The origin is a spatial reference, independent of electrical ground. Three.js projects reference geometry through an orthographic camera. An SVG overlay draws the projected lines and labels in CSS pixels. Ray intersections with Z = 0 use the same camera and viewport. No screen-space measurement creates a connection or sets a device parameter.
+
+## Planned simulation controls
+
+The graphical analysis settings and supported text directives will share one checked simulation specification. Preserve the exact input and solver diagnostics with each run. The [compatibility goal](docs/workspace.md#compatibility-goal) calls for independent checks by dialect and analysis, including regression checks for plots.

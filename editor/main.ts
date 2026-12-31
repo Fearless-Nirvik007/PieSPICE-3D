@@ -128,12 +128,12 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-guide]")) {
 
 const stack = new LayerStack();
 const grid = installGrid(stack);
-const layers = installLayerPanel(stack, grid.layersChanged, () => {
+const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.count, () => {
   if (byId("explorer").hidden) panelCommands.find(command => command.label === "Explorer")!.run();
 });
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
-  Edit: ["Undo", "Redo", "Select all", "Delete"],
+  Edit: ["Undo", "Redo", ...grid.objects.edit, "Select all"],
   View: [...grid.modes, ...panelCommands, focusMode, grid.lines, grid.origin, {
     label: "Reset layout",
     run() {
@@ -143,7 +143,7 @@ const closeMenu = installMenus({
       selectTab(tabs[0]);
     },
   }, ...grid.camera, layers.isolate, layers.showAll],
-  Place: ["Resistor", "Voltage source", "Ground", "Wire", "Via"],
+  Place: [grid.objects.place, "Resistor", "Voltage source", "Ground", "Wire", "Via"],
   Circuit: [layers.add, layers.manage, "Check connections", "Trace net", netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
@@ -175,7 +175,7 @@ document.addEventListener("keydown", event => {
     focusMode.run();
   }
 });
-for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled:not(#layers *)")) {
+for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled:not(#layers *, .tools [id])")) {
   button.title = (button.getAttribute("aria-label") || button.textContent) + " · Unavailable in this build";
 }
 renderIcons();

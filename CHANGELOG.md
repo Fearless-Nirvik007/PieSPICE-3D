@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added direction markers on the active layer with selection, snapped movement, 90° rotation and confirmed deletion in 3D and 2D. The inspector lists markers and shows the selected position and orientation. Layer deletion warns how many markers will be removed.
+
 - Added the 2D active-layer workspace with coordinate rulers, a layer picker, independent pan and zoom, and keyboard switching between 2D and 3D.
 
 - Added session layer creation, selection, naming, visibility, isolation, restoration and confirmed deletion. Grid inspection follows the active Z coordinate and camera fitting includes the visible stack.

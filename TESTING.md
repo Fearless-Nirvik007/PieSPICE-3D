@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Marker checks exercise selection, snapped movement, projected direction, cancellation, layer separation, confirmation, keyboard use and emulated touch. Tests calculate pointer positions from the displayed plane corners and compare committed coordinates with the inspector. They also interrupt a drag with a second touch and check that the original location survives. No physical touch hardware or electrical behavior is verified by these checks.
+
 Layer checks cover name validation, identity and height after deletion, isolation and visibility recovery, elevated stacks in all camera presets, keyboard and pointer use, modal confirmation, narrow screens and reload. An empty electrical results panel is expected.
 
 Planar checks compare projected corners before and after view changes, verify XY alignment and Z updates, and exercise layer operations, the grid switch, rulers, zoom, keyboard and emulated touch. These checks cover workspace behavior only.

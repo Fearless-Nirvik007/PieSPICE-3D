@@ -2,7 +2,7 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 
-**Status — offline 3D and 2D workspaces.** Use Add layer to build a stack. Choose 2D layer to inspect one plane and switch between heights at the same XY position. Layers reset when the page reloads. Circuit editing, project files, netlist generation, simulation and scientific validation are future milestones.
+**Status — offline marker editing in 3D and 2D.** Choose Marker and click a grid point. Drag the marker, rotate it or switch to 2D layer to edit the same object from above. Markers are non-electrical annotations. Reloading clears layers and markers. Circuit components, project files, netlist generation, simulation and scientific validation are future milestones.
 
 ## Open the workspace
 

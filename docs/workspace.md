@@ -1,6 +1,18 @@
 # Using the PieSPICE 3D workspace
 
-**Step 11** provides a 3D stack and a 2D workspace for its active layer. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading starts a new session.** Project saving, component placement, wiring and electrical simulation are future features.
+**Step 12** adds direction markers to both the 3D stack and the 2D workspace. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers and markers.** Project saving, component placement, wiring and electrical simulation are future features.
+
+## Edit direction markers
+
+Use a marker to record a location and orientation on one layer. The arrow has no electrical meaning. It creates no terminal, current, net or simulation input.
+
+1. Choose **Marker** or **Place → Direction marker**. Click a point or move the cursor with the arrow keys and press **Enter**. Each marker starts along +X. Only one marker can occupy a point per layer.
+2. Click a marker, press **Enter** at its grid point or choose it under **Objects** in the inspector. Check the layer, XYZ and angle there. Other visible layers appear dimmed. Switch the active layer to edit their markers.
+3. Drag the marker to a new point and release. Alternatively choose **Move** or press **M**, then click a destination or use the arrows and **Enter**. The position snaps to whole schematic units. An occupied destination or a drop outside the grid preserves the original position.
+4. Choose **Rotate** or press **R** for a quarter turn from +X toward +Y. **Shift+R** reverses the turn. The orientation belongs to the layer and stays fixed as the camera rotates.
+5. **Esc** cancels an edit or clears the selection. **Delete** opens a confirmation with Cancel focused. Deleting a layer removes all its markers after confirmation. There is no undo yet.
+
+With the grid focused, shortcuts act on the selected marker. Drag empty space to navigate. When markers overlap on screen, zoom in or use the inspector. The inspector works even when the plane is edge-on and pointer editing pauses.
 
 ## Compare positions across layers
 
@@ -31,7 +43,7 @@ Use the selector above the grid to choose Default, Isometric, Top, Bottom, Front
 
 | Action | Mouse or touch | Keyboard with grid focused |
 | --- | --- | --- |
-| Rotate about the origin | Drag with the primary button or one finger | A and D change azimuth. W and S change elevation. |
+| Rotate about the origin | Drag empty space with the primary button or one finger | A and D change azimuth. W and S change elevation. |
 | Pan | Shift-drag, middle-drag, drag with the hand active or slide two fingers | Shift with W, A, S or D |
 | Zoom | Scroll around the pointer, pinch around two fingers or use the − and + buttons | − and + zoom about the center |
 | Fit at the current angle | Click Fit on the toolbar | F |

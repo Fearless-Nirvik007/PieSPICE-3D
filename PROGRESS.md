@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 11 of 80.** The offline workspace supports switching between the 3D stack and a planar view of the active layer. Object editing and simulation are pending.
+**Step 12 of 80.** The offline workspace supports editing direction markers on the active layer in 3D and 2D. The circuit model and electrical components are pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -15,6 +15,7 @@
 | 9 | Added rotation, zoom, pan, fit, reset and eight preset views with mouse, keyboard and touch controls. |
 | 10 | Added layer creation, selection, renaming, hiding, isolation, restoration and confirmed deletion. Camera fit covers the visible stack. |
 | 11 | Added a locked 2D view with coordinate rulers, active-layer picker and independent pan and zoom. Both views share the cursor and layer state. |
+| 12 | Added selection, grid-snapped movement, quarter turns and confirmed deletion for non-electrical markers in both views. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -32,4 +33,6 @@ Step 10 passed the 23-test suite in Chrome and Edge, strict type checking, lint 
 
 Step 11 passed 28 tests each in Chrome and Edge, plus lint, strict type checking and two standalone solver reference cases. The first ruler test treated zero-width vertical SVG paths as invisible. Screenshots confirmed drawn ticks. The revised checks verify tick count, stroke and visible scale labels. Tests also exercise the two cameras, XY alignment across heights, layer operations, 800% zoom and emulated touch at 320 pixels. No electrical results are computed by the view.
 
-**Next step upon request** — Step 12. Select, move, rotate and delete objects.
+Step 12 passed 35 browser tests each in Chrome and Edge, lint, strict type checking and the two standalone solver cases. Five initial failures exposed overlapping accessible names for the layer picker and delete controls. Distinct names resolved them with the existing tests unchanged. New tests cover cross-view editing, the same XY point on two layers, invalid moves, selection, deletion and interrupted touch gestures. Touch input was emulated. Marker labels can overlap at low zoom. Markers reset on reload and supply no electrical validation.
+
+**Next step upon request** — Step 13. Define the circuit data model and stable identifiers.

@@ -1,6 +1,7 @@
 # Known limitations
 
-- Layers reset on reload. Project files and undo are future steps. Each session starts with one layer.
+- Layers and non-electrical markers reset on reload. Project files and undo are future steps. Each session starts with one layer.
+- Markers and their labels can overlap at low magnification or shallow angles. Choose a marker in the inspector or zoom in. An arrow pointing along the viewing ray appears as a square inside the marker.
 - Inspection targets only the active plane and pauses when it is edge-on. Near edge-on angles can make individual grid points difficult to distinguish. Choose 2D layer to inspect a single plane. Labels can be omitted to avoid overlap.
 - Camera navigation is session-only. Extreme zoom or pan can move the grid out of view. Fit restores the frame at the current angle.
 - The offline workspace has no circuit editing, solver integration or validated results. Disabled commands indicate future features.

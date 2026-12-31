@@ -30,6 +30,10 @@ The editor uses right-handed schematic coordinates. X and Y span the horizontal 
 
 The editor owns a session-only stack ordered by increasing Z. Identifiers increase monotonically within the session. Names and visibility can change independently of identity and height. Isolation temporarily overrides the hidden flags. Active-layer grid inspection is independent of drawing order. The five-unit display interval carries no physical or electrical assumptions.
 
+### Direction markers
+
+Both cameras project a single collection of session annotations. Each marker belongs to a layer by reference and has integer XY coordinates and an angle in quarter turns expressed in degrees. Its Z comes from that layer. The active layer limits picking and occupancy checks. A drag preview changes only the display until a valid drop. Changing active layers clears selection and removing a layer discards its markers. Session marker labels have no role in circuit identity, connectivity or solver input.
+
 ### Camera navigation
 
 The workspace starts in 3D. Both modes share the layer stack, active layer, grid visibility, coordinate cursor and output panels. Planar mode projects only the active layer through a separate orthographic camera locked to +Z looking down. The layer picker and explorer use the same selection action. Switching modes changes the projection without modifying the layer visibility flags. Each mode retains its own framing, pan and zoom for the session.

@@ -1,11 +1,19 @@
 {
   "name": "piespice-3d",
   "private": true,
+  "scripts": {
+    "check": "npm run lint && npm run typecheck && npm run test:solver && npm run test:browser",
+    "lint": "python -m ruff check core tests && python -m ruff format --check core tests",
+    "typecheck": "tsc --noEmit",
+    "test:solver": "python -m pytest",
+    "test:browser": "playwright test"
+  },
   "dependencies": {
     "three": "0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
     "@types/three": "0.188.0",
     "typescript": "7.1.2",
     "vite": "8.4.6"

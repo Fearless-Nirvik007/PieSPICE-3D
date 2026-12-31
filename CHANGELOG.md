@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added Ruff, strict TypeScript, two ngspice reference checks and an offline WebGL render test. Added a GitHub Actions workflow with job summaries and failure diagnostics.
 - Adopted PieSPICE 3D as the project name.
 - Defined the 3D-first architecture and staged development plan.
 - Pinned project-local Python and JavaScript development tools.

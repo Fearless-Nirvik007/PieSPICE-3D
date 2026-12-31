@@ -1,3 +1,6 @@
 # Tests
 
-Step 5 will introduce the first automated checks. Keep fixtures small and independent of private measurements. Separate solver, model and browser failures in test reports.
+- `test_ngspice.py` runs two independent DC divider cases against the installed console solver.
+- `browser/render.spec.ts` builds `browser/cube.ts` with Vite and checks pixels with Playwright in an offline browser context.
+
+See [Testing](../TESTING.md) for the commands. Keep fixtures small and independent of private measurements. Add application tests alongside each future feature.

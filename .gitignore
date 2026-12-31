@@ -18,6 +18,7 @@ coverage/
 .coverage
 htmlcov/
 test-results/
+reports/
 playwright-report/
 blob-report/
 *.raw

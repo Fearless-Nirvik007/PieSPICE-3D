@@ -1,0 +1,90 @@
+name: Development checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Toolchain and reference tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RUFF_OUTPUT_FORMAT: github
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - name: Install dependencies and check tools
+        id: setup
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ngspice
+          ngspice --version
+          google-chrome --version
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --depth=0
+
+      - name: Python lint and formatting
+        id: lint
+        run: npm run lint
+      - name: Strict TypeScript
+        id: types
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Analytical ngspice references
+        id: solver
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run test:solver -- --junitxml=reports/solver.xml
+      - name: Offline Three.js render
+        id: browser
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run test:browser
+
+      - name: Summarize results
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
+          ### PieSPICE 3D development checks
+
+          | Check | Result |
+          | --- | --- |
+          | Dependencies | ${{ steps.setup.outcome }} |
+          | Ruff | ${{ steps.lint.outcome }} |
+          | TypeScript | ${{ steps.types.outcome }} |
+          | DC dividers | ${{ steps.solver.outcome }} |
+          | Offline WebGL | ${{ steps.browser.outcome }} |
+
+          See the failed step log and TESTING.md for local reproduction.
+          SUMMARY
+      - name: Save failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-details-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            reports/solver.xml
+            test-results/**/test-failed-*.png

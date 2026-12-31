@@ -1,16 +1,49 @@
 # Development checks
 
-Run checks from the repository root using local dependencies. At this checkpoint only the environment is present. No application test suite or CI workflow exists yet.
+Run these checks from the repository root after [dependency setup](README.md#development-setup). The tests exercise the development tools. The application and memory models still need their own verification and [scientific validation](VALIDATION.md).
+
+## Windows PowerShell
+
+The first two commands select the project environment and keep temporary solver inputs on the project drive for this terminal session.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\pytest.exe --version
-.\.venv\Scripts\ruff.exe --version
-npm.cmd ls --depth=0
-.\node_modules\.bin\tsc.cmd --version
-.\node_modules\.bin\vite.cmd --version
-.\node_modules\.bin\playwright.cmd --version
-ngspice_con.exe --version
+$env:Path = (Resolve-Path .venv\Scripts).Path + ";" + $env:Path
+$env:TMP = $env:TEMP = (New-Item -Type Directory -Force scratch/test-tmp).FullName
+npm.cmd run check
 ```
 
-Step 5 will establish repeatable automated checks. Add independent electrical expectations, project round trips and offline browser interaction tests as their features become available. Report skipped checks and failures. See [validation](VALIDATION.md) before claiming physical accuracy.
+Use Chrome by default. To run the browser check using Edge instead, set `$env:PIESPICE_BROWSER = "msedge"` and run `npm.cmd run test:browser`. If the solver is outside PATH, set `$env:NGSPICE` to the full path of its console executable.
+
+## Linux
+
+With Python 3.12, Node.js 26, npm, ngspice and Google Chrome installed, run the following.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pip check
+npm ci --ignore-scripts
+npm run check
+```
+
+## What a pass means
+
+The combined command stops at the first failed stage. Rerun a single stage with the matching command below. Use `npm.cmd` in PowerShell.
+
+| Command | Checks |
+| --- | --- |
+| `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
+| `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
+| `npm run test:solver` | pytest runs the console solver twice in fresh temporary directories. It checks the midpoint and signed source current against the [analytical values](PHYSICS.md). |
+| `npm run test:browser` | Vite builds a local bundle. Playwright checks for a visible cube, WebGL errors, script errors and unexpected requests in an offline page. |
+
+The divider tests use 1 part per million relative or 10⁻¹² absolute tolerance in the reported SI unit to allow for printed precision. A missing executable, a timeout, solver diagnostics flagged as errors or warnings, or a missing or duplicate reading fails the test. The tolerance applies only to these ideal cases.
+
+## GitHub Actions and failure handling
+
+[Development checks](.github/workflows/checks.yml) runs for pull requests targeting main, pushes to main and manual dispatches. The workflow uses one standard Ubuntu runner with a ten-minute limit. New runs cancel superseded checks on the same branch or pull request. Private repository runs consume the account's included Actions allowance.
+
+Open the failed run in **Actions → Development checks**. The summary identifies the failing stage. Check the log first. After setup succeeds, later stages can run even if an earlier check fails. The job retains a failing status. On failure, available pytest XML and browser screenshots are uploaded for three days. Setup failures may have logs only.
+
+Repeat the failed command locally at the same commit. Check the Python interpreter, npm lock file, browser channel and ngspice version before changing tolerances. A blank or solid frame fails the rendering test. A missing browser or WebGL context must be fixed explicitly. The Windows checks can use hardware acceleration. Hosted checks request software rendering.

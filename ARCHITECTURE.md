@@ -9,7 +9,13 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 3. The Python service accepts structured project data on loopback, validates it and produces a reviewed subset of SPICE statements. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
 4. Match signed results to component IDs and the circuit revision. Reject missing outputs and mark results stale after electrical changes. Planar and 3D views share the same data.
 
-## Proposed locations
+## Circuit model
+
+The [Python circuit core](core/README.md) holds immutable, versioned snapshots. A stable UUID identifies each circuit, layer, component, terminal, junction, wire, via and named net. References use these IDs independently of display labels, coordinates or array positions. Wire endpoints, via contacts and net anchors are explicit. No connectivity is inferred here.
+
+The core checks record structure and reference integrity when a snapshot is constructed or exchanged in memory. Its content revision includes component orientation, ordered terminals and SI values. Camera and marker state remain outside the model. The current editor's session layer numbers will need a mapping to persistent layer UUIDs during integration.
+
+## Project locations
 
 | Directory | Responsibility |
 | --- | --- |

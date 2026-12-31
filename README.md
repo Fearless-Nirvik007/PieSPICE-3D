@@ -4,6 +4,8 @@ A research project for building and simulating electrical circuits across multip
 
 **Status — offline marker editing in 3D and 2D.** Choose Marker and click a grid point. Drag the marker, rotate it or switch to 2D layer to edit the same object from above. Markers are non-electrical annotations. Reloading clears layers and markers. Circuit components, project files, netlist generation, simulation and scientific validation are future milestones.
 
+The [Python circuit model](core/README.md) now supports versioned circuit records, stable object IDs and explicit connections. It runs independently of the editor.
+
 ## Open the workspace
 
 With Node.js and npm available, run `npm ci --ignore-scripts` once from the project root and then `npm run build`. On Windows, use `npm.cmd`. Open **dist/PieSPICE-3D.html** in Chrome or Edge. This file works offline by itself. See the [workspace guide](docs/workspace.md) for keyboard controls and the planned simulation workflow.

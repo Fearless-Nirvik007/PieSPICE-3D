@@ -53,6 +53,10 @@ jobs:
         id: types
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: npm run typecheck
+      - name: Circuit model and stable identifiers
+        id: model
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run test:model -- --junitxml=reports/model.xml
       - name: Analytical ngspice references
         id: solver
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -73,6 +77,7 @@ jobs:
           | Dependencies | ${{ steps.setup.outcome }} |
           | Ruff | ${{ steps.lint.outcome }} |
           | TypeScript | ${{ steps.types.outcome }} |
+          | Circuit model | ${{ steps.model.outcome }} |
           | DC dividers | ${{ steps.solver.outcome }} |
           | Offline WebGL | ${{ steps.browser.outcome }} |
 
@@ -86,5 +91,6 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
           path: |
+            reports/model.xml
             reports/solver.xml
             test-results/**/test-failed-*.png

@@ -4,6 +4,7 @@ import type { LayerStack } from "./layers";
 export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => void, reveal: () => void) {
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.getElementById("layer-list")!;
+  const picker = document.querySelector<HTMLSelectElement>("#plan-layer")!;
   const dialog = document.querySelector<HTMLDialogElement>("#layer-dialog")!;
   const input = document.querySelector<HTMLInputElement>("#new-name")!;
   const error = document.getElementById("name-error")!;
@@ -18,12 +19,24 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
     list.querySelector<HTMLButtonElement>('[aria-current="true"]')!.focus();
   }
 
+  function selectLayer(layer: typeof stack.active) {
+    const refit = !stack.visible.includes(layer);
+    stack.select(layer);
+    render();
+    changed(refit);
+  }
+  picker.onchange = () => {
+    const layer = stack.layers.find(row => row.id === Number(picker.value));
+    if (layer) selectLayer(layer);
+  };
+
   function render() {
     const visible = new Set(stack.visible);
     const active = stack.active;
     const single = stack.layers.length === 1;
     const scroll = list.scrollTop;
     list.replaceChildren();
+    picker.replaceChildren();
     for (const layer of [...stack.layers].reverse()) {
       const row = document.createElement("div");
       const select = document.createElement("button");
@@ -31,6 +44,8 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
       const name = document.createElement("span");
       const eye = document.createElement("button");
       const shown = visible.has(layer);
+      const suffix = !shown && !stack.isolated ? " (hidden)" : "";
+      picker.add(new Option("L" + layer.id + " · " + layer.name + suffix, String(layer.id)));
       row.className = "layer-row";
       row.classList.toggle("muted", !shown);
       row.classList.toggle("active", layer === active);
@@ -40,9 +55,7 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
       select.title = layer.name + " · Z = " + layer.z;
       select.setAttribute("aria-current", String(layer === active));
       select.onclick = () => {
-        stack.select(layer);
-        render();
-        changed(!shown);
+        selectLayer(layer);
         focusActive();
       };
       eye.dataset.icon = shown ? "eye" : "hidden";
@@ -63,6 +76,8 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
       list.append(row);
     }
     renderIcons(list);
+    picker.value = String(active.id);
+    picker.title = active.name + " · Z = " + active.z;
     list.scrollTop = scroll;
     const activeRow = list.querySelector<HTMLElement>(".active")!;
     if (activeRow.offsetTop < scroll || activeRow.offsetTop + activeRow.offsetHeight > scroll + list.clientHeight) {
@@ -80,7 +95,7 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
     document.getElementById("layer-caption")!.textContent = stack.isolated ? "Isolated layer" : "Active layer";
     document.getElementById("layer-name")!.textContent = active.name;
     document.getElementById("layer-details")!.textContent =
-      "Z = " + active.z + " · " + visible.size + " of " + stack.layers.length + " visible";
+      "Z = " + active.z + " · " + visible.size + " of " + stack.layers.length + " visible in 3D";
   }
 
   const add = { label: "Add layer", run() {

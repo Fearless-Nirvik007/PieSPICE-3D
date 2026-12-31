@@ -134,7 +134,7 @@ const layers = installLayerPanel(stack, grid.layersChanged, () => {
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
   Edit: ["Undo", "Redo", "Select all", "Delete"],
-  View: [...panelCommands, focusMode, grid.lines, grid.origin, {
+  View: [...grid.modes, ...panelCommands, focusMode, grid.lines, grid.origin, {
     label: "Reset layout",
     run() {
       hidden.clear();

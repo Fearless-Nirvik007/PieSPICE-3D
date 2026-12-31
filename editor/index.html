@@ -72,14 +72,15 @@
     <main>
       <section class="scene" aria-label="Circuit workspace">
         <div class="scene-bar">
-          <div class="mode">
-            <span data-icon="cube">3D stack</span>
-            <button disabled data-icon="plane">2D layer</button>
+          <div class="mode" role="group" aria-label="Workspace view">
+            <button id="stack-view" data-icon="cube" aria-pressed="true" title="Show 3D stack (3)">3D stack</button>
+            <button id="plan-view" data-icon="plane" aria-pressed="false" title="View active layer in 2D (2)">2D layer</button>
           </div>
           <div class="camera" role="group" aria-label="Camera controls">
             <select id="camera-view" aria-label="Standard views" title="Camera orientation">
               <option disabled>Custom</option>
             </select>
+            <select id="plan-layer" aria-label="Active layer" hidden></select>
             <button id="pan" data-icon="hand" aria-label="Pan mode" title="Pan instead of rotate" aria-pressed="false"></button>
             <button id="zoom-out" data-icon="minus" aria-label="Zoom out" title="Zoom out (−)"></button>
             <span id="zoom-level">100%</span>
@@ -144,6 +145,9 @@
       <button data-icon="close" aria-label="Close" autofocus></button>
     </form>
     <div id="guide">
+      <h3>Switch between 3D and 2D</h3>
+      <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
+      <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer. Object placement and wiring are unavailable in this build.</p>
       <h3>Manage layers</h3>
       <p>Add a layer in the explorer or Circuit menu. Select a name to inspect that plane. Use the eye to show or hide it. Isolate temporarily shows one layer. Choose Restore to return to prior visibility or Show all to reveal every layer.</p>
       <p>Rename and delete apply to the active layer. Layers exist only in this session. Reloading starts over with one layer.</p>
@@ -163,7 +167,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
-      <p>Focus the grid to rotate with W, A, S and D. Hold Shift with those keys to pan. Use + and − to zoom, F to fit and 0 to reset the camera.</p>
+      <p>With the grid focused, press 2 for the active layer or 3 for the stack. W, A, S and D pan in 2D and rotate in 3D. Hold Shift with those keys to pan in 3D. Use + and − to zoom, F to fit and 0 to reset the current camera.</p>
       <p>On the grid, use the arrow keys for one unit, Shift with an arrow for five units, and Home to return to the origin.</p>
       <p>Use arrow keys within menus and output tabs. Press Enter to choose a command and Esc to close a menu or dialog.</p>
     </div>

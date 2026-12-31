@@ -159,7 +159,7 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 }
 .camera button { padding: 6px; touch-action: manipulation; }
 .camera .icon { pointer-events: none; }
-#camera-view {
+.camera select {
   font: inherit;
   font-size: 13px;
   color: var(--light);
@@ -169,7 +169,8 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   border-radius: 4px;
   cursor: pointer;
 }
-#camera-view:hover { background: #273749; }
+.camera select:hover { background: #273749; }
+#plan-layer { width: clamp(130px, 21cqw, 205px); text-overflow: ellipsis; }
 #zoom-level { font: 13px Consolas, monospace; min-width: 41px; text-align: center; }
 #pan { margin-left: 5px; }
 #fit { color: var(--accent); }
@@ -180,16 +181,21 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 }
 .mode, #focus { background: #111d2a; border: 1px solid #304257; border-radius: 7px; }
 .mode { padding: 3px; font-size: 13px; }
-.mode span { color: var(--accent); background: var(--tint); padding: 5px 10px; border-radius: 4px; }
-.mode button { min-height: 30px; }
+.mode button { min-height: 30px; padding-block: 4px; border-radius: 4px; }
 #focus:hover, #focus[aria-pressed="true"] { background: var(--tint); }
 #lines { border-color: var(--line); font-size: 13px; }
 .grid-area { position: relative; flex: 1; min-height: 280px; }
 #grid { position: absolute; inset: 0; cursor: crosshair; touch-action: none; user-select: none; }
-#grid.pan-mode { cursor: grab; }
+#grid.pan-mode, #grid.planar { cursor: grab; }
 #grid.dragging { cursor: grabbing; }
 #projection { display: block; width: 100%; height: 100%; pointer-events: none; }
 .plane { fill: #17334e; fill-opacity: .45; stroke: #5482a4; stroke-width: 1.3; }
+.planar .plane { stroke: #69cbbf; fill: #133343; }
+.planar .minor { stroke: #285263; }
+.planar .major { stroke: #447b8b; }
+.ruler { stroke: #81a8b8; }
+.planar .axis { stroke-width: 1.5; }
+.planar.axes-only .ruler { display: none; }
 .context-plane { fill: #3a75a9; fill-opacity: .10; stroke: #739bc5; stroke-width: 1.3; }
 .plane.highlight { fill: #153c46; fill-opacity: .66; stroke: var(--accent); stroke-width: 1.8; }
 .highlight ~ .minor { stroke: #27545e; }
@@ -239,7 +245,7 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .camera button { padding-inline: 5px; }
   #camera-view { max-width: 92px; }
   .mode { font-size: 12px; }
-  .mode span, .mode button { padding-inline: 6px; gap: 5px; }
+  .mode button { padding-inline: 6px; gap: 5px; }
   .grid-area { min-height: 215px; }
 }
 #output { border-top: 1px solid var(--line); background: #121d2b; }

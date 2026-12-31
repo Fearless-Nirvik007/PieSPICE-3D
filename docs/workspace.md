@@ -1,6 +1,17 @@
 # Using the PieSPICE 3D workspace
 
-**Step 10** provides multiple schematic layers. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading starts a new session.** Project saving and electrical simulation are future features.
+**Step 11** provides a 3D stack and a 2D workspace for its active layer. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading starts a new session.** Project saving, component placement, wiring and electrical simulation are future features.
+
+## Compare positions across layers
+
+1. Choose **Add layer** twice, then **2D layer** above the grid. The workspace shows only the active plane, with positive X to the right and positive Y up.
+2. Point, tap or use the arrow keys to inspect a grid intersection. The rulers show schematic coordinates. The readout below the grid includes the plane's Z value.
+3. Choose a different layer in the picker above the grid. X, Y, pan and zoom stay aligned as the height changes. This also works when the explorer is hidden.
+4. Choose **3D stack** to return to your previous 3D camera with the same active layer and XY position.
+
+Both modes are available under **View**. With the grid focused, press **2** for 2D or **3** for 3D. In 2D, drag or use W, A, S and D to pan. Scroll, pinch or use + and − to zoom. Fit and Reset camera apply to the current view. **View → Reset layout** restores both cameras and opens the stack.
+
+The explorer and picker share one layer list. The eye buttons, Isolate and Show all control 3D visibility. Switching views preserves these choices. Choosing a hidden layer explicitly reveals it unless isolation is active. Layer changes such as renaming and deletion apply in both views.
 
 ## Work with layers
 
@@ -12,7 +23,7 @@ The workspace starts with Layer 1 at Z = 0. Choose **Add layer** twice to see a 
 - **Isolate** shows only the active layer. Select other names to inspect them individually. **Restore** reinstates the previous visibility choices. **Show all** reveals every layer. Adding or deleting a layer ends isolation.
 - **Delete** the active layer with the trash button and confirm its name. Cancel or press Escape to keep it. Deleting leaves other heights unchanged. If all survivors are hidden, the nearest is revealed. The final layer is protected.
 
-Changes to stack visibility refit the camera while keeping its angle. From above or below, multiple layers can coincide. Rotate the stack to see their separation. The small plane labels are suppressed where they would overlap.
+In 3D, changes to stack visibility refit the camera while keeping its angle. From above or below, multiple layers can coincide. Rotate the stack to see their separation. The small plane labels are suppressed where they would overlap.
 
 ## Navigate the 3D workspace
 
@@ -28,7 +39,7 @@ Use the selector above the grid to choose Default, Isometric, Top, Bottom, Front
 
 Zoom ranges from 25% to 800% of the last fitted scale. Fit recenters the grid at 100% and retains the orientation. Reset camera also restores the default angle and leaves pan mode. Neither command changes grid coordinates. Camera settings last until the page closes or reloads.
 
-When XY is seen edge-on, several points coincide on screen. Pointer lookup pauses and the visible axes show the orientation. Choose Top or rotate above or below the plane to resume inspection. Top is a camera angle within the 3D workspace. Planar editing comes later.
+When XY is seen edge-on, several points coincide on screen. Pointer lookup pauses and the visible axes show the orientation. Choose Top or rotate above or below the plane to resume inspection. Top retains all visible layers and allows rotation. The 2D view locks the camera above the active plane.
 
 ## Inspect the grid
 

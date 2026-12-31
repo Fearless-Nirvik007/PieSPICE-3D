@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 10 of 80.** The offline workspace supports session-only layer management and coordinate inspection on the active plane. Circuit editing and simulation are pending.
+**Step 11 of 80.** The offline workspace supports switching between the 3D stack and a planar view of the active layer. Object editing and simulation are pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -14,6 +14,7 @@
 | 8 | Added a right-handed reference grid, axes, cursor readout and pointer, touch and keyboard inspection on the XY plane. |
 | 9 | Added rotation, zoom, pan, fit, reset and eight preset views with mouse, keyboard and touch controls. |
 | 10 | Added layer creation, selection, renaming, hiding, isolation, restoration and confirmed deletion. Camera fit covers the visible stack. |
+| 11 | Added a locked 2D view with coordinate rulers, active-layer picker and independent pan and zoom. Both views share the cursor and layer state. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -29,4 +30,6 @@ Step 9 passed 17 tests in each local Chrome and Edge run, plus strict type check
 
 Step 10 passed the 23-test suite in Chrome and Edge, strict type checking, lint and both standalone solver checks. The active layer shortcut sits below the grid to keep coordinate targets accessible during zoom and pan. The five-unit display spacing has no physical interpretation. Layer state resets on reload. No circuit connectivity or electrical results are produced by these layers.
 
-**Next step upon request** — Step 11. Support a planar editing view.
+Step 11 passed 28 tests each in Chrome and Edge, plus lint, strict type checking and two standalone solver reference cases. The first ruler test treated zero-width vertical SVG paths as invisible. Screenshots confirmed drawn ticks. The revised checks verify tick count, stroke and visible scale labels. Tests also exercise the two cameras, XY alignment across heights, layer operations, 800% zoom and emulated touch at 320 pixels. No electrical results are computed by the view.
+
+**Next step upon request** — Step 12. Select, move, rotate and delete objects.

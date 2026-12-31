@@ -1,4 +1,4 @@
-# 3D Circuit Simulator
+# PieSPICE 3D
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 

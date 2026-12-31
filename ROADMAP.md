@@ -1,4 +1,4 @@
-# Implementation roadmap
+# PieSPICE 3D implementation roadmap
 
 Each number is a separately authorized step. Follow [progress](PROGRESS.md) for completion status. Verify the software during development and reserve full paper reproductions for the evaluation phase.
 

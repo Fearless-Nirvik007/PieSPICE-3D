@@ -1,4 +1,6 @@
-# Working agreement
+# PieSPICE 3D working agreement
+
+Use **PieSPICE 3D** for the software name, **PieSPICE-3D** for the repository, and **piespice-3d** for package identifiers. Preserve capitalization and the space in the display name.
 
 - Read ROADMAP.md, PROGRESS.md, ARCHITECTURE.md and the current Git status before each change. Follow the user's most recent instructions.
 - Work on the single requested step. Identify its acceptance checks first. Split large changes into smaller, reviewable tasks. Preserve unrelated changes.

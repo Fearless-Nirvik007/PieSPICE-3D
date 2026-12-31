@@ -1,4 +1,4 @@
-# Project progress
+# PieSPICE 3D progress
 
 **Checkpoint 4 of 80.** The development repository is initialized. The main application has not been implemented.
 
@@ -11,4 +11,4 @@
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
-**Next authorized unit of work upon request** — Step 5. Establish automated testing and code quality checks. Keep the application shell for Step 7.
+**Next step upon request** — Step 5. Establish automated testing and code quality checks. Keep the application shell for Step 7.

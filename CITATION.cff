@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "Please cite the exact commit used in your study."
 type: software
-title: "3D Circuit Simulator"
+title: "PieSPICE 3D"
 authors:
-  - name: "3D Circuit Simulator contributors"
-repository-code: "https://github.com/Fearless-Nirvik007/3D-Circuit-Simulator"
+  - name: "PieSPICE 3D contributors"
+repository-code: "https://github.com/Fearless-Nirvik007/PieSPICE-3D"
 license: MIT

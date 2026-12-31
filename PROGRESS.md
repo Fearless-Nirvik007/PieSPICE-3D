@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 5 of 80.** Development checks are implemented. The main application has not been implemented.
+**Step 6 of 80.** The workspace design is ready for researcher review. The main application has not been implemented.
 
 | Step | Completed work |
 | --- | --- |
@@ -9,9 +9,12 @@
 | 3 | Pinned dependencies and checked a small offline 3D render and an analytical voltage divider. |
 | 4 | Established the repository, license, contributor guidance, milestone plan and private GitHub remote. Rebuilt dependencies on the project drive. |
 | 5 | Added local lint, strict type checking, two analytical solver cases, offline rendering and a GitHub Actions workflow. |
+| 6 | Reviewed the workspace, menu and tool layout using an offline mockup. Compared stack, planar, edited, updated and error examples. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
 Step 5 passed locally on Windows with ngspice 47, Chrome and Edge. A deliberately incorrect midpoint in an isolated copy produced the expected test failure. The workflow passed actionlint. Check the Actions run for the exact commit before relying on a hosted result.
 
-**Next step upon request** — Step 6. Review the interface layout, menus, toolbars and workspace design. Keep the application shell for Step 7.
+The [Step 5 workflow on main](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/52934730525) passed on Ubuntu. For Step 6, the [design preview](docs/workspace-review.html) was checked offline in Chrome and Edge at six widths from 320 to 1440 pixels. The preview uses fixed reference values. Design preferences are proposals for review.
+
+**Next step upon request** — Step 7. Build the application shell using the reviewed layout. The grid, layer editing and simulation are later steps.

@@ -2,7 +2,7 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 
-**Status — development environment and repository only.** The interactive editor, simulator integration and scientific validation are future milestones. There is no runnable application yet.
+**Status — development checks are available.** These exercise the tools with small fixtures. The editor, application integration and scientific validation are future milestones.
 
 ## Development setup
 
@@ -15,9 +15,11 @@ python -m venv .venv
 npm.cmd ci --ignore-scripts
 npm.cmd ls --depth=0
 ngspice_con.exe --version
+$env:Path = (Resolve-Path .venv\Scripts).Path + ";" + $env:Path
+npm.cmd run check
 ```
 
-The npm package is marked private to prevent accidental publication to the npm registry. The project intends to support offline use. Dependency setup requires registry access or a populated cache.
+The browser check uses an installed copy of Chrome or Edge. See [Testing](TESTING.md) for browser selection, Linux instructions and troubleshooting. Installing dependencies requires registry access or a populated cache. The npm package is marked private to prevent accidental registry publication.
 
 ## Project map
 

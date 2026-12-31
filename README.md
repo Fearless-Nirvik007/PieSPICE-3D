@@ -23,6 +23,7 @@ The browser check uses an installed copy of Chrome or Edge. See [Testing](TESTIN
 
 ## Project map
 
+- [Workspace design](docs/workspace-design.md) and [interactive design preview](docs/workspace-review.html) (open locally in a browser)
 - [Roadmap](ROADMAP.md) and [current progress](PROGRESS.md)
 - [Architecture](ARCHITECTURE.md) and [electrical conventions](PHYSICS.md)
 - [Testing](TESTING.md) and [validation requirements](VALIDATION.md)

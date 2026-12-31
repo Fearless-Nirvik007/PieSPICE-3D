@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an offline workspace design review and command map with five illustrated states for a two-layer divider.
 - Added Ruff, strict TypeScript, two ngspice reference checks and an offline WebGL render test. Added a GitHub Actions workflow with job summaries and failure diagnostics.
 - Adopted PieSPICE 3D as the project name.
 - Defined the 3D-first architecture and staged development plan.

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PieSPICE 3D · Workspace design review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0c121a;--panel:#151e2b;--border:#2a384a;--soft:#afc0d5;--cyan:#65e4d0;--gold:#ffbf6b;--blue:#84b8ff;--pink:#ff969b;--mono:Consolas,monospace}
+body{margin:0;background:#0c121a;color:#e4ecf5;font:14px/1.4 'Segoe UI',Arial,sans-serif}
+button,summary{color:inherit;font:inherit;border:0;background:none;cursor:pointer}
+button:hover,summary:hover,button:focus-visible,summary:focus-visible{background:#304059}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+svg{display:block}
+.review,header,.tools,.row,footer,.readings,.screens,nav,.switch,.part,.brand,.tools span,.run{display:flex;align-items:center}
+.review{background:#e6edf5;color:#162437;padding:10px 20px;gap:20px;flex-wrap:wrap}
+.review b{font-size:12px;letter-spacing:1.4px}
+.screens{flex-wrap:wrap;gap:4px}
+.screens button{border-radius:5px;padding:6px 13px;font-weight:600;font-size:13px}
+.screens button:hover{background:#cbdbea}
+.screens button[aria-pressed=true]{background:#172b42;color:#fff}
+.review :focus-visible{outline-color:#137466}
+.spacer{flex:1}
+.note{font-size:12px;color:#415471}
+header,.tools{padding:0 18px;gap:20px;background:var(--panel);border-bottom:1px solid var(--border)}
+header{min-height:53px}
+.brand{font-size:18px;font-weight:650;gap:9px;letter-spacing:-.4px}
+.brand em{font-style:normal;color:var(--cyan)}
+nav{gap:3px}
+summary{list-style:none;padding:7px 10px;border-radius:5px;font-size:13px}
+summary::-webkit-details-marker{display:none}
+details{position:relative}
+.menu{position:absolute;z-index:5;top:38px;left:0;width:212px;padding:10px;background:#1c2838;box-shadow:0 8px 24px #0007;border:1px solid #3b4d61;border-radius:6px}
+.menu div{display:flex;justify-content:space-between;padding:7px;font-size:13px}
+.menu small{display:block;color:var(--cyan);padding:4px 7px 7px;text-transform:uppercase;letter-spacing:1.4px}
+kbd{color:var(--soft);font-family:var(--mono)}
+.filename{color:#b8c9da;font-size:13px}
+.tools{gap:7px;min-height:53px;background:#121a26;flex-wrap:wrap;padding-block:7px}
+.tools span,.run{gap:7px;padding:8px 11px;font-size:13px;border-radius:5px;color:#cedceb}
+.tools .active{background:#253d4d;color:#94f7e3}
+.tools .run{background:#68e0c9;color:#0b2b29;font-weight:650;padding-inline:18px}
+.toolicon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.divider{height:21px;border-left:1px solid #3c485c;margin:0 6px}
+main{display:grid;grid-template-columns:clamp(202px,16vw,270px) minmax(0,1fr) clamp(238px,19vw,320px);min-height:max(558px,calc(100vh - 196px))}
+aside{background:var(--panel);min-width:0}
+.left{border-right:1px solid var(--border)}
+.right{border-left:1px solid var(--border)}
+section{border-bottom:1px solid var(--border);padding:18px 16px}
+h2{font-size:11px;letter-spacing:1.55px;text-transform:uppercase;color:var(--soft);margin:0 0 15px;font-weight:650}
+h3{margin:0 0 12px;font-weight:600;font-size:16px}
+.row,.part{gap:10px;padding:8px 6px;font-size:13px}
+.row.current{color:var(--cyan);background:#1d3940;border-radius:5px;box-shadow:inset 3px 0 var(--cyan)}
+.badge{color:var(--cyan);font:12px var(--mono);padding:3px 5px;border:1px solid #467770;border-radius:4px}
+.dim{color:var(--soft)}
+.row .toolicon{width:15px}
+.part .toolicon{width:25px;height:23px;color:#a8c9ec}
+.part kbd{margin-left:auto}
+.search{padding:7px 10px;border:1px solid #35465a;background:#0e1622;border-radius:5px;margin-bottom:8px;color:var(--soft);font-size:13px}
+.view{display:flex;flex-direction:column;background:radial-gradient(ellipse at center,#162638,transparent 78%),radial-gradient(#293442 .8px,transparent 1px) 0 0/20px 20px;min-width:0}
+.viewbar{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 0;gap:6px}
+.switch{border:1px solid #3a495c;border-radius:6px;padding:3px;background:#101925}
+.switch button{font-size:12px;color:var(--soft);border-radius:4px;padding:5px 12px}
+.switch button[aria-pressed=true]{background:#2a4358;color:#fff}
+.viewbar small{color:var(--soft)}
+#scene{flex:1;display:flex;align-items:center;justify-content:center;min-height:390px}
+#scene svg{width:100%;max-height:clamp(395px,calc(100vh - 355px),920px)}
+.drawing text{font:15px var(--mono);fill:#dce9f7;paint-order:stroke;stroke:#101926;stroke-width:4px;stroke-linejoin:round}
+.drawing .component{font-weight:bold;font-size:18px;fill:#fff}
+.drawing .label{font:600 16px 'Segoe UI',sans-serif;letter-spacing:.6px}
+.drawing .mint{fill:var(--cyan)}
+.drawing .amber{fill:var(--gold)}
+.drawing .blue{fill:var(--blue)}
+.legend{padding:0 18px 16px;display:flex;align-items:center;gap:18px;font-size:12px;color:var(--soft);flex-wrap:wrap}
+.legend b{margin-right:6px;font-size:16px}
+.readings{background:#121b29;padding:15px 20px;gap:12px;border-top:1px solid var(--border);flex-wrap:wrap}
+.readings>div{flex:1}
+.readings span,.field{font-size:12px;color:var(--soft)}
+.readings strong{display:block;font:19px var(--mono);margin-top:3px;white-space:nowrap}
+.readings strong.ok,.ok{color:var(--cyan)}
+.field{display:flex;justify-content:space-between;align-items:center;margin:11px 0 0;gap:8px}
+.field b{color:#edf2f9;font:13px var(--mono)}
+.value{margin-top:6px;padding:7px 10px;background:#0e1622;border:1px solid #415675;border-radius:4px;display:flex;justify-content:space-between;font:14px var(--mono)}
+.now{font-weight:600;color:var(--cyan)}
+.warn{color:var(--gold)}
+.fault{color:var(--pink)}
+#message{font-size:13px;color:var(--soft);margin:8px 0 0;line-height:1.55}
+footer{border-top:1px solid var(--border);padding:9px 18px;color:var(--soft);font-size:12px;flex-wrap:wrap;gap:18px;background:#121a26}
+@media(max-width:1100px){.review{gap:6px 15px}.note{flex-basis:100%}.tools{gap:1px}.tools span{padding:7px}.filename{display:none}.drawing text{font-size:19px}.drawing .label{font-size:19px}.drawing .component{font-size:21px}.readings{padding:12px}.readings strong{font-size:16px}}
+@media(max-width:960px){main{grid-template-columns:174px minmax(0,1fr)}.right{grid-column:1/-1;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr)}section{padding:14px 10px}.tools .divider{display:none}header{flex-wrap:wrap;gap:3px;padding:10px}summary{padding:6px}.menu{position:absolute}.readings{padding:12px}.run{margin-left:auto}}
+@media(max-width:670px){main{display:flex;flex-direction:column}.view{order:-1}.right,.left{display:grid;grid-template-columns:1fr 1fr}.right section:last-child{grid-column:1/-1}.review,.tools,.viewbar{padding:9px}.review{display:block}.screens button{padding:7px}.screens{margin:5px 0}.tools .rare,.tools .spacer{display:none}.tools span,.tools .run{padding:5px;font-size:12px}nav{flex-basis:100%;flex-wrap:wrap}details{position:static}nav{position:relative}.menu{top:100%;left:0}.viewbar small{font-size:11px}.legend{gap:9px;padding:6px 10px}.readings{gap:9px}.readings strong{font-size:14px}.readings span{font-size:11px}.readings>div{min-width:74px}#scene{min-height:235px}#scene svg{max-height:395px}.drawing text,.drawing .label{font-size:23px}.drawing .component{font-size:24px}footer{gap:8px}}
+@media(min-width:961px){
+ body{min-height:100vh;display:flex;flex-direction:column}
+ main{min-height:530px;flex:1}
+ #scene{min-height:365px}
+ #scene svg{max-height:clamp(365px,calc(100vh - 375px),920px)}
+}
+@media(min-width:961px) and (max-width:1100px){
+ .review .note{flex-basis:auto}
+ .review{gap:8px}
+}
+@media(min-width:961px) and (max-height:810px){
+ section{padding-block:14px}
+ .legend{padding-bottom:10px}
+ .readings{padding-block:11px}
+}
+@media(max-width:460px){
+ .drawing text,.drawing .label,.drawing .component{font-size:25px}
+ .left section:last-child{grid-column:1/-1}
+}
+.tools .run.blocked{background:#3d303c;color:#ffc3c7}
+</style>
+<div class="review">
+  <b>DESIGN REVIEW &nbsp; 06</b>
+  <div class="screens" aria-label="Example screens"></div>
+  <div class="spacer"></div><div class="note">Mockup · Fixed readings · No simulation</div>
+</div>
+<header>
+ <div class="brand"><svg width="31" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 21l14 7 14-7M2 15l14 7 14-7" stroke="#76aefe" stroke-width="2.3" fill="none"/><path d="M2 9l14-7 14 7-14 7Z" fill="#63e0ca"/><path d="M16 10v17" stroke="#63e0ca" stroke-width="2"/><circle cx="16" cy="9" r="2.4" fill="#102632"/></svg><span>PieSPICE <em>3D</em></span></div>
+ <nav aria-label="Proposed menus"></nav>
+ <div class="spacer"></div><div class="filename">Two-layer divider</div>
+</header>
+<div class="tools" aria-label="Illustrated toolbar"></div>
+<main>
+<aside class="left">
+<section><h2>Layers</h2>
+ <div class="row"><span class="badge" style="color:var(--blue);border-color:#476289">L2</span> Upper <div class="spacer"></div><i data-icon="eye"></i></div>
+ <div class="row current"><span class="badge">L1</span> Base <div class="spacer"></div><i data-icon="eye"></i></div>
+ <div class="row dim">＋ &nbsp; Add layer</div></section>
+<section><h2>Components</h2><div class="search">Search parts</div><div id="parts"></div></section>
+<section><h2>Connections</h2><div class="row"><i data-icon="via"></i> VIA1 <div class="spacer"></div><span class="dim" id="endpoints">L1 ↔ L2</span></div></section>
+</aside>
+<div class="view">
+ <div class="viewbar"><div class="switch"><button id="stack">3D stack</button><button id="plan">2D layer</button></div><small id="caption"></small></div>
+ <div id="scene"></div>
+ <div class="legend"><span><b style="color:var(--cyan)">━</b>Conductor</span><span><b style="color:var(--gold)">◉</b>Via</span><span><b style="color:var(--blue)">▣</b>Selected</span></div>
+ <div class="readings" id="readings"></div>
+</div>
+<aside class="right">
+<section><h2>Inspector</h2><h3>R2 &nbsp; <span class="dim">Resistor</span></h3>
+ <div class="field">Layer <b>L1 · Base</b></div>
+ <div class="field">Resistance</div><div class="value"><span id="res"></span><span class="dim">kΩ</span></div>
+ <div class="field">Pin 1 <b>MID</b></div><div class="field">Pin 2 <b>GND</b></div>
+</section>
+<section><h2>Analysis</h2><h3>DC operating point</h3><div class="field">Source V1 <b>0.2 V</b></div><div class="field">Scope <b>All layers</b></div><div class="field">Circuit <b id="revision"></b></div></section>
+<section aria-live="polite"><h2>Results</h2><div id="state"></div><p id="message"></p></section>
+</aside>
+</main>
+<footer><span id="status"></span><span>Active layer &nbsp; L1</span><span>Grid snap &nbsp; On</span><div class="spacer"></div><span>2 layers &nbsp; / &nbsp; 3 devices &nbsp; / &nbsp; 1 via</span></footer>
+<script>
+const el=id=>document.getElementById(id);
+const paths={
+select:"M5 3l14 9-7 1-4 7z",move:"M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4",
+wire:"M5 17h8V7h6M2 15h3v4H2zM19 5h3v4h-3z",
+via:"M12 5v14M6 5q6-5 12 0-6 5-12 0M6 19q6-5 12 0-6 5-12 0",
+probe:"M4 20l5-5m-2-2 9-9 4 4-9 9zM16 4l2-2M6 10l8 8",
+resistor:"M1 12h3l2-5 3 10 3-10 3 10 3-10 2 5h3",
+ground:"M12 3v9M3 12h18M6 16h12M9 20h6",
+source:"M12 1v3m0 16v3M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 9h4M12 7v4M10 15h4",
+eye:"M2 12Q12-2 22 12 12 26 2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+undo:"M4 5v7h7M4 12C12 1 21 7 20 17", redo:"M20 5v7h-7M20 12C12 1 3 7 4 17",
+fit:"M3 9V3h6M15 3h6v6M3 15v6h6M15 21h6v-6",
+run:"M6 4v16l13-8z",check:"M3 12l6 6L21 5"
+};
+const icon=name=>'<svg class="toolicon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.icon));
+const menus={File:["New project","Open…|Ctrl+O","Save|Ctrl+S","Save as…","Export netlist…"],Edit:["Undo|Ctrl+Z","Redo|Ctrl+Y","Select all|Ctrl+A","Delete|Del"],View:["3D stack|3","2D layer|2","Fit all|F","Isolate layer","Show all layers"],Place:["Resistor|R","Voltage source|V","Ground|G","Wire|W","Via|B"],Circuit:["Add layer","Manage layers…","Check connections","Trace net"],Simulate:["Analysis settings…","Run|Ctrl+Enter","Stop","Probe|P","View log"],Help:["Getting started","Keyboard shortcuts","About PieSPICE 3D"]};
+document.querySelector('nav').innerHTML=Object.entries(menus).map(([title,items])=>'<details><summary>'+title+'</summary><div class="menu"><small>Proposed commands</small>'+items.map(item=>{const [a,b]=item.split('|');return '<div>'+a+'<kbd>'+(b||'')+'</kbd></div>'}).join('')+'</div></details>').join('');
+const close=()=>document.querySelectorAll("details").forEach(d=>d.open=false);
+document.addEventListener('click',e=>{document.querySelectorAll("details").forEach(d=>{if(!d.contains(e.target))d.open=false})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.querySelector('.tools').innerHTML=['undo','redo','|','select','move','wire','via','probe','|','fit','space','check','run'].map(k=>k==='|'?'<div class="divider"></div>':k==='space'?'<div class="spacer"></div>':'<span class="'+(k==='select'?'active':k==='run'?'run':['undo','redo','move','fit'].includes(k)?'rare':'')+'">'+icon(k)+(['undo','redo'].includes(k)?'':k[0].toUpperCase()+k.slice(1))+'</span>').join('');
+el("parts").innerHTML=[['resistor','Resistor','R'],['source','Voltage source','V'],['ground','Ground','G'],['wire','Wire','W'],['via','Via','B']].map(([k,name,key])=>'<div class="part">'+icon(k)+name+'<kbd>'+key+'</kbd></div>').join('');
+</script>
+<script>
+const cases=[
+ ["Stack","10","01","Current · Rev 01","The midpoint is shared by both layers through VIA1.","0.10 V","10 µA","2 µW"],
+ ["Layer","10","01","Current · Rev 01","Only L1 is visible. Analysis includes both layers.","0.10 V","10 µA","2 µW"],
+ ["Edited","30","02","Outdated · Run again","R2 changed from 10 to 30 kΩ. Readings from revision 01 are hidden.","—","—","—"],
+ ["Updated","30","02","Current · Rev 02","The higher resistance raises the midpoint voltage and reduces the current.","0.15 V","5 µA","1 µW"],
+ ["Wiring error","30","03","Blocked · Check VIA1","The upper endpoint is unassigned. Reconnect VIA1 to MID on L2 before running.","—","—","—"]
+];
+const group=document.querySelector('.screens');
+cases.forEach(([name],i)=>{const button=document.createElement('button');button.textContent=name;button.onclick=()=>show(i);group.appendChild(button)});
+let scenario=0;
+el('stack').onclick=()=>show(scenario===1?0:scenario,false);
+el('plan').onclick=()=>show(scenario===0?1:scenario,true);
+const trace='#65e4d0',gold='#ffbf6b',blue='#84b8ff';
+function path(d,color=trace,width=4){
+ return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+function label(x,y,s,c=''){
+ return '<text x="'+x+'" y="'+y+'" class="'+c+'">'+s+'</text>';
+}
+function pad(x,y,col=trace){
+ return '<circle cx="'+x+'" cy="'+y+'" r="6" fill="#112436" stroke="'+col+'" stroke-width="3"/>';
+}
+function resistor(x,y,deg,selected){
+ return '<g transform="translate('+x+' '+y+') rotate('+deg+')">'+
+ (selected?'<rect x="-76" y="-25" width="152" height="50" rx="6" fill="#163860" stroke="'+blue+'" stroke-dasharray="5 4" stroke-width="2"/>'+path('M-76 0h14M62 0h14'):'')+
+ path('M-62 0h12l5-13 10 26 10-26 10 26 10-26 10 26 10-26 10 26 10-26 10 26 5-13h12',selected?blue:'#ecf2fa',4)+pad(-62,0)+pad(62,0)+'</g>';
+}
+function ground(x,y){return '<g transform="translate('+x+' '+y+')">'+path('M0 0v20M-15 20h30m-25 7h20m-15 7h10','#c5d2e2',3)+'</g>'}
+function layer(y,active){
+ const color=active?trace:blue;
+ return '<g transform="translate(0 '+y+')"><path d="M95 130L515 235 697 131v6L515 241 95 136Z" fill="'+(active?'#225352':'#243e60')+'"/><g transform="matrix(1 .25 -.7 .4 277 26)"><rect width="420" height="260" fill="'+(active?'#103333':'#162c48')+'" fill-opacity=".75" stroke="'+color+'" stroke-opacity=".75" stroke-width="1.6"/><rect width="420" height="260" fill="url(#grid)"/></g>'+
+ path('M95 130H54',color,1.5)+label(14,135,active?'L1':'L2',active?'label mint':'label blue')+'</g>';
+}
+function viaEnd(x,y){return '<ellipse cx="'+x+'" cy="'+y+'" rx="15" ry="9" fill="#533e2c" stroke="'+gold+'" stroke-width="2.5"/>'+pad(x,y,gold)}
+function stack(res,fault){
+ const via=fault?'#ff969b':gold;
+ return layer(230,true)+layer(0,false)+
+ path('M186 132.75L291 72.75 361 90.25M481 120.25L558 139.5')+
+ ground(186,132.75)+
+ '<circle cx="238.5" cy="102.75" r="23" stroke="#dae8f9" fill="#122339" stroke-width="3"/>'+
+ path('M241 97h12m-6-6v12m-24 5h12','#dae8f9',2.5)+
+ label(161,66,'V1','component')+label(161,86,'0.2 V')+
+ resistor(421,105.25,14.036,false)+label(391,60,'R1','component')+label(391,80,'10 kΩ')+
+ path('M186 362.75L291 302.75 361 320.25M481 350.25L558 369.5')+ground(186,362.75)+
+ resistor(421,335.25,14.036,true)+label(373,388,'R2','component blue')+label(373,410,res+' kΩ')+
+ viaEnd(558,369.5)+path('M558 367V'+(fault?'186':'141'),via,9)+path('M556 365V'+(fault?'186':'141'),'#ffe3bd',1.6)+
+ (fault?pad(558,139.5)+path('M549 154l18 18m0-18-18 18',via,4):viaEnd(558,139.5))+
+ path('M568 251h24',via,2)+label(598,245,'VIA1',fault?'component':'component amber')+
+ label(598,267,fault?'Open end':'MID',fault?'':'amber')+
+ '<g transform="translate(83 442)">'+path('M0 0l36 9','#fd9c91',2)+path('M0 0l-25 15',trace,2)+path('M0 0v-35',blue,2)+label(42,14,'X')+label(-40,29,'Y','mint')+label(-5,-42,'Z','blue')+'</g>';
+}
+function plan(res,fault){
+ return '<rect x="80" y="78" width="600" height="340" fill="#103333" stroke="#499c91"/><rect x="80" y="78" width="600" height="340" fill="url(#grid)"/>'+
+ label(95,111,'L1  /  BASE','label mint')+path('M180 323V205H318M442 205H590')+ground(180,323)+
+ resistor(380,205,0,true)+label(354,150,'R2','component blue')+label(354,171,res+' kΩ')+
+ viaEnd(590,205)+label(557,166,'VIA1','component amber')+label(489,256,fault?'Open end':'MID to L2','amber')+label(201,355,'GND');
+}
+function show(i,flat=i===1){
+ scenario=i;
+ const [,res,rev,title,message,mid,amps,power]=cases[i];
+ const fault=i===4,stale=i===2;
+ el('endpoints').textContent=fault?'L1 ↔ ?':'L1 ↔ L2';
+ document.querySelector('.run').classList.toggle('blocked',fault);
+ [...group.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ el('stack').setAttribute('aria-pressed',!flat);el('plan').setAttribute('aria-pressed',flat);
+ el('caption').textContent=flat?'L1 only · Top view':'All layers · Parallel projection';
+ el('res').textContent=res;el('revision').textContent='Rev '+rev;
+ el('state').className='now '+(stale?'warn':fault?'fault':'');el('state').textContent=title;
+ el('message').textContent=message;el('status').textContent=stale?'Edited · Readings hidden':fault?'1 error · VIA1':'Reference values · Rev '+rev;
+ el('readings').innerHTML=[['Midpoint',mid],['Delivered current',amps],['Source power',power]].map(([a,b])=>'<div><span>'+a+'</span><strong class="'+(stale||fault?'dim':'ok')+'">'+b+'</strong></div>').join('');
+ document.querySelector('.left .row').style.opacity=flat?'.55':'1';
+ document.querySelector('.left .row i').innerHTML=flat?'—':icon('eye');
+ el('scene').innerHTML='<svg class="drawing" role="img" aria-label="'+(flat?'Top view of R2 on the base layer. ':'Upper source and R1, lower R2 and a vertical via. ')+(fault?'The upper via end is open.':'')+'" viewBox="0 0 760 490"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#8bbbd0" stroke-opacity=".25" stroke-width="1"/></pattern></defs>'+(flat?plan(res,fault):stack(res,fault))+'</svg>';
+}
+show(0);
+</script>
+</html>

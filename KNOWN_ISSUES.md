@@ -1,6 +1,7 @@
 # Known limitations
 
-- Inspection is restricted to Z = 0. Pointer inspection pauses when that plane is edge-on. Near edge-on angles can make individual grid points difficult to distinguish. Use Top for a clear view. Some tick labels are hidden when space is limited.
+- Layers reset on reload. Project files and undo are future steps. Each session starts with one layer.
+- Inspection targets only the active plane and pauses when it is edge-on. Near edge-on angles can make individual grid points difficult to distinguish. Use Top for a clear view of one layer. Labels can be omitted to avoid overlap.
 - Camera navigation is session-only. Extreme zoom or pan can move the grid out of view. Fit restores the frame at the current angle.
 - The offline workspace has no circuit editing, solver integration or validated results. Disabled commands indicate future features.
 - Local layout preferences depend on browser storage. Moving the file, switching browsers or restricting local storage may reset them. Narrow displays stack secondary panels and can require scrolling.

@@ -1,6 +1,18 @@
 # Using the PieSPICE 3D workspace
 
-**Step 9** provides camera navigation around a 3D reference grid. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. There are no projects, active layers or electrical results in this build.
+**Step 10** provides multiple schematic layers. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading starts a new session.** Project saving and electrical simulation are future features.
+
+## Work with layers
+
+The workspace starts with Layer 1 at Z = 0. Choose **Add layer** twice to see a three-layer stack. Each new plane sits five schematic units above the highest existing plane, including hidden ones. These units are for display only. A stack creates no electrical connections.
+
+- **Select** a name in the explorer to make it active. The uppermost layer appears first. The grid and XYZ readout follow the active layer. The inspector shows its full name and height. Click the layer name below the grid or use **Circuit → Manage layers** to reopen the explorer.
+- **Rename** the active layer with the pencil. Names must be unique ignoring case and surrounding whitespace. The identifier beside the name stays the same.
+- **Hide or show** a layer with its eye button. Selecting a hidden name also reveals it. At least one layer stays visible. Hiding the active layer selects the nearest visible one, preferring the lower one in a tie.
+- **Isolate** shows only the active layer. Select other names to inspect them individually. **Restore** reinstates the previous visibility choices. **Show all** reveals every layer. Adding or deleting a layer ends isolation.
+- **Delete** the active layer with the trash button and confirm its name. Cancel or press Escape to keep it. Deleting leaves other heights unchanged. If all survivors are hidden, the nearest is revealed. The final layer is protected.
+
+Changes to stack visibility refit the camera while keeping its angle. From above or below, multiple layers can coincide. Rotate the stack to see their separation. The small plane labels are suppressed where they would overlap.
 
 ## Navigate the 3D workspace
 
@@ -20,11 +32,11 @@ When XY is seen edge-on, several points coincide on screen. Pointer lookup pause
 
 ## Inspect the grid
 
-The reference plane spans −10 through +10 along X and Y at Z = 0. The arrows show positive directions. Z points up. Each square spans one schematic unit per side and brighter lines mark five-unit intervals. The spacing has no physical scale.
+The active plane spans −10 through +10 along X and Y at its own Z coordinate. The arrows show positive directions. Z points up. Each square spans one schematic unit per side and brighter lines mark five-unit intervals. The spacing has no physical scale.
 
 Point or tap inside the plane to inspect an intersection. The amber marker and the X, Y, Z readout retain the last position until you choose another. Coordinates round independently to the nearest integer, with ties away from zero. A half-division margin makes edge points easier to reach.
 
-Click or Tab into the grid to move the cursor with the keyboard. Right increases X and up increases Y. Left and down decrease them. Hold Shift to move five units. Press Home or use the target button beside the readout to return to the origin.
+Click or Tab into the grid to move the cursor with the keyboard. Right increases X and up increases Y. Left and down decrease them. Hold Shift to move five units. Press Home or use the target button beside the readout to return to X = Y = 0 on the active layer.
 
 **Grid** toggles lines while leaving axes available. The same controls are in **View**. **Reset layout** also shows the lines, restores the camera and returns the cursor to the origin.
 

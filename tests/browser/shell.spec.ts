@@ -14,7 +14,8 @@ test("standalone workspace loads offline with empty panels and no active circuit
     await expect(page.getByRole("complementary", { name })).toBeVisible();
   }
   await expect(page.getByRole("tabpanel")).toHaveText("No simulation results");
-  for (const name of ["Run", "Wire", "Add layer", "Analysis settings", "2D layer"]) {
+  await expect(page.getByRole("button", { name: "Add layer" })).toBeEnabled();
+  for (const name of ["Run", "Wire", "Analysis settings", "2D layer"]) {
     await expect(page.getByRole("button", { name, exact: true }).first()).toBeDisabled();
   }
   await expect(page.getByText(/divider|revision|µA|kΩ|VIA1/i)).toHaveCount(0);

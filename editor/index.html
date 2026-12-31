@@ -40,10 +40,18 @@
   </div>
   <div class="workspace">
     <aside id="explorer" aria-label="Explorer">
-      <section>
-        <h2 data-icon="stack">Layers</h2>
-        <p>No layers</p>
-        <button disabled data-icon="plus">Add layer</button>
+      <section id="layers" aria-label="Layers">
+        <div class="layer-heading">
+          <h2 data-icon="stack">Layers</h2>
+          <button id="show-layers" aria-label="Show all layers">Show all</button>
+        </div>
+        <div id="layer-list" role="group" aria-label="Layer stack"></div>
+        <div class="layer-actions">
+          <button id="isolate" aria-pressed="false">Isolate</button>
+          <button id="rename-layer" data-icon="rename" aria-label="Rename layer" title="Rename active layer"></button>
+          <button id="delete-layer" data-icon="trash" aria-label="Delete layer"></button>
+        </div>
+        <button id="add-layer" data-icon="plus">Add layer</button>
       </section>
       <section>
         <h2 data-icon="parts">Components</h2>
@@ -88,6 +96,7 @@
         </div>
         <p id="grid-help">Drag to rotate · Shift-drag to pan · Scroll or pinch to zoom</p>
         <div class="grid-bar">
+          <button id="current-layer" data-icon="stack" title="Manage layers"><span></span></button>
           <button id="origin" data-icon="origin" aria-label="Return to origin" title="Return to origin (Home)"></button>
           <output id="coordinates" aria-label="Grid cursor" aria-atomic="true">
             <span>X</span> <b>0</b> <span>Y</span> <b>0</b> <span>Z</span> <b>0</b>
@@ -111,7 +120,10 @@
     <aside id="inspector" aria-label="Inspector">
       <section>
         <h2 data-icon="sliders">Inspector</h2>
-        <p>Nothing selected</p>
+        <p class="layer-caption" id="layer-caption">Active layer</p>
+        <strong id="layer-name" aria-live="polite"></strong>
+        <p id="layer-details"></p>
+        <p class="session-note">Layers reset on reload.</p>
       </section>
       <section>
         <h2 data-icon="wave">Analysis</h2>
@@ -132,10 +144,13 @@
       <button data-icon="close" aria-label="Close" autofocus></button>
     </form>
     <div id="guide">
+      <h3>Manage layers</h3>
+      <p>Add a layer in the explorer or Circuit menu. Select a name to inspect that plane. Use the eye to show or hide it. Isolate temporarily shows one layer. Choose Restore to return to prior visibility or Show all to reveal every layer.</p>
+      <p>Rename and delete apply to the active layer. Layers exist only in this session. Reloading starts over with one layer.</p>
       <h3>Navigate in 3D</h3>
       <p>Drag to rotate. Shift-drag, middle-drag or use the hand button to pan. Scroll to zoom around the pointer. On touchscreens, use two fingers to pan or pinch. Choose a standard view above the grid. Fit keeps the angle and recenters the grid. Reset camera restores the starting view.</p>
       <h3>Inspect coordinates</h3>
-      <p>The XY reference plane lies at Z = 0. Each square spans one schematic unit on each axis. The brighter lines are five units apart. Grid spacing has no physical scale.</p>
+      <p>The grid follows the active layer at the displayed Z coordinate. Squares span one schematic unit per side. New layers are five units apart. Spacing has no physical scale.</p>
       <p>Point or tap to inspect a grid intersection. With the grid focused, use left and right for X and down and up for Y. Hold Shift to move five units. Press Home or use the target button to return to the origin.</p>
       <h3>Arrange the workspace</h3>
       <p>The three panel buttons at the top toggle the explorer, output and inspector. Focus mode hides all three temporarily. Use View → Reset layout to bring everything back.</p>
@@ -156,6 +171,19 @@
       <p>PieSPICE 3D · Development build</p>
       <p>Offline workspace for multilayer circuit research. This build provides the interface only. No electrical results are computed or validated.</p>
     </div>
+  </dialog>
+  <dialog id="layer-dialog" aria-labelledby="layer-title">
+    <form id="layer-form">
+      <h2 id="layer-title"></h2>
+      <label for="new-name">Layer name</label>
+      <input id="new-name" maxlength="48" autocomplete="off" aria-describedby="name-error">
+      <p id="name-error" role="alert"></p>
+      <p id="delete-warning"></p>
+      <div>
+        <button type="button" id="cancel-layer">Cancel</button>
+        <button id="confirm-layer" type="submit"></button>
+      </div>
+    </form>
   </dialog>
   <script type="module" src="./main.ts"></script>
 </body>

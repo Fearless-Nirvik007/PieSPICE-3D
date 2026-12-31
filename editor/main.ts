@@ -1,10 +1,12 @@
 import { renderIcons } from "./icons";
 import { installGrid } from "./grid";
+import { LayerStack } from "./layers";
+import { installLayerPanel } from "./layer-panel";
 import { installMenus, type Command } from "./menus";
 
 const byId = (id: string) => document.getElementById(id)!;
 const panels = [...document.querySelectorAll<HTMLButtonElement>("[data-panel]")];
-const dialog = document.querySelector("dialog")!;
+const dialog = document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="heading"]')!;
 const storageKey = "piespice.layout.v1";
 const hidden = new Set<string>();
 let focusing = false;
@@ -124,7 +126,11 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-guide]")) {
   button.onclick = help[button.dataset.guide!].run;
 }
 
-const grid = installGrid();
+const stack = new LayerStack();
+const grid = installGrid(stack);
+const layers = installLayerPanel(stack, grid.layersChanged, () => {
+  if (byId("explorer").hidden) panelCommands.find(command => command.label === "Explorer")!.run();
+});
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
   Edit: ["Undo", "Redo", "Select all", "Delete"],
@@ -136,9 +142,9 @@ const closeMenu = installMenus({
       saveLayout();
       selectTab(tabs[0]);
     },
-  }, ...grid.camera, "Isolate layer", "Show all layers"],
+  }, ...grid.camera, layers.isolate, layers.showAll],
   Place: ["Resistor", "Voltage source", "Ground", "Wire", "Via"],
-  Circuit: ["Add layer", "Manage layers", "Check connections", "Trace net", netlist],
+  Circuit: [layers.add, layers.manage, "Check connections", "Trace net", netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],
@@ -157,7 +163,7 @@ for (const command of shortcuts) {
 }
 document.addEventListener("keydown", event => {
   const target = event.target as HTMLElement;
-  if (dialog.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+  if (document.querySelector("dialog[open]") || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
       target.isContentEditable || target.matches("input, textarea, select")) return;
   if (event.key === "?") {
     closeMenu(true);
@@ -169,7 +175,7 @@ document.addEventListener("keydown", event => {
     focusMode.run();
   }
 });
-for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled")) {
+for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled:not(#layers *)")) {
   button.title = (button.getAttribute("aria-label") || button.textContent) + " · Unavailable in this build";
 }
 renderIcons();

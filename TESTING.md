@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Layer checks cover name validation, identity and height after deletion, isolation and visibility recovery, elevated stacks in all camera presets, keyboard and pointer use, modal confirmation, narrow screens and reload. An empty electrical results panel is expected.
+
 The combined command stops at the first failed stage. Rerun a single stage with the matching command below. Use `npm.cmd` in PowerShell.
 
 | Command | Checks |

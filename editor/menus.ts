@@ -3,6 +3,7 @@ export type Command = {
   key?: string;
   run: () => void;
   checked?: () => boolean;
+  disabled?: () => boolean;
 };
 
 // A string represents a planned, unavailable command.
@@ -51,6 +52,7 @@ export function installMenus(groups: Record<string, (Command | string)[]>) {
           item.append(key);
         }
         item.onclick = () => {
+          if (command.disabled?.()) return;
           close(true);
           command.run();
         };
@@ -64,6 +66,9 @@ export function installMenus(groups: Record<string, (Command | string)[]>) {
       active = trigger;
       trigger.setAttribute("aria-expanded", "true");
       commands.forEach((command, i) => {
+        if (typeof command !== "string" && command.disabled) {
+          items[i].setAttribute("aria-disabled", String(command.disabled()));
+        }
         if (typeof command !== "string" && command.checked) {
           items[i].setAttribute("aria-checked", String(command.checked()));
         }

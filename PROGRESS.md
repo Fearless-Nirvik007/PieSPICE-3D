@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 9 of 80.** The offline 3D workspace supports camera navigation and coordinate inspection. Circuit editing and simulation are pending.
+**Step 10 of 80.** The offline workspace supports session-only layer management and coordinate inspection on the active plane. Circuit editing and simulation are pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -13,6 +13,7 @@
 | 7 | Built the offline shell with menus, collapsible panels, focus mode, help and separate Results, Netlist and Log tabs. |
 | 8 | Added a right-handed reference grid, axes, cursor readout and pointer, touch and keyboard inspection on the XY plane. |
 | 9 | Added rotation, zoom, pan, fit, reset and eight preset views with mouse, keyboard and touch controls. |
+| 10 | Added layer creation, selection, renaming, hiding, isolation, restoration and confirmed deletion. Camera fit covers the visible stack. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -26,4 +27,6 @@ Step 8 passed the local Chrome and Edge suites. The first strict check caught a 
 
 Step 9 passed 17 tests in each local Chrome and Edge run, plus strict type checking, lint and the two standalone solver tests. Initial camera checks exposed signed zero in rounded test coordinates and a reference to a replaced SVG element. Tests now normalize signed zero and read the origin from the persistent viewport. An immediate tap after an emulated pinch sometimes failed to produce a click. Suppressing the browser's default multi-touch gesture within the grid resolved this in repeated checks. Physical touchscreens remain untested. Edge-on views pause ambiguous pointer lookup.
 
-**Next step upon request** — Step 10. Create, delete, rename, hide and isolate layers.
+Step 10 passed the 23-test suite in Chrome and Edge, strict type checking, lint and both standalone solver checks. The active layer shortcut sits below the grid to keep coordinate targets accessible during zoom and pan. The five-unit display spacing has no physical interpretation. Layer state resets on reload. No circuit connectivity or electrical results are produced by these layers.
+
+**Next step upon request** — Step 11. Support a planar editing view.

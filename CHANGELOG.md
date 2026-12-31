@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the 2D active-layer workspace with coordinate rulers, a layer picker, independent pan and zoom, and keyboard switching between 2D and 3D.
+
 - Added session layer creation, selection, naming, visibility, isolation, restoration and confirmed deletion. Grid inspection follows the active Z coordinate and camera fitting includes the visible stack.
 
 - Added camera rotation, pan, zoom, fit, reset and eight preset views with mouse, keyboard and touch controls. Pointer inspection pauses when XY is edge-on.

@@ -32,6 +32,8 @@ The editor owns a session-only stack ordered by increasing Z. Identifiers increa
 
 ### Camera navigation
 
+The workspace starts in 3D. Both modes share the layer stack, active layer, grid visibility, coordinate cursor and output panels. Planar mode projects only the active layer through a separate orthographic camera locked to +Z looking down. The layer picker and explorer use the same selection action. Switching modes changes the projection without modifying the layer visibility flags. Each mode retains its own framing, pan and zoom for the session.
+
 The orthographic camera orbits the midpoint of the visible stack. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The fitted scale covers the projected XY footprint, visible Z span and axis tips. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
 
 ## Planned simulation controls

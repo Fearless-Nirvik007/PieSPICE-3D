@@ -11,7 +11,11 @@ export function installNavigation(
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const panButton = button("pan");
   const percent = document.getElementById("zoom-level")!;
-  const view = viewFor();
+  // The planar camera is shared by all layers so a point stays aligned across Z.
+  const spatial = viewFor();
+  const plan = viewFor("Top");
+  let view = spatial;
+  const picker = document.querySelector<HTMLSelectElement>("#plan-layer")!;
   for (const name of Object.keys(presets)) selector.add(new Option(name, name));
   selector.value = "Default";
 
@@ -27,6 +31,7 @@ export function installNavigation(
     });
   }
   function choose(name: Preset) {
+    if (view === plan) return;
     selector.value = name;
     Object.assign(view, viewFor(name));
     update();
@@ -38,6 +43,7 @@ export function installNavigation(
     update();
   }
   function orbit(horizontal: number, vertical: number) {
+    if (view === plan) return;
     view.azimuth = (view.azimuth + horizontal) % 360;
     view.elevation = Math.max(-90, Math.min(90, view.elevation + vertical));
     selector.value = "Custom";
@@ -58,6 +64,7 @@ export function installNavigation(
     update();
   }
   const reset = () => {
+    if (view === plan) return fit();
     panMode(false);
     choose("Default");
   };
@@ -80,6 +87,30 @@ export function installNavigation(
   }, { passive: false });
 
   const pointers = new Map<number, Position>();
+  function switchView(planar: boolean) {
+    const next = planar ? plan : spatial;
+    if (next === view) return;
+    for (const id of pointers.keys()) {
+      if (surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
+    }
+    pointers.clear();
+    surface.classList.remove("dragging");
+    view = next;
+    selector.hidden = panButton.hidden = planar;
+    picker.hidden = !planar;
+    button("stack-view").setAttribute("aria-pressed", String(!planar));
+    button("plan-view").setAttribute("aria-pressed", String(planar));
+    surface.setAttribute("aria-label", planar ? "2D layer grid" : "3D reference grid");
+    surface.classList.toggle("planar", planar);
+    update();
+  }
+  const modes = [
+    { label: "3D stack", key: "3", checked: () => view === spatial, run: () => switchView(false) },
+    { label: "2D layer", key: "2", checked: () => view === plan, run: () => switchView(true) },
+  ];
+  button("stack-view").onclick = modes[0].run;
+  button("plan-view").onclick = modes[1].run;
+
   // The grid owns pinch and pan. Stop the browser treating the gesture as a
   // page fling, which can swallow the next tap on the camera controls.
   surface.addEventListener("touchstart", event => {
@@ -97,7 +128,7 @@ export function installNavigation(
     const point = position(event);
     if (!pointers.size) {
       start = point;
-      panning = event.button === 1 || event.shiftKey || surface.classList.contains("pan-mode");
+      panning = view === plan || event.button === 1 || event.shiftKey || surface.classList.contains("pan-mode");
       dragging = event.button === 1;
     } else {
       dragging = true;
@@ -141,9 +172,10 @@ export function installNavigation(
     const dx = Number(key === "d") - Number(key === "a");
     const dy = Number(key === "w") - Number(key === "s");
     if (dx || dy) {
-      if (event.shiftKey) pan(dx * 0.06, -dy * 0.06);
+      if (view === plan || event.shiftKey) pan(dx * 0.06, -dy * 0.06);
       else orbit(dx * 10, dy * 10);
-    } else if (key === "+" || key === "=") zoom(zoomStep);
+    } else if (key === "2" || key === "3") switchView(key === "2");
+    else if (key === "+" || key === "=") zoom(zoomStep);
     else if (key === "-") zoom(1 / zoomStep);
     else if (key === "f" && !event.shiftKey) fit();
     else if (key === "0") reset();
@@ -151,11 +183,18 @@ export function installNavigation(
     event.preventDefault();
   });
   return {
-    view, reset, fit,
+    get view() { return view; },
+    get planar() { return view === plan; },
+    fit, modes,
+    resetLayout() {
+      switchView(false);
+      Object.assign(plan, viewFor("Top"));
+      reset();
+    },
     commands: [
       { label: "Fit all", key: "F", run: fit },
       { label: "Reset camera", key: "0", run: reset },
-      { label: "Standard views", run: () => selector.focus() },
+      { label: "Standard views", disabled: () => view === plan, run: () => selector.focus() },
     ],
   };
 }

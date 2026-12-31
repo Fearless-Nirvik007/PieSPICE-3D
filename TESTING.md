@@ -31,6 +31,8 @@ npm run check
 
 Layer checks cover name validation, identity and height after deletion, isolation and visibility recovery, elevated stacks in all camera presets, keyboard and pointer use, modal confirmation, narrow screens and reload. An empty electrical results panel is expected.
 
+Planar checks compare projected corners before and after view changes, verify XY alignment and Z updates, and exercise layer operations, the grid switch, rulers, zoom, keyboard and emulated touch. These checks cover workspace behavior only.
+
 The combined command stops at the first failed stage. Rerun a single stage with the matching command below. Use `npm.cmd` in PowerShell.
 
 | Command | Checks |

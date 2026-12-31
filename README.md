@@ -2,7 +2,11 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 
-**Status — development checks are available.** These exercise the tools with small fixtures. The editor, application integration and scientific validation are future milestones.
+**Status — offline application shell.** Try the menus, layout and output views. Circuit editing, netlist generation, simulation and scientific validation are future milestones.
+
+## Open the workspace
+
+With Node.js and npm available, run `npm ci --ignore-scripts` once from the project root and then `npm run build`. On Windows, use `npm.cmd`. Open **dist/PieSPICE-3D.html** in Chrome or Edge. This file works offline by itself. See the [workspace guide](docs/workspace.md) for keyboard controls and the planned simulation workflow.
 
 ## Development setup
 
@@ -23,7 +27,7 @@ The browser check uses an installed copy of Chrome or Edge. See [Testing](TESTIN
 
 ## Project map
 
-- [Workspace design](docs/workspace-design.md) and [interactive design preview](docs/workspace-review.html) (open locally in a browser)
+- [Application guide](docs/workspace.md) and [earlier design proposal](docs/workspace-design.md)
 - [Roadmap](ROADMAP.md) and [current progress](PROGRESS.md)
 - [Architecture](ARCHITECTURE.md) and [electrical conventions](PHYSICS.md)
 - [Testing](TESTING.md) and [validation requirements](VALIDATION.md)

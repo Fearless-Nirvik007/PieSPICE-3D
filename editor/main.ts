@@ -1,4 +1,5 @@
 import { renderIcons } from "./icons";
+import { installLibrary } from "./library";
 import { installGrid } from "./grid";
 import { LayerStack } from "./layers";
 import { installLayerPanel } from "./layer-panel";
@@ -126,11 +127,14 @@ for (const button of document.querySelectorAll<HTMLElement>("[data-guide]")) {
   button.onclick = help[button.dataset.guide!].run;
 }
 
-const stack = new LayerStack();
-const grid = installGrid(stack);
-const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.count, () => {
+function revealExplorer() {
   if (byId("explorer").hidden) panelCommands.find(command => command.label === "Explorer")!.run();
-});
+}
+
+const stack = new LayerStack();
+const library = installLibrary(revealExplorer);
+const grid = installGrid(stack);
+const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.count, revealExplorer);
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
   Edit: ["Undo", "Redo", ...grid.objects.edit, "Select all"],
@@ -143,7 +147,7 @@ const closeMenu = installMenus({
       selectTab(tabs[0]);
     },
   }, ...grid.camera, layers.isolate, layers.showAll],
-  Place: [grid.objects.place, "Resistor", "Voltage source", "Ground", "Wire", "Via"],
+  Place: [library.browse, grid.objects.place, ...library.names, "Wire", "Via"],
   Circuit: [layers.add, layers.manage, "Check connections", "Trace net", netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },

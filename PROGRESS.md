@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 13 of 80.** The Python core now defines the circuit model and stable IDs. The offline workspace still edits non-electrical direction markers. Component definitions and placement are pending.
+**Step 14 of 80.** The offline workspace and Python core share a searchable component catalog. The editor previews definitions. Placement is pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -17,6 +17,7 @@
 | 11 | Added a locked 2D view with coordinate rulers, active-layer picker and independent pan and zoom. Both views share the cursor and layer state. |
 | 12 | Added selection, grid-snapped movement, quarter turns and confirmed deletion for non-electrical markers in both views. |
 | 13 | Added immutable circuit snapshots, UUIDs, SI parameters, explicit references, revision tracking and checked in-memory JSON exchange. |
+| 14 | Added a shared, read-only library for an ideal resistor, a DC voltage source and ground, with searchable symbol previews and validation of built-in instances. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -40,4 +41,6 @@ Step 13 passed 38 model tests, both standalone solver references and 35 browser 
 
 Running pytest directly initially failed to import the core, while the npm command worked. Setting the repository root as the pytest import path fixed direct invocation.
 
-**Next step upon request** — Step 14. Establish the component library.
+Step 14 passed 38 circuit model tests, 28 library tests, two standalone solver references and 39 browser tests each in Chrome and Edge, plus lint and strict type checking. Both the development server and offline build displayed the catalog. Tests reject swapped source terminals, wrong units, missing values and unsupported built-in versions. Touch was emulated. The solver fixtures still use independent inputs. These checks provide no electrical validation for library instances.
+
+**Next step upon request** — Step 15. Place and edit resistors.

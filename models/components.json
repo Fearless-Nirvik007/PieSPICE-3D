@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "components": [
+    {
+      "kind": "builtin.resistor.v1",
+      "name": "Resistor",
+      "prefix": "R",
+      "symbol": "resistor",
+      "terminals": ["1", "2"],
+      "parameters": [
+        {"name": "resistance", "label": "Resistance", "unit": "ohm", "domain": "positive"}
+      ],
+      "equation": "V₁ − V₂ = I · R",
+      "description": "An ideal linear resistor. Positive current flows from terminal 1 to terminal 2."
+    },
+    {
+      "kind": "builtin.dc_voltage.v1",
+      "name": "Voltage source",
+      "prefix": "V",
+      "symbol": "source",
+      "terminals": ["+", "-"],
+      "parameters": [
+        {"name": "dc", "label": "DC voltage", "unit": "V", "domain": "finite"}
+      ],
+      "equation": "V(+) − V(−) = Vdc",
+      "description": "An ideal independent DC source. Positive source current enters the positive terminal."
+    },
+    {
+      "kind": "builtin.ground.v1",
+      "name": "Ground",
+      "prefix": "GND",
+      "symbol": "ground",
+      "terminals": ["0"],
+      "parameters": [],
+      "equation": "V(0) = 0 V",
+      "description": "The circuit voltage reference. Ground is independent of the grid origin and layer height."
+    }
+  ]
+}

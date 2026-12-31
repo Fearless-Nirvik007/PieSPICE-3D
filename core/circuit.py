@@ -103,6 +103,10 @@ class Component(Entity):
     parameters: tuple[Parameter, ...] = ()
 
     def check_definition(self) -> None:
+        _name(self.reference, "reference")
+        _identifier(self.layer_id)
+        _integer(self.x, "X")
+        _integer(self.y, "Y")
         _name(self.kind, "component kind")
         _integer(self.rotation_deg, "rotation")
         if self.rotation_deg not in (0, 90, 180, 270):
@@ -113,6 +117,11 @@ class Component(Entity):
             raise ModelError("A component requires at least one terminal")
         _unique((_name(t.name, "terminal name") for t in self.terminals), "terminal name")
         _unique((_name(p.name, "parameter name") for p in self.parameters), "parameter name")
+        if self.kind.casefold().startswith("builtin."):
+            # Load the catalog only for built-ins. Research fixtures can use other kinds.
+            from .library import definition
+
+            definition(self.kind).check(self)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -188,23 +197,23 @@ class Circuit(Entity):
         layer_ids = {layer.id for layer in self.layers}
         endpoints: dict[str, str] = {}
 
-        def check_location(item: Component | Junction):
-            _identifier(item.layer_id)
-            if item.layer_id not in layer_ids:
-                raise ModelError(f"Unknown layer: {item.layer_id}")
-            _integer(item.x, "X")
-            _integer(item.y, "Y")
+        def require_layer(layer_id: str):
+            if layer_id not in layer_ids:
+                raise ModelError(f"Unknown layer: {layer_id}")
 
         for part in self.components:
-            check_location(part)
             part.check_definition()
+            require_layer(part.layer_id)
             for terminal in part.terminals:
                 register(terminal)
                 endpoints[terminal.id] = part.layer_id
         _unique((_name(p.reference, "reference") for p in self.components), "reference")
 
         for junction in self.junctions:
-            check_location(junction)
+            _identifier(junction.layer_id)
+            require_layer(junction.layer_id)
+            _integer(junction.x, "X")
+            _integer(junction.y, "Y")
             endpoints[junction.id] = junction.layer_id
         self._check_connections(endpoints)
 

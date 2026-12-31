@@ -43,9 +43,11 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | --- | --- |
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
-| `npm run test:model` | pytest checks immutable circuit snapshots and in-memory data exchange without a solver or browser. |
+| `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units and parameter domains without a solver or browser. |
 | `npm run test:solver` | pytest runs the console solver twice in fresh temporary directories. It checks the midpoint and signed source current against the [analytical values](PHYSICS.md). |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
+
+Library browser checks verify offline search, symbol and pin labels, required inputs, keyboard focus, touch layout and preservation of workspace state. The reference solver tests use independent hand-written inputs.
 
 The browser suite also checks the default projection against analytical screen positions and maps all 441 plane intersections back to grid coordinates at three sizes. It exercises half-unit rounding, bounds, keyboard navigation, visibility, reset, pointer and emulated touch at double pixel density. Camera tests check preset directions, fit, edge-on ambiguity, zoom anchors and limits, pointer inspection after resize, keyboard navigation and two-finger gestures. These tests verify geometry and controls only.
 

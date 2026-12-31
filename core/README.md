@@ -44,7 +44,27 @@ Records are frozen. Use tuples for collections and `dataclasses.replace` to edit
 
 All records except parameters have canonical UUIDv4 identifiers unique within a circuit, including nested terminals. Names are compared with Unicode normalization and case folding. Parameters are keyed by name within a component. Schematic coordinates have no physical scale.
 
-The accepted unit tokens are `1` (dimensionless), `V`, `A`, `ohm`, `S`, `F`, `H`, `s`, `Hz`, `K` and `m`. The model uses binary64 numbers. JSON input rejects overflow, nonfinite values and nonzero values that would become zero. Device-specific unit matching, parameter ranges and pin definitions belong to the component library.
+The accepted unit tokens are `1` (dimensionless), `V`, `A`, `ohm`, `S`, `F`, `H`, `s`, `Hz`, `K` and `m`. The model uses binary64 numbers. JSON input rejects overflow, nonfinite values and nonzero values that would become zero.
+
+## Use a built-in definition
+
+Use a [versioned kind](../models/README.md) to obtain the ordered terminals and SI units. Supply every required value explicitly. The example uses the illustrative resistance from the divider reference.
+
+```python
+from core.circuit import Circuit, Layer
+from core.library import definition, validate_library
+
+base = Layer(name="Base", z=0)
+resistor = definition("builtin.resistor.v1").create(
+    reference="R1", layer_id=base.id, x=2, y=3, values_si={"resistance": 10_000}
+)
+circuit = Circuit(layers=(base,), components=(resistor,))
+validate_library(circuit)
+assert resistor.parameters[0].unit == "ohm"
+assert tuple(pin.name for pin in resistor.terminals) == ("1", "2")
+```
+
+Each call to `create` assigns fresh IDs. Use `replace` to preserve IDs during edits. Constructing a circuit checks the pin order, parameter names, units and domains of built-ins. Use `validate_library` when all kinds must resolve. Unknown custom kinds may be stored in generic structural fixtures.
 
 ## Exchange and revisions
 

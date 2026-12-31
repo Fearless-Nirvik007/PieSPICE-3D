@@ -1,5 +1,8 @@
 # Tests
 
+- `test_library.py` checks built-in definitions, SI units, signed inputs, malformed records and versioned lookup.
+- `browser/library.spec.ts` checks offline catalog details, search, keyboard access, touch layout and unchanged circuit controls.
+
 - `test_circuit.py` exercises circuit identity, ordered terminals, revision changes, explicit layer contacts, SI value handling and strict in-memory JSON exchange.
 - `test_ngspice.py` runs two independent DC divider cases against the installed console solver.
 - `browser/render.spec.ts` builds `browser/cube.ts` with Vite and checks pixels with Playwright in an offline browser context.

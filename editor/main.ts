@@ -136,7 +136,7 @@ const closeMenu = installMenus({
       saveLayout();
       selectTab(tabs[0]);
     },
-  }, "Fit all", "Isolate layer", "Show all layers"],
+  }, ...grid.camera, "Isolate layer", "Show all layers"],
   Place: ["Resistor", "Voltage source", "Ground", "Wire", "Via"],
   Circuit: ["Add layer", "Manage layers", "Check connections", "Trace net", netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",

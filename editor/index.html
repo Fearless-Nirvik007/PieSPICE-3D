@@ -34,7 +34,7 @@
     <button data-icon="via" disabled>Via</button>
     <button data-icon="probe" disabled>Probe</button>
     <i></i>
-    <button data-icon="focus" disabled>Fit</button>
+    <button data-icon="focus" id="fit" title="Fit all (F)">Fit</button>
     <button data-icon="check" class="check" disabled>Check</button>
     <button data-icon="play" class="run" disabled>Run</button>
   </div>
@@ -68,6 +68,16 @@
             <span data-icon="cube">3D stack</span>
             <button disabled data-icon="plane">2D layer</button>
           </div>
+          <div class="camera" role="group" aria-label="Camera controls">
+            <select id="camera-view" aria-label="Standard views" title="Camera orientation">
+              <option disabled>Custom</option>
+            </select>
+            <button id="pan" data-icon="hand" aria-label="Pan mode" title="Pan instead of rotate" aria-pressed="false"></button>
+            <button id="zoom-out" data-icon="minus" aria-label="Zoom out" title="Zoom out (−)"></button>
+            <span id="zoom-level">100%</span>
+            <button id="zoom-in" data-icon="plus" aria-label="Zoom in" title="Zoom in (+)"></button>
+            <button id="reset-camera" data-icon="reset" aria-label="Reset camera" title="Reset camera (0)"></button>
+          </div>
           <button id="lines" data-icon="grid" aria-pressed="true" aria-label="Grid lines" title="Toggle grid lines"><span>Grid</span></button>
           <button data-icon="expand" id="focus" aria-label="Focus mode" aria-pressed="false"></button>
         </div>
@@ -76,13 +86,14 @@
             <svg id="projection" aria-hidden="true"></svg>
           </div>
         </div>
-        <p id="grid-help">Point or tap to inspect the grid. Use arrow keys to step.</p>
+        <p id="grid-help">Drag to rotate · Shift-drag to pan · Scroll or pinch to zoom</p>
         <div class="grid-bar">
           <button id="origin" data-icon="origin" aria-label="Return to origin" title="Return to origin (Home)"></button>
           <output id="coordinates" aria-label="Grid cursor" aria-atomic="true">
             <span>X</span> <b>0</b> <span>Y</span> <b>0</b> <span>Z</span> <b>0</b>
           </output>
           <span class="spacing">1 unit per division</span>
+          <span id="angles" title="Azimuth from front and elevation above XY"></span>
           <button data-icon="book" data-guide="guide" aria-label="Workspace guide"><span>Workspace guide</span></button>
         </div>
       </section>
@@ -121,6 +132,8 @@
       <button data-icon="close" aria-label="Close" autofocus></button>
     </form>
     <div id="guide">
+      <h3>Navigate in 3D</h3>
+      <p>Drag to rotate. Shift-drag, middle-drag or use the hand button to pan. Scroll to zoom around the pointer. On touchscreens, use two fingers to pan or pinch. Choose a standard view above the grid. Fit keeps the angle and recenters the grid. Reset camera restores the starting view.</p>
       <h3>Inspect coordinates</h3>
       <p>The XY reference plane lies at Z = 0. Each square spans one schematic unit on each axis. The brighter lines are five units apart. Grid spacing has no physical scale.</p>
       <p>Point or tap to inspect a grid intersection. With the grid focused, use left and right for X and down and up for Y. Hold Shift to move five units. Press Home or use the target button to return to the origin.</p>
@@ -135,6 +148,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
+      <p>Focus the grid to rotate with W, A, S and D. Hold Shift with those keys to pan. Use + and − to zoom, F to fit and 0 to reset the camera.</p>
       <p>On the grid, use the arrow keys for one unit, Shift with an arrow for five units, and Home to return to the origin.</p>
       <p>Use arrow keys within menus and output tabs. Press Enter to choose a command and Esc to close a menu or dialog.</p>
     </div>

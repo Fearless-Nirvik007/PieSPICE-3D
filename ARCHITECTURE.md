@@ -26,6 +26,10 @@ The first electrical model uses explicit resistor values. The diagram does not i
 
 The editor uses right-handed schematic coordinates. X and Y span the horizontal plane and +Z points up. The origin is a spatial reference, independent of electrical ground. Three.js projects reference geometry through an orthographic camera. An SVG overlay draws the projected lines and labels in CSS pixels. Ray intersections with Z = 0 use the same camera and viewport. No screen-space measurement creates a connection or sets a device parameter.
 
+### Camera navigation
+
+The orthographic camera orbits the origin. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The last fitted orientation sets the reference scale until Fit or a preset change. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
+
 ## Planned simulation controls
 
 The graphical analysis settings and supported text directives will share one checked simulation specification. Preserve the exact input and solver diagnostics with each run. The [compatibility goal](docs/workspace.md#compatibility-goal) calls for independent checks by dialect and analysis, including regression checks for plots.

@@ -1,5 +1,7 @@
 # Editor
 
+`library.ts` imports the [component catalog](../models/components.json) at build time. It filters the explorer list and displays a read-only preview. Symbol coordinates are local to the preview. They do not set any circuit positions.
+
 `markers.ts` stores session annotations and projects their direction onto the SVG. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes active-marker drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
 
 `layers.ts` owns session layer state. `layer-panel.ts` binds the explorer, planar layer picker, inspector and layer dialogs to this state. The grid uses visible heights for 3D framing and the active height for inspection in both modes. Navigation keeps separate 3D and locked top-down 2D cameras.

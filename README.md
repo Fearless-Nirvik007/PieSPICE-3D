@@ -2,7 +2,7 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 
-**Status — offline marker editing in 3D and 2D.** Choose Marker and click a grid point. Drag the marker, rotate it or switch to 2D layer to edit the same object from above. Markers are non-electrical annotations. Reloading clears layers and markers. Circuit components, project files, netlist generation, simulation and scientific validation are future milestones.
+**Status — offline component library and marker editing in 3D and 2D.** Search Components for a resistor, voltage source or ground to inspect its symbol, terminals and input requirements. Marker annotations remain non-electrical. Reloading clears layers and markers. Component placement, project files, netlist generation, simulation and scientific validation are future milestones.
 
 The [Python circuit model](core/README.md) now supports versioned circuit records, stable object IDs and explicit connections. It runs independently of the editor.
 

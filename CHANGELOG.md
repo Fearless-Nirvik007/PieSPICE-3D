@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a shared, versioned component library for the ideal resistor, DC voltage source and ground. The offline editor now supports search and read-only symbol previews. The Python core checks ordered terminals, required inputs, SI units and accepted values.
+
 - Added the Python circuit model with stable UUIDs, ordered terminals, SI quantities, explicit connections, structural validation and deterministic revisions. Added a separate circuit model test stage locally and on GitHub Actions.
 
 - Added direction markers on the active layer with selection, snapped movement, 90° rotation and confirmed deletion in 3D and 2D. The inspector lists markers and shows the selected position and orientation. Layer deletion warns how many markers will be removed.

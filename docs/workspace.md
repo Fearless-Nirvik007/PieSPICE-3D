@@ -1,6 +1,12 @@
 # Using the PieSPICE 3D workspace
 
-**Step 12** adds direction markers to both the 3D stack and the 2D workspace. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers and markers.** Project saving, component placement, wiring and electrical simulation are future features.
+**Step 14** adds a searchable component library to the 3D and 2D workspace. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers and markers.** Project saving, component placement, wiring and electrical simulation are future features.
+
+## Browse components
+
+Choose **Place → Component library** to focus the search box in the explorer. Search by name, prefix or unit. Try **Ω** for the resistor, **DC** for the voltage source or **GND** for ground. Press **Enter** to open the first match or select a row. **Esc** closes the details. In the search box, **Esc** clears the filter.
+
+Check the symbol, terminal order, equation and required input in the preview. Browsing preserves the selected layer and markers. The library is read-only in this build. Wire and Via are listed separately under Connections.
 
 ## Edit direction markers
 

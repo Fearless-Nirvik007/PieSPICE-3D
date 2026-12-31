@@ -15,6 +15,12 @@ The [Python circuit core](core/README.md) holds immutable, versioned snapshots. 
 
 The core checks record structure and reference integrity when a snapshot is constructed or exchanged in memory. Its content revision includes component orientation, ordered terminals and SI values. Camera and marker state remain outside the model. The current editor's session layer numbers will need a mapping to persistent layer UUIDs during integration.
 
+## Component library
+
+The [built-in catalog](models/components.json) is the only source of component kind keys, terminal order, parameter rules and preview text. The editor bundles this data into the offline HTML and supplies symbol geometry. The Python [library](core/library.py) reads the same file relative to the source package. The browser can inspect the catalog without running Python.
+
+Versioned kind keys are part of the circuit revision. The core checks reserved `builtin.` kinds during circuit construction and JSON exchange. The strict library check also rejects unresolved custom kinds. Generic circuit records remain available for structural tests. The library does not infer connections, generate a netlist or execute a solver.
+
 ## Project locations
 
 | Directory | Responsibility |

@@ -1,0 +1,108 @@
+import catalog from "../models/components.json";
+
+type Part = typeof catalog.components[number];
+type SymbolDrawing = { path: string; pins: [number, number][] };
+const drawings: Record<string, SymbolDrawing> = {
+  resistor: {
+    path: "M34 48H76l9-16 18 32 18-32 18 32 18-32 18 32 9-16H226",
+    pins: [[30, 48], [230, 48]],
+  },
+  source: {
+    path: "M34 48H99M161 48H226M99 48a31 31 0 1 0 62 0a31 31 0 1 0-62 0M110 48h12m-6-6v12M138 48h12",
+    pins: [[30, 48], [230, 48]],
+  },
+  ground: {
+    path: "M130 24V52M98 52H162M110 63H150M122 74H138",
+    pins: [[130, 20]],
+  },
+};
+
+const byId = (id: string) => document.getElementById(id)!;
+const unitLabel = (unit: string) => unit === "ohm" ? "Ω" : unit;
+
+function drawSymbol(part: Part) {
+  const ns = "http://www.w3.org/2000/svg";
+  const drawing = drawings[part.symbol];
+  byId("part-symbol").setAttribute("d", drawing.path);
+  const pins = byId("part-pins");
+  pins.replaceChildren();
+  drawing.pins.forEach(([x, y], i) => {
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("cx", String(x));
+    circle.setAttribute("cy", String(y));
+    circle.setAttribute("r", "4");
+    const label = document.createElementNS(ns, "text");
+    label.setAttribute("x", String(y < 30 ? x + 20 : x));
+    label.setAttribute("y", String(y < 30 ? y + 5 : y - 14));
+    label.textContent = part.terminals[i];
+    pins.append(circle, label);
+  });
+}
+
+function showDetails(part: Part) {
+  byId("part-title").textContent = part.name;
+  drawSymbol(part);
+  byId("part-equation").textContent = part.equation;
+  byId("part-description").textContent = part.description;
+  byId("part-prefix").textContent = part.prefix;
+  byId("part-order").textContent = part.terminals.join(" → ");
+  byId("part-input").textContent = part.parameters.map(p => {
+    const range = p.domain === "positive" ? "greater than 0" : "any finite value";
+    return p.label + " (" + unitLabel(p.unit) + "), " + range;
+  }).join(" · ") || "None";
+  document.querySelector<HTMLDialogElement>("#part-dialog")!.showModal();
+}
+
+export function installLibrary(reveal: () => void) {
+  const search = document.querySelector<HTMLInputElement>("#part-search")!;
+  const list = byId("part-list");
+  const entries = catalog.components.map(part => {
+    const button = document.createElement("button");
+    button.dataset.icon = part.symbol;
+    button.textContent = part.name;
+    button.title = "View " + part.name.toLowerCase() + " details";
+    button.setAttribute("aria-haspopup", "dialog");
+    const prefix = document.createElement("small");
+    prefix.textContent = part.prefix;
+    prefix.setAttribute("aria-hidden", "true");
+    button.append(prefix);
+    button.onclick = () => showDetails(part);
+    list.append(button);
+
+    const terms = [part.name, part.prefix, ...part.parameters.flatMap(p =>
+      [p.name, p.label, p.unit, unitLabel(p.unit)])].join(" ").toLowerCase();
+    return { button, terms, prefix: part.prefix.toLowerCase() };
+  });
+
+  function filter() {
+    const query = search.value.trim().toLowerCase();
+    const exact = entries.some(entry => entry.prefix === query);
+    for (const entry of entries) {
+      entry.button.hidden = exact ? entry.prefix !== query :
+        !query.split(/\s+/).every(word => entry.terms.includes(word));
+    }
+    const count = entries.filter(entry => !entry.button.hidden).length;
+    byId("part-status").textContent = count ? "Open a part for details" : "No matching parts";
+  }
+  search.oninput = filter;
+  search.onkeydown = event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      entries.find(entry => !entry.button.hidden)?.button.click();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      search.value = "";
+      filter();
+    }
+  };
+  filter();
+
+  return {
+    names: catalog.components.map(part => part.name),
+    browse: { label: "Component library", run() {
+      reveal();
+      search.focus();
+      search.select();
+    } },
+  };
+}

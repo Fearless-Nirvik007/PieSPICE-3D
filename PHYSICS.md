@@ -10,3 +10,13 @@ For a source V driving R1 in series with R2 to ground, I = V / (R1 + R2) and Vmi
 | 0.2 V, 10 kΩ above and 30 kΩ below | 5 µA | 0.15 V |
 
 These are analytical examples from Ohm’s law. No memory-device parameters or experimental results are asserted.
+
+## Built-in component assumptions
+
+The [version 1 catalog](models/README.md) uses ideal lumped elements for the planned DC divider. Its equations follow Ohm's law and the definitions of an independent voltage source and potential reference. These are project definitions with no experimental fit.
+
+- The resistor obeys V₁ − V₂ = I R with current positive from terminal 1 to 2. R is finite and strictly positive in ohms. This definition excludes a short, an open circuit, negative resistance, temperature dependence and parasitics.
+- The independent source fixes V(+) − V(−) to its signed DC value in volts. Positive source current enters the positive terminal. The ideal source imposes no current limit or series resistance.
+- Ground denotes a potential reference of 0 V. The grid origin and layer height do not establish a ground connection.
+
+The library checks required values, units and pin order. Model-to-solver verification remains a later milestone.

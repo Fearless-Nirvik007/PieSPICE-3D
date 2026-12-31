@@ -1,6 +1,6 @@
 # Known limitations
 
-- The circuit core runs independently of the editor. It validates record structure and references. Device-specific checks, connectivity analysis and electrical validation are pending. Circuit JSON alone cannot restore an editor session.
+- The editor and Python core share a read-only component catalog. The core checks built-in terminal order, SI units and value domains. Component placement, connectivity analysis and electrical validation are pending. Circuit JSON alone cannot restore an editor session.
 
 - Layers and non-electrical markers reset on reload. Project files and undo are future steps. Each session starts with one layer.
 - Markers and their labels can overlap at low magnification or shallow angles. Choose a marker in the inspector or zoom in. An arrow pointing along the viewing ray appears as a square inside the marker.

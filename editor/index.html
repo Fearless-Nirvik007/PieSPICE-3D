@@ -56,19 +56,18 @@
         </div>
         <button id="add-layer" data-icon="plus">Add layer</button>
       </section>
-      <section>
+      <section id="library" aria-label="Component library">
         <h2 data-icon="parts">Components</h2>
-        <label data-icon="search"><input disabled type="search" placeholder="Search parts" aria-label="Search parts"></label>
-        <div class="parts">
-          <button disabled data-icon="resistor">Resistor</button>
-          <button disabled data-icon="source">Voltage source</button>
-          <button disabled data-icon="ground">Ground</button>
-          <button disabled data-icon="wire">Wire</button>
-          <button disabled data-icon="via">Via</button>
-        </div>
+        <label data-icon="search"><input id="part-search" type="search" placeholder="Search parts" aria-label="Search parts" autocomplete="off" aria-controls="part-list"></label>
+        <div class="parts" id="part-list"></div>
+        <p id="part-status" role="status"></p>
       </section>
       <section>
         <h2 data-icon="connection">Connections</h2>
+        <div class="parts">
+          <button disabled data-icon="wire">Wire</button>
+          <button disabled data-icon="via">Via</button>
+        </div>
         <p>No interlayer connections</p>
       </section>
     </aside>
@@ -154,6 +153,8 @@
       <button data-icon="close" aria-label="Close" autofocus></button>
     </form>
     <div id="guide">
+      <h3>Browse components</h3>
+      <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, ordered terminals and required values. Press Enter in the search box to inspect the first match. This library is read-only. Placement is coming in a later build.</p>
       <h3>Switch between 3D and 2D</h3>
       <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
       <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer.</p>
@@ -188,6 +189,26 @@
       <p>PieSPICE 3D · Development build</p>
       <p>Offline workspace for multilayer circuit research. This build provides the interface only. No electrical results are computed or validated.</p>
     </div>
+  </dialog>
+  <dialog id="part-dialog" aria-labelledby="part-title">
+    <form method="dialog">
+      <h2 id="part-title"></h2>
+      <button data-icon="close" aria-label="Close component details" autofocus></button>
+    </form>
+    <div class="symbol-preview">
+      <svg viewBox="0 0 260 92" aria-hidden="true">
+        <path id="part-symbol"></path>
+        <g id="part-pins"></g>
+      </svg>
+      <strong id="part-equation"></strong>
+    </div>
+    <p id="part-description"></p>
+    <dl>
+      <dt>Reference prefix</dt><dd id="part-prefix"></dd>
+      <dt>Terminal order</dt><dd id="part-order"></dd>
+      <dt>Required input</dt><dd id="part-input"></dd>
+    </dl>
+    <p class="part-note">Library preview only. Placement is unavailable in this build.</p>
   </dialog>
   <dialog id="layer-dialog" aria-labelledby="layer-title">
     <form id="layer-form">

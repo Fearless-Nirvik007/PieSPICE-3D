@@ -1,10 +1,11 @@
 import { gridProjection, limit, major, origin, step, type GridPoint } from "./coordinates";
+import { installNavigation } from "./navigation";
 
 type Screen = { x: number; y: number };
 type Projection = ReturnType<typeof gridProjection>;
 const xy = (point: Screen) => point.x + "," + point.y;
 
-function drawGrid(svg: SVGSVGElement, { project, scale }: Projection) {
+function drawGrid(svg: SVGSVGElement, { project, scale, edgeOn }: Projection) {
   svg.replaceChildren();
   function add(tag: string, attrs: Record<string, string | number>, text = "") {
     const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
@@ -17,7 +18,7 @@ function drawGrid(svg: SVGSVGElement, { project, scale }: Projection) {
   add("polygon", {
     class: "plane", points: corners.map(([x, y]) => xy(project(x, y))).join(" "),
   });
-  for (let n = -limit + 1; n < limit; n++) {
+  for (let n = -limit + 1; !edgeOn && n < limit; n++) {
     if (n === 0) continue;
     const d = "M" + xy(project(n, -limit)) + "L" + xy(project(n, limit))
             + "M" + xy(project(-limit, n)) + "L" + xy(project(limit, n));
@@ -29,6 +30,7 @@ function drawGrid(svg: SVGSVGElement, { project, scale }: Projection) {
     const at = (n: number) => project(n * x, n * y, n * z);
     const tip = at(length);
     const distance = Math.hypot(tip.x - center.x, tip.y - center.y);
+    if (distance < 16) return;
     const ux = (tip.x - center.x) / distance;
     const uy = (tip.y - center.y) / distance;
     // Constant screen-space offsets keep arrowheads and text legible on resize.
@@ -46,7 +48,7 @@ function drawGrid(svg: SVGSVGElement, { project, scale }: Projection) {
       if (!n || n % major !== 0 || (!z && Math.abs(n) === limit && scale < 16)) continue;
       const point = at(n);
       add("path", { d: "M" + xy(offset(point, 0, -4)) + "L" + xy(offset(point, 0, 4)), stroke: color });
-      if (scale >= 12) {
+      if (distance / length >= 10 && (!edgeOn || z)) {
         add("text", { ...offset(point, 0, y ? -14 : 14), class: "tick" }, String(n));
       }
     }
@@ -55,7 +57,7 @@ function drawGrid(svg: SVGSVGElement, { project, scale }: Projection) {
   axis("Y", 0, 1, 0, limit + 2);
   axis("Z", 0, 0, 1, 8);
   add("circle", { cx: center.x, cy: center.y, r: 3.5, class: "zero" });
-  if (scale >= 12) add("text", { x: center.x, y: center.y + 21, class: "tick" }, "0");
+  if (scale >= 12 && !edgeOn) add("text", { x: center.x, y: center.y + 21, class: "tick" }, "0");
   const guides = add("path", { class: "guides" });
   const marker = add("circle", { class: "marker", r: 6 });
   return (point: GridPoint) => {
@@ -77,13 +79,25 @@ export function installGrid() {
   let projection: Projection | undefined;
   let mark: ((point: GridPoint) => void) | undefined;
 
-  new ResizeObserver(() => {
+  const navigation = installNavigation(surface, redraw, inspect);
+  const hint = document.getElementById("grid-help")!;
+  const angles = document.getElementById("angles")!;
+  const normalHint = hint.textContent;
+  function redraw() {
     const { width, height } = surface.getBoundingClientRect();
     if (!width || !height) return;
-    projection = gridProjection(width, height);
+    projection = gridProjection(width, height, navigation.view);
+    const { azimuth, elevation } = navigation.view;
+    angles.textContent = "Az " + ((azimuth + 360) % 360).toFixed(1) + "° · El " + elevation.toFixed(1) + "°";
+    hint.textContent = projection.edgeOn
+      ? "XY plane edge-on. Rotate or choose Top to inspect points."
+      : surface.classList.contains("pan-mode")
+        ? "Drag to pan · Turn off the hand to rotate · Scroll or pinch to zoom"
+        : normalHint;
     mark = drawGrid(svg, projection);
     mark(point);
-  }).observe(surface);
+  }
+  new ResizeObserver(redraw).observe(surface);
 
   function move(next: GridPoint) {
     if (point.x === next.x && point.y === next.y) return;
@@ -97,13 +111,6 @@ export function installGrid() {
     const next = projection?.inspect(event.clientX - rect.left, event.clientY - rect.top);
     if (next) move(next);
   }
-  surface.onpointerdown = event => {
-    surface.focus({ preventScroll: true });
-    inspect(event);
-  };
-  surface.onpointermove = event => {
-    if (event.pointerType !== "touch") inspect(event);
-  };
   surface.onkeydown = event => {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const stride = event.shiftKey ? major : 1;
@@ -136,5 +143,8 @@ export function installGrid() {
   };
   toggle.onclick = lines.run;
   document.getElementById("origin")!.onclick = goHome.run;
-  return { lines, origin: goHome, reset() { showLines(true); move(origin); } };
+  return {
+    lines, origin: goHome, camera: navigation.commands,
+    reset() { showLines(true); move(origin); navigation.reset(); },
+  };
 }

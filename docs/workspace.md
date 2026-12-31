@@ -1,6 +1,22 @@
 # Using the PieSPICE 3D workspace
 
-**Step 8** provides a 3D reference grid. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. There are no projects, active layers or electrical results in this build.
+**Step 9** provides camera navigation around a 3D reference grid. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. There are no projects, active layers or electrical results in this build.
+
+## Navigate the 3D workspace
+
+Use the selector above the grid to choose Default, Isometric, Top, Bottom, Front, Back, Right or Left. Each preset recenters and fits the grid. Custom indicates manual rotation. On wider screens, Az shows the azimuth from the front toward the right, and El shows the elevation above the XY plane in degrees.
+
+| Action | Mouse or touch | Keyboard with grid focused |
+| --- | --- | --- |
+| Rotate about the origin | Drag with the primary button or one finger | A and D change azimuth. W and S change elevation. |
+| Pan | Shift-drag, middle-drag, drag with the hand active or slide two fingers | Shift with W, A, S or D |
+| Zoom | Scroll around the pointer, pinch around two fingers or use the − and + buttons | − and + zoom about the center |
+| Fit at the current angle | Click Fit on the toolbar | F |
+| Restore the initial camera | Click the circular arrow beside + | 0 |
+
+Zoom ranges from 25% to 800% of the last fitted scale. Fit recenters the grid at 100% and retains the orientation. Reset camera also restores the default angle and leaves pan mode. Neither command changes grid coordinates. Camera settings last until the page closes or reloads.
+
+When XY is seen edge-on, several points coincide on screen. Pointer lookup pauses and the visible axes show the orientation. Choose Top or rotate above or below the plane to resume inspection. Top is a camera angle within the 3D workspace. Planar editing comes later.
 
 ## Inspect the grid
 
@@ -10,7 +26,7 @@ Point or tap inside the plane to inspect an intersection. The amber marker and t
 
 Click or Tab into the grid to move the cursor with the keyboard. Right increases X and up increases Y. Left and down decrease them. Hold Shift to move five units. Press Home or use the target button beside the readout to return to the origin.
 
-**Grid** toggles lines while leaving axes and coordinate inspection available. The same controls are in **View**. **Reset layout** also shows the lines and returns the cursor to the origin. The camera is fixed for this step.
+**Grid** toggles lines while leaving axes available. The same controls are in **View**. **Reset layout** also shows the lines, restores the camera and returns the cursor to the origin.
 
 ## Arrange the workspace
 

@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 8 of 80.** The offline workspace has a 3D reference grid with coordinate inspection. Circuit editing and simulation are pending.
+**Step 9 of 80.** The offline 3D workspace supports camera navigation and coordinate inspection. Circuit editing and simulation are pending.
 
 | Step | Completed work |
 | --- | --- |
@@ -12,6 +12,7 @@
 | 6 | Reviewed the workspace, menu and tool layout using an offline mockup. Compared stack, planar, edited, updated and error examples. |
 | 7 | Built the offline shell with menus, collapsible panels, focus mode, help and separate Results, Netlist and Log tabs. |
 | 8 | Added a right-handed reference grid, axes, cursor readout and pointer, touch and keyboard inspection on the XY plane. |
+| 9 | Added rotation, zoom, pan, fit, reset and eight preset views with mouse, keyboard and touch controls. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -23,4 +24,6 @@ Step 7 checks cover [workspace](docs/workspace.md) navigation, empty states, lay
 
 Step 8 passed the local Chrome and Edge suites. The first strict check caught a mismatch in ray input, corrected by using a Three.js Vector2. Declaring ES modules also removed a Three.js test loading warning. The tests check reference positions and all 441 grid points at three viewport sizes. Touch was emulated. The grid represents schematic positions only. The [compatibility goal](docs/workspace.md#compatibility-goal) records how future graphical and text-driven analyses will be tested.
 
-**Next step upon request** — Step 9. Add camera rotation, zoom, pan and standard views.
+Step 9 passed 17 tests in each local Chrome and Edge run, plus strict type checking, lint and the two standalone solver tests. Initial camera checks exposed signed zero in rounded test coordinates and a reference to a replaced SVG element. Tests now normalize signed zero and read the origin from the persistent viewport. An immediate tap after an emulated pinch sometimes failed to produce a click. Suppressing the browser's default multi-touch gesture within the grid resolved this in repeated checks. Physical touchscreens remain untested. Edge-on views pause ambiguous pointer lookup.
+
+**Next step upon request** — Step 10. Create, delete, rename, hide and isolate layers.

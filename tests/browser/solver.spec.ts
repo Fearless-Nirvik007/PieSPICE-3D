@@ -67,7 +67,7 @@ test.describe("local solver workspace", () => {
       await expect(page.locator(".wire")).toHaveCount(6);
       await expect(page.locator("#unsaved")).toBeHidden();
       await expect(button(page, "Undo")).toBeDisabled();
-      await expect(button(page, "Run")).toBeDisabled();
+      await expect(button(page, "Run")).toBeEnabled();
       await page.locator("#results").click();
       await expect(page.getByRole("tabpanel")).toHaveText("No simulation results");
       await stop();
@@ -89,6 +89,104 @@ test.describe("local solver workspace", () => {
       await expect(page.locator("#solver-status")).toHaveText("ngspice · Check failed");
       await expect(page.locator("#log-view table")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await stop();
+    }
+  });
+
+  const example = "examples/two-layer-divider.piespice.json";
+  async function load(page: Page) {
+    await page.locator("#open-project").setInputFiles(example);
+    await expect(page.locator("#project-name")).toHaveText("Two-layer divider");
+  }
+  async function editSource(page: Page) {
+    await page.locator("#object-list").selectOption("V1");
+    await page.locator("#grid").press("e");
+    await page.locator("#component-value").fill("-0.4");
+    await button(page, "Apply changes").click();
+  }
+
+  test("Run submits the committed circuit, computes all layers and invalidates old results", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      const posted: string[] = [];
+      page.on("request", req => { if (req.method() === "POST") posted.push(req.url()); });
+      await button(page, "Run").click();
+      await expect(page.locator("#checks-view")).toContainText("No devices");
+      expect(posted).toEqual([]);
+      await load(page);
+      await button(page, "2D layer").click();
+      await button(page, "Isolate").click();
+      const sent = page.waitForRequest("**/ngspice/op");
+      await button(page, "Run").click();
+      const circuit = (await sent).postDataJSON();
+      expect(circuit.vias).toHaveLength(2);
+      expect(circuit.wires).toHaveLength(6);
+      expect(circuit).not.toHaveProperty("drawing");
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveText(["V(N1)200 mVGround (0)", "V(N2)150 mVGround (0)", "I(V1)-5 µAInto source (+)"]);
+      await expect(page.locator("#log-view")).toContainText(/runs\/op-.*Circuit revision [0-9a-f]{64}/);
+      await expect(button(page, "Undo")).toBeDisabled();
+      await expect(page.locator("#unsaved")).toBeHidden();
+      await button(page, "3D stack").click();
+      await expect(rows).toHaveCount(3);
+      await editSource(page);
+      await expect(rows).toHaveCount(0);
+      await expect(page.locator("#results-view")).toContainText("Circuit changed");
+      await button(page, "Simulate").click();
+      await page.getByRole("menuitem", { name: "Run", exact: true }).click();
+      await expect(rows).toHaveText(["V(N1)-400 mVGround (0)", "V(N2)-300 mVGround (0)", "I(V1)10 µAInto source (+)"]);
+      await expect(page.locator("#unsaved")).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 760 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await button(page, "Undo").click();
+      await expect(rows).toHaveCount(0);
+      await button(page, "Run").click();
+      await expect(rows.nth(1)).toContainText("150 mV");
+      await stop();
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view")).toContainText("restart the local workspace");
+      await expect(rows).toHaveCount(0);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("edits during an actual solver request discard its late response", async ({ page }) => {
+    const stop = await start(page);
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    try {
+      await load(page);
+      await page.route("**/ngspice/op", async route => {
+        const response = await route.fetch();
+        await gate;
+        await route.fulfill({ response });
+      });
+      await button(page, "Run").click();
+      await expect(button(page, "Run")).toBeDisabled();
+      await expect(button(page, "Check ngspice")).toBeDisabled();
+      await editSource(page);
+      release();
+      await expect(button(page, "Run")).toBeEnabled();
+      await expect(page.locator("#results-view")).toContainText("Circuit changed");
+      await expect(page.locator("#results-view table")).toHaveCount(0);
+      await expect(page.locator("#log-view")).toContainText("Discarded");
+    } finally {
+      release();
+      await stop();
+    }
+  });
+
+  test("missing executable never produces an operating point", async ({ page }) => {
+    const stop = await start(page, true);
+    try {
+      await load(page);
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view")).toContainText("NGSPICE");
+      await expect(page.locator("#results-view table")).toHaveCount(0);
+      await expect(button(page, "Run")).toBeEnabled();
     } finally {
       await stop();
     }

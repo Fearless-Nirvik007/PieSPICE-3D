@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 24** adds [SPICE netlist preview and export](#inspect-and-export-a-netlist). [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 25** adds [DC operating points](#run-a-dc-operating-point) in the local workspace. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -11,7 +11,18 @@
 5. Each check produces a separate folder under `runs/`. Find the job name in Log. Review `report.json` and the version probe, then inspect `equal/` or `unequal/` for `input.cir`, `stdout.log`, `stderr.log` and `process.json`.
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
-If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Results for the active drawing remain empty.
+If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Run a DC operating point
+
+1. Use the launched workspace as above. The installation check is optional. Choose **File → Open project** and select the [two-layer divider](../examples/two-layer-divider.piespice.json), or draw a circuit with resistors, DC voltage sources and ground. Finish any pending edits.
+2. Choose **Check**. Resolve wiring errors and review warnings. Choose **Circuit → View netlist** to inspect the device lines. **Run** adds the fixed `.op` request to its own input. Export still saves the circuit without analysis directives.
+3. Choose **Run** on the toolbar or **Simulate → Run**. This sends only the committed circuit to the local launcher. The solver includes hidden layers, even in 2D. Wiring errors reopen Checks before submission. Each job needs a non-ground device node.
+4. Read **Results**. In the example, expect V(N1) = 200 mV, V(N2) = 150 mV and I(V1) = −5 µA. Node voltages use ground as the reference. The positive current direction enters the positive terminal of a source. Negative current here means V1 supplies the divider. Compare names with **Trace net**. These labels can change with edits.
+5. Change V1 to −0.4 V and apply the edit. The old readings clear. Run again to see −400 mV, −300 mV and +10 µA. Undo and run again to restore the original readings. No results are embedded in a saved project.
+6. **Log** identifies the local `runs/op-…/` folder. It contains the committed circuit snapshot, version check and report. Its `dc/` subfolder holds the executed `input.cir`, `op.raw` when produced, both process logs and exit metadata. These files may contain private design data and remain on this computer until you remove them. Keep a separate saved project for continued editing.
+
+A failure clears the readings. Review the message and local logs before retrying. The table rounds to nine significant digits and uses engineering units. The local report records the checked ngspice readings in SI units. A successful run establishes no experimental validity.
 
 ## Save and open projects
 
@@ -101,13 +112,13 @@ Expect three nets. Trace Via 1 to see V1.+ and R1.1 along with both via contacts
 4. For precise keyboard wiring, move with arrow keys and press **Enter** at each pin or bend. Zoom in or switch to 2D if targets are close. A layer change cancels the preview.
 5. Select a wire on the grid or choose its W number under **Objects**. The inspector identifies both endpoints. **Delete** asks for confirmation. To reroute a finished wire, delete and redraw it. Moving or rotating a component keeps its wires attached. Deleting a component removes its attached wires after confirmation.
 
-Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. This editor does not yet flag shorts.
+Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. Check flags shorted voltage sources and bypassed resistors.
 
 ### Try a one-layer divider
 
 Place V1 at (−6, 1), R1 at (3, 4), R2 at (3, −2) and GND1 at (0, −6). Use **Shift+R** once on each two-pin part before placing it so its first terminal points up. For the illustrative second case in [Electrical conventions](../PHYSICS.md), use 200 mV, 10 kΩ and 30 kΩ respectively.
 
-Choose **Wire** for each pair in turn. Join V1.+ to R1.1, R1.2 to R2.1, R2.2 to GND1.0 and V1.- to GND1.0. Check the four entries under **Objects** in both views. This exercise checks the drawing only. **Run** is still disabled.
+Choose **Wire** for each pair in turn. Join V1.+ to R1.1, R1.2 to R2.1, R2.2 to GND1.0 and V1.- to GND1.0. Check the four entries under **Objects** in both views. In the launched workspace, choose **Run** to solve the drawing.
 
 ## Place a DC voltage source and ground
 
@@ -236,9 +247,9 @@ Here N1 is the supply and N2 is the midpoint. Values use ohms and volts. Ideal w
 
 ## Inspect the future simulation workflow
 
-Use left and right arrows to switch between Results, Netlist, Log and Checks. A netlist describes a circuit. A directive requests an action or configures the solver. The export ends with `.end` and contains no analysis request. **Run** remains unavailable.
+Use left and right arrows to switch between Results, Netlist, Log and Checks. A netlist describes a circuit. A directive requests an action or configures the solver. The export ends with `.end` and contains no analysis request. **Run** generates its own local DC input.
 
-| Planned capability | SPICE notation | Roadmap |
+| Capability | SPICE notation | Roadmap |
 | --- | --- | --- |
 | Generate the netlist and compute a DC operating point | `.op` | 24–25 |
 | Vary a DC source | `.dc` | 34 |
@@ -247,7 +258,7 @@ Use left and right arrows to switch between Results, Netlist, Log and Checks. A 
 | Inspect plotted results | Waveform viewer | 37 |
 | Define parameters and vary their values across runs | `.param` defines a value. A sweep requires additional run control. | 38 |
 
-The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The application does not run directives yet.
+The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. Only the fixed DC operating point is currently available. Direct entry of commands is pending.
 
 ## Compatibility goal
 

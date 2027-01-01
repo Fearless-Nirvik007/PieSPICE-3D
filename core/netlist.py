@@ -14,6 +14,7 @@ class Netlist:
     text: str
     revision: str
     warnings: tuple[Diagnostic, ...]
+    nodes: tuple[str, ...]
 
 
 def _number(value: float) -> str:
@@ -60,4 +61,4 @@ def generate_netlist(circuit: Circuit) -> Netlist:
         value = _number(part.parameters[0].value_si)
         lines.append(f"{part.reference} {a} {b} {directive}{value}")
     lines.append(".end")
-    return Netlist("\n".join(lines) + "\n", circuit.revision, findings)
+    return Netlist("\n".join(lines) + "\n", circuit.revision, findings, tuple(names.values()))

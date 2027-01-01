@@ -138,7 +138,7 @@ def running_workspace(tmp_path):
             worker.join()
 
 
-def test_workspace_accepts_only_same_origin_empty_checks(tmp_path):
+def test_workspace_enforces_session_and_separate_request_formats(tmp_path):
     with running_workspace(tmp_path) as server:
         assert server.server_address[0] == "127.0.0.1"
         host = f"127.0.0.1:{server.server_port}"
@@ -168,7 +168,27 @@ def test_workspace_accepts_only_same_origin_empty_checks(tmp_path):
             assert request("POST", path, headers | override)[0] == 403
         assert request("POST", path, headers, b"input")[0] == 403
         assert request("POST", path + "?file=example", headers)[0] == 403
+        op = "/ngspice/op"
+        api = headers | {"Content-Type": "application/json"}
+        example = Path(__file__).parents[1] / "examples" / "two-layer-divider.piespice.json"
+        model = json.loads(example.read_bytes())["circuit"]
+        payload = json.dumps(model).encode()
+        assert request("POST", op, headers, payload)[0] == 415
+        assert request("POST", op, api | {"Origin": "null"}, payload)[0] == 403
+        assert request("POST", op, api | {"X-PieSPICE-Session": ""}, payload)[0] == 403
+        assert request("POST", op, api | {"Content-Length": "10485761"})[0] == 413
+        for invalid in (
+            b"V1 N1 0 1\n.op\n.end",
+            b"\xff",
+            b"{}",
+            example.read_bytes(),
+            json.dumps(model | {"command": "run"}).encode(),
+            json.dumps(model | {"vias": []}).encode(),
+        ):
+            assert request("POST", op, api, invalid)[0] == 422
         assert not list(tmp_path.iterdir())
+        status, body = request("POST", op, api, payload)
+        assert status == 200 and json.loads(body)["readings"]["v(n2)"] == pytest.approx(0.15)
         status, body = request("POST", path, headers)
         assert status == 200 and json.loads(body)["passed"]
 
@@ -205,6 +225,8 @@ def test_busy_workspace_does_not_queue_a_second_run(tmp_path, monkeypatch):
             first.request("POST", "/ngspice/check", headers=headers)
             assert entered.wait(3)
             second.request("POST", "/ngspice/check", headers=headers)
+            assert second.getresponse().status == 409
+            second.request("POST", "/ngspice/op", headers=headers)
             assert second.getresponse().status == 409
             release.set()
             assert first.getresponse().status == 200

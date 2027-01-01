@@ -13,11 +13,19 @@ The installation check uses these fixed circuits. The ngspice branch current ent
 
 These are analytical examples from Ohm’s law. No memory-device parameters or experimental results are asserted.
 
+## DC operating point
+
+The solver uses the ideal built-in equations and Kirchhoff’s current law with constant sources. Ground is fixed at zero volts. The local runner requests one real `.op` sample and reports each non-ground device voltage in volts and each ideal source current in amperes. No individual wire or via current is inferred.
+
+For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 000 / 40 000 and I(V1) = −V1 / 40 000. For V1 = 0.2 V, expect 0.15 V and −5 µA. For V1 = −0.4 V, expect −0.3 V and +10 µA. Zero excitation gives zero for both. A separate single-plane case drives a 3 kΩ resistor between +2 V and −1 V. Ohm’s law gives 1 mA from the higher to the lower potential. With the lower source positive terminal grounded, both sources have −1 mA entering their positive terminals.
+
+The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
+
 ## Circuit export conventions
 
 The exporter applies the ideal device equations below in catalog pin order. A resistor line carries resistance in ohms. A DC source line carries signed voltage in volts, with the positive terminal first. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
 
-The [two-layer example](examples/two-layer-divider.piespice.json) uses the second analytical divider above. Its generated node assignments and numerical inputs are checked against a hand-written circuit and the installed ngspice logical listing. These checks establish the tested input topology only. No operating point or experimental data enter this comparison.
+The [two-layer example](examples/two-layer-divider.piespice.json) uses the second analytical divider above. Its generated node assignments and numerical inputs are checked against a hand-written circuit and the installed ngspice logical listing. These checks establish the tested input topology only. The export comparison is independent of the DC tests above.
 
 ## Schematic wires
 

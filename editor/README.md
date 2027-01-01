@@ -4,6 +4,8 @@
 
 `objects.ts` stores markers, components, wires and vias and builds circuit snapshots. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
 
+`diagnostics.ts` checks the DC topology of a committed drawing. `check-panel.ts` displays findings, keeps the visible report current and links a representative endpoint to layer selection and net tracing. No Python service is required by the offline editor.
+
 `junctions.ts` holds explicit dots and splits chosen wire paths at grid points. `junction-form.ts` collects the wire selection. `connectivity.ts` extracts ideal electrical nodes from committed records. `net-panel.ts` tracks one endpoint for highlighting and lists stack-wide membership in the inspector.
 
 `wires.ts` maps ordered pins to schematic positions and snapshot endpoint IDs. `wire-editor.ts` manages draft points and overlapping pin choices. `wire-view.ts` draws and picks projected routes. `WorkspaceObjects` commits and removes wires alongside their owners. No bend or screen position enters the electrical model.

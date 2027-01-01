@@ -54,6 +54,12 @@ The [editor](editor/connectivity.ts) groups endpoints with disjoint sets. The [P
 
 The [inspector](editor/net-panel.ts) recomputes groups from committed data on object refresh, including hidden layers. It holds an endpoint UUID for the active trace. Display numbers follow first occurrence in the editor and can change. Projection and camera changes only repaint highlights. See [electrical conventions](PHYSICS.md) for the ground and branch rules.
 
+### Wiring diagnostics
+
+The inspector and Checks tab share one committed snapshot, endpoint label map and extracted node list per editor refresh. The editor checks all layers regardless of the current camera. Labels only affect display. Selecting a finding navigates by endpoint ID and reuses the inspector trace. Report data is transient and never enters a circuit revision or solver output.
+
+The TypeScript checker builds separate disjoint sets for DC reachability and ideal source constraints. The Python checker validates catalog membership and traverses the device graph independently for reachability. Both process sources in UUID order and report the edge closing each independent cycle. Findings carry severity, a stable rule code and sorted endpoint IDs. The panel chooses one target in drawing order for navigation. See [DC wiring checks](PHYSICS.md#dc-wiring-checks).
+
 ### Interlayer vias
 
 A via owns one XY position and one contact per selected layer, sorted by height. Each contact is a selectable wire endpoint on its own layer. The model snapshot represents the contact as a junction and the via as an explicit list of those junction IDs. No synthetic components or wires are created. Intervening layers have no contact unless selected. Visibility does not change the snapshot.

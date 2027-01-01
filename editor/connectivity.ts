@@ -2,6 +2,11 @@ import { definitions } from "./components";
 import type { WorkspaceObjects } from "./objects";
 
 type Snapshot = ReturnType<WorkspaceObjects["snapshot"]>;
+export type ConnectionContext = {
+  snapshot: Snapshot;
+  nodes: ElectricalNode[];
+  labels: ReturnType<WorkspaceObjects["endpointLabels"]>;
+};
 type Topology = Omit<Snapshot, "nets"> & { nets: { anchor_id: string; name: string }[] };
 
 export type ElectricalNode = {

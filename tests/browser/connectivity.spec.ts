@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { LayerStack } from "../../editor/layers";
 import { WorkspaceObjects } from "../../editor/objects";
 import { createComponent } from "../../editor/components";
+import { checkCircuit } from "../../editor/diagnostics";
 import { extractNodes } from "../../editor/connectivity";
 import { pinPoint, routePoints, terminal, type Pin } from "../../editor/wires";
 
@@ -40,10 +41,11 @@ function comparePython(items: WorkspaceObjects) {
     "import dataclasses, json, sys",
     "from core.circuit import Circuit",
     "from core.connectivity import extract_nodes",
+    "from core.diagnostics import check_circuit",
     "model = Circuit.from_json(sys.stdin.read())",
-    "print(json.dumps([dataclasses.asdict(n) for n in extract_nodes(model)]))",
+    "print(json.dumps([[dataclasses.asdict(n) for n in group] for group in (extract_nodes(model), check_circuit(model))]))",
   ].join("\n")], { input: data, encoding: "utf8" });
-  expect(nodes).toEqual(JSON.parse(result));
+  expect([nodes, checkCircuit(snapshot)]).toEqual(JSON.parse(result));
   return nodes;
 }
 

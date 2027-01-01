@@ -1,4 +1,4 @@
-import { extractNodes, type ElectricalNode } from "./connectivity";
+import type { ConnectionContext, ElectricalNode } from "./connectivity";
 import type { WorkspaceObjects } from "./objects";
 import { terminal, type Wire } from "./wires";
 
@@ -9,15 +9,14 @@ export function installNetPanel(items: WorkspaceObjects, redraw: () => void) {
   const summary = document.getElementById("net-summary")!;
   const members = document.getElementById("net-members")!;
   const clear = document.querySelector<HTMLButtonElement>("#clear-net")!;
+  let traceEndpoint: (id: string) => void;
   let anchor = "";
   let branches = new Set<string>();
   let highlighted = new Set<string>();
   let selected: string[] = [];
   const caption = ({ layer, pin }: { layer: number; pin: string }) => "L" + layer + " · " + pin;
 
-  function refresh(wire?: Wire) {
-    const nodes = extractNodes(items.snapshot());
-    const labels = items.endpointLabels();
+  function refresh({ nodes, labels }: ConnectionContext, wire?: Wire) {
     const byPin = new Map<string, ElectricalNode>();
     branches = new Set(nodes.flatMap(n => n.branch_ids));
     for (const node of nodes) {
@@ -81,11 +80,13 @@ export function installNetPanel(items: WorkspaceObjects, redraw: () => void) {
     }
     picker.onchange = () => change(picker.value);
     clear.onclick = () => change("");
+    traceEndpoint = change;
     trace(anchor);
   }
 
   return {
     refresh,
+    trace: (id: string) => traceEndpoint(id),
     disabled: () => panel.hidden,
     open() {
       if (panel.hidden) return;

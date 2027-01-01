@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+DC diagnostic tests cover missing devices and ground, floating groups, open pins, unused contacts, bypasses and loops of ideal sources. Equal and conflicting parallel sources must both fail. A parallel resistor control must pass. Compare exact severity, rule code and target IDs between Python and TypeScript. The browser tests also repair and reopen the [two-layer divider](docs/workspace.md#try-a-two-layer-drawing), locate a hidden fault, edit a shorted source to zero and check that previews and solver output remain separate. A pass establishes behavior on these drawings only.
+
 Connectivity tests compare the Python graph traversal with the TypeScript disjoint sets for a divider, a split, a skipped plane, via branches and a junction split at a bend. Independent expectations cover empty circuits, shared ground, isolated pins, cyclic wiring, named anchors and reordered contacts. Browser checks exercise tracing, edits, cancellation, partial and full junctions, hidden contacts and emulated touch. No simulator consumes these groups yet.
 
 Via tests check explicit layer membership, rejected spans and occupied positions, coincident XY on a skipped plane, contact identity across edits, endpoint alignment after a move, deletion warnings, narrow touch and exchange with Python. The [two-layer drawing](docs/workspace.md#try-a-two-layer-drawing) can also be inspected manually. These checks cover structure and editing only.

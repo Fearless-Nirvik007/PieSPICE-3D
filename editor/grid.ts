@@ -218,7 +218,7 @@ export function installGrid(stack: LayerStack) {
   toggle.onclick = lines.run;
   document.getElementById("origin")!.onclick = goHome.run;
   return {
-    lines, objects, origin: goHome, modes: navigation.modes, camera: navigation.commands,
+    lines, objects, fit: navigation.fit, origin: goHome, modes: navigation.modes, camera: navigation.commands,
     layersChanged(refit: boolean) {
       if (refit && !navigation.planar) navigation.fit();
       move(point);

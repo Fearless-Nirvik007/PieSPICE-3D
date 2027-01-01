@@ -164,5 +164,5 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
   button("rename-layer").onclick = () => edit(false);
   remove.onclick = () => edit(true);
   render();
-  return { add, manage, isolate, showAll };
+  return { add, manage, isolate, showAll, selectLayer };
 }

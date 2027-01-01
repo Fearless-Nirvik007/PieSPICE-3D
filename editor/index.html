@@ -38,7 +38,7 @@
     <button data-icon="probe" disabled>Probe</button>
     <i></i>
     <button data-icon="focus" id="fit" title="Fit all (F)">Fit</button>
-    <button data-icon="check" class="check" disabled>Check</button>
+    <button data-icon="check" class="check" id="check">Check</button>
     <button data-icon="play" class="run" disabled>Run</button>
   </div>
   <div class="workspace">
@@ -115,10 +115,18 @@
           <button role="tab" id="results" data-icon="wave">Results</button>
           <button role="tab" id="netlist" data-icon="code">Netlist</button>
           <button role="tab" id="log" data-icon="log">Log</button>
+          <button role="tab" id="checks" data-icon="check">Checks</button>
         </div>
         <div role="tabpanel" tabindex="0" aria-labelledby="results">No simulation results</div>
         <div role="tabpanel" tabindex="0" aria-labelledby="netlist" hidden>No netlist generated. This view will show the devices, connections and SPICE directives sent to ngspice.</div>
         <div role="tabpanel" tabindex="0" aria-labelledby="log" hidden>No solver messages</div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="checks" hidden>
+          <div class="check-heading">
+            <strong id="check-summary" role="status"></strong>
+            <span>All layers · Placed connections only · No simulation</span>
+          </div>
+          <ul id="check-list"></ul>
+        </div>
       </section>
     </main>
     <aside id="inspector" aria-label="Inspector">
@@ -173,6 +181,8 @@
       <h3>Connect layers with a via</h3>
       <p>Add a second layer. Choose Via or press B on the grid. Check the layers to join, choose a position and click or press Enter. Only checked layers get contacts. Use Wire on each layer to join the contact to a pin.</p>
       <p>Select a via contact to see all its layers. Press E to edit the contacts or M to move the whole via. Deleting a via removes its attached wires on every layer.</p>
+      <h3>Check wiring</h3>
+      <p>Choose Check to inspect every layer, including hidden ones. Errors flag missing devices or DC constraints. Warnings can be intentional. Choose a layer and pin in the report to leave the current tool, select the object and trace its net. The report updates as you edit. These checks cannot verify your intended circuit or predict its behavior.</p>
       <h3>Trace nets and join wires</h3>
       <p>Choose Circuit → Trace net. In Connectivity, select a net or a terminal button to highlight all its visible connections. The list includes hidden layers. Ground symbols share node 0. Branch points have a ring. Clear trace ends highlighting.</p>
       <p>Use Place → Junction or J on the grid. Choose an empty point to create a new wire endpoint, or click a wire and confirm which wires to split and join. To branch from an existing pin, wire to it directly. Crossings alone stay separate.</p>

@@ -23,6 +23,17 @@ An isolated endpoint forms a one-member group. Named anchors annotate groups. Th
 
 These are ideal schematic rules. Tracing does not compute voltage, current, resistance or a sneak path.
 
+## DC wiring checks
+
+These rules follow from the [built-in equations](#built-in-component-assumptions), Kirchhoff’s laws and the ideal node conventions above. Only finite positive resistors and independent DC voltage sources are device edges. Ground is the global zero-potential reference.
+
+- Adding the same offset in volts to every node of a disconnected device group preserves every voltage difference and branch current. The absolute voltages are therefore undetermined. Check reachability from ground through either kind of device. If there is no ground, report that once. A source-free grounded resistor network is allowed.
+- Both terminals on one node imply zero volts across a device. For a resistor, I = 0/R = 0 A, so a bypass is advisory. A nonzero ideal source contradicts this constraint. A 0 V source in parallel with an ideal short has undetermined current. Compare the stored voltage with zero exactly.
+- Around a loop of ideal voltage sources the signed voltage changes must sum to zero by Kirchhoff’s voltage law. A nonzero sum is inconsistent. Even with a zero sum, an arbitrary circulating current can be added without changing Kirchhoff’s current balance. Flag the loop in either case. No floating-point sum or voltage tolerance is needed. A return through a positive resistance does not create this ideal-source ambiguity.
+- A non-ground net with only one device terminal is an open end, even if a wire leads to a dead end. A non-ground net with no device terminal gets one unused-net warning. On other nets, fewer than two local wires at a plain junction or no local wire at a listed via contact prompts review. These are drawing conventions. Intentional test points can trigger them.
+
+No measured values, numerical convergence tests, sneak-current estimates or physical design rules enter the report.
+
 ## Ideal vias
 
 The ideal via convention is equal potential at all explicitly listed contacts. A skipped layer has no contact. The schematic XY position, displayed pad diameter and vertical layer spacing specify no physical dimensions, material properties or parasitics. Step 18 stores the intended contacts. The editor does not yet solve for voltages or via currents.

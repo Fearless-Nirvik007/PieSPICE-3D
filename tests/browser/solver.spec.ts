@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { join } from "node:path";
@@ -14,6 +16,7 @@ test("standalone HTML explains startup without connecting to a service", async (
   await button(page, "Check ngspice").click();
   await expect(page.locator("#log-view")).toContainText("Start-PieSPICE.cmd");
   await expect(button(page, "Run")).toBeDisabled();
+  await expect(button(page, "Probe")).toBeDisabled();
   expect(requests).toEqual([url]);
 });
 
@@ -106,6 +109,145 @@ test.describe("local solver workspace", () => {
     await button(page, "Apply changes").click();
   }
 
+  async function center(page: Page, selector: string) {
+    const box = (await page.locator("#projection " + selector).first().boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+
+  test("probe picks active pins, vias, wires and signed currents across views without edits", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      const posted: string[] = [];
+      page.on("request", req => { if (req.method() === "POST") posted.push(req.url()); });
+      await load(page);
+      const probe = button(page, "Probe");
+      await expect(probe).toBeDisabled();
+      await button(page, "Run").click();
+      await probe.click();
+      const reading = page.locator("#probe-reading");
+      const pick = async (selector: string, text: string) => {
+        const p = await center(page, selector);
+        await page.mouse.click(p.x, p.y);
+        await expect(reading).toHaveText(text);
+        await expect(page.locator("#projection .probed")).toHaveCount(1);
+      };
+      await pick(".source path", "-5 µA + → − · ngspice");
+      await pick('.source [data-terminal="+"]', "200 mV V(N1) · vs ground");
+      await pick(".landing.active", "200 mV V(N1) · vs ground");
+      await pick(".ground path", "0 V Ground (0)");
+      await page.locator("#layer-list").getByText("Layer 2").click();
+      await expect(reading).toBeEmpty();
+      await pick(".landing.active", "200 mV V(N1) · vs ground");
+      await expect(page.locator(".landing.probed")).toHaveAttribute("data-layer", "2");
+      await pick(".resistor path", "5 µA 1 → 2 · Ohm’s law");
+      await button(page, "2D layer").click();
+      await expect(page.locator(".resistor.probed")).toHaveCount(1);
+      await pick('.resistor [data-terminal="2"]', "150 mV V(N2) · vs ground");
+      await pick(".wire + .wire polyline", "150 mV V(N2) · vs ground");
+      await expect(page.locator(".wire.probed")).toHaveCount(1);
+      await page.locator("#grid").press("Escape");
+      await expect(page.locator("#probe-bar")).toBeHidden();
+      await expect(button(page, "Undo")).toBeDisabled();
+      await expect(page.locator("#unsaved")).toBeHidden();
+      expect(posted).toHaveLength(1);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("keyboard probe clears on edits and reruns, including a failed replacement", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await load(page);
+      const grid = page.locator("#grid");
+      const reading = page.locator("#probe-reading");
+      await button(page, "Run").click();
+      await expect(button(page, "Probe")).toBeEnabled();
+      for (const k of ["p", "Home", "Shift+ArrowLeft", "ArrowLeft", "Enter"]) await grid.press(k);
+      await expect(reading.locator("strong")).toHaveText("-5 µA");
+      await editSource(page);
+      await expect(reading).toBeEmpty();
+      await expect(button(page, "Probe")).toBeDisabled();
+      await button(page, "Run").click();
+      await expect(button(page, "Probe")).toBeEnabled();
+      await button(page, "Simulate").click();
+      await page.getByRole("menuitem", { name: "Probe" }).click();
+      const target = page.locator("#probe-target");
+      await target.selectOption({ label: "I · V1" });
+      await expect(reading.locator("strong")).toHaveText("10 µA");
+      await page.locator("#layer-list").getByText("Layer 2").click();
+      await target.selectOption({ label: "V · W3" });
+      await expect(reading.locator("strong")).toHaveText("-300 mV");
+      await target.selectOption({ label: "I · R2" });
+      await expect(reading.locator("strong")).toHaveText("-10 µA");
+      await page.route("**/ngspice/op", route => route.fulfill({ status: 409 }));
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view")).toContainText("Another solver job");
+      await expect(page.locator("#probe-bar")).toBeHidden();
+      await expect(reading).toBeEmpty();
+      await expect(button(page, "Probe")).toBeDisabled();
+      await expect(page.locator(".probed")).toHaveCount(0);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("probe distinguishes unsolved junctions and unconnected crossings from zero volts", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      const project = JSON.parse(readFileSync(example, "utf8"));
+      const { drawing, circuit } = project;
+      const id = randomUUID();
+      circuit.junctions.push({ id, layer_id: circuit.layers[1].id, x: -5, y: 0 });
+      drawing.order.push(id);
+      drawing.junctions.push({ id, name: "J1" });
+      drawing.next.junction++;
+      // W3 crosses W2 at (1, 5) without sharing an endpoint.
+      drawing.routes[2].bends = [{ point: { x: 1, y: 7, z: 5 }, xFirst: true }];
+      await page.locator("#open-project").setInputFiles({
+        name: "crossing.piespice.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)),
+      });
+      await page.locator("#layer-list").getByText("Layer 2").click();
+      await button(page, "2D layer").click();
+      await button(page, "Run").click();
+      await button(page, "Probe").click();
+      const dot = await center(page, ".junction circle");
+      await page.mouse.click(dot.x, dot.y);
+      const reading = page.locator("#probe-reading");
+      await expect(reading).toContainText("Unsolved conductor");
+      const crossing = await center(page, ".wire polyline");
+      await page.mouse.click(crossing.x, crossing.y);
+      await expect(reading).toContainText("Choose V · W2 / V · W3");
+      await expect(reading.locator("strong")).toHaveCount(0);
+      await page.locator("#probe-target").selectOption({ label: "V · W3" });
+      await expect(reading.locator("strong")).toHaveText("150 mV");
+      await page.locator("#probe-target").selectOption({ label: "V · W2" });
+      await expect(reading.locator("strong")).toHaveText("200 mV");
+    } finally {
+      await stop();
+    }
+  });
+
+  test.describe("touch probe", () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 760 } });
+    test("taps a source body and exits on a narrow screen", async ({ page }) => {
+      const stop = await start(page);
+      try {
+        await load(page);
+        await button(page, "Run").tap();
+        await button(page, "Probe").tap();
+        const p = await center(page, ".source path");
+        await page.touchscreen.tap(p.x, p.y);
+        await expect(page.locator("#probe-reading strong")).toHaveText("-5 µA");
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await button(page, "Done").tap();
+        await expect(page.locator("#probe-bar")).toBeHidden();
+      } finally {
+        await stop();
+      }
+    });
+  });
+
   test("Run submits the committed circuit, computes all layers and invalidates old results", async ({ page }) => {
     const stop = await start(page);
     try {
@@ -180,6 +322,7 @@ test.describe("local solver workspace", () => {
       await expect(button(page, "Run")).toBeEnabled();
       await expect(page.locator("#results-view")).toContainText("Circuit changed");
       await expect(page.locator("#results-view table")).toHaveCount(0);
+      await expect(button(page, "Probe")).toBeDisabled();
       await expect(page.locator("#log-view")).toContainText("Discarded");
     } finally {
       release();
@@ -225,6 +368,9 @@ test.describe("local solver workspace", () => {
       await expect(rows.nth(1)).toHaveAttribute("data-component-id", id);
       await button(page, "SPICE").click();
       await expect(rows.nth(1)).toContainText("200 mV");
+      await button(page, "Probe").click();
+      await page.locator("#probe-target").selectOption({ label: "V · R_Z.2" });
+      await expect(page.locator("#probe-reading")).toHaveText("150 mV V(N1) · vs ground");
     } finally {
       await stop();
     }
@@ -252,6 +398,8 @@ test.describe("local solver workspace", () => {
         await button(page, "Run").click();
         await expect(button(page, "Run")).toBeEnabled();
         await expect(panel).toContainText("do not match this circuit");
+        await expect(button(page, "Probe")).toBeDisabled();
+        await expect(page.locator("#probe-reading")).toBeEmpty();
         await expect(panel.locator("table")).toHaveCount(0);
       }
     } finally {

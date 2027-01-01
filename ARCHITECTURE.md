@@ -110,7 +110,7 @@ The [editor](editor/solver-panel.ts) displays fixed reference readings only in L
 
 [Run](editor/operating-point.ts) checks a committed snapshot across all layers. Python independently reconstructs a schema 1 circuit, checks the library and wiring, and regenerates the device lines. The [DC runner](core/operating_point.py) adds a fixed ASCII output option and `.op` before `.end`. The adapter requests a fresh raw file in the job directory. Only one real point with a complete, finite set of expected voltage and source-current vectors can reach Results.
 
-The local report records ngspice vector names and the circuit revision. The editor compares submitted circuit content on committed changes and before rendering. It clears superseded readings and drops late responses. Changing the camera, visibility or selection preserves readings. The project format stays unchanged. Interactive probes remain a separate step.
+The local report records ngspice vector names and the circuit revision. The editor compares submitted circuit content on committed changes and before rendering. It clears superseded readings and drops late responses. Changing the camera, visibility or selection preserves readings. The project format stays unchanged.
 
 ### Results and circuit identity
 
@@ -119,6 +119,12 @@ The Python generator preserves the node assignments it used to create device lin
 The internal DC deck includes the input revision in its title. The [DC parser](core/dc_results.py) checks the raw title, variable list, units and finite values before creating [per-device results](core/README.md#dc-result-mapping). It matches the indexed values by vector name even when the solver changes variable order. No partial map is returned on failure. The circuit-only export is unchanged.
 
 The local HTTP response also carries a SHA-256 digest of the exact request bytes, separate from the normalized circuit revision. The [editor](editor/dc-results.ts) checks that digest, the circuit ID, the report and mapping revisions, and the complete ID associations against its own connectivity and device order. It cross-checks the signed device values before presenting either view. These checks detect mismatches within a trusted local workflow. They do not authenticate external files.
+
+## DC probes
+
+[Probe](editor/probes.ts) consumes the same checked result as the two tables. The object editor resolves clicks, taps and keyboard picks on the active layer using the current projection. The target list also exposes each pin, wire, junction, via landing and supported device by ID. Coincident picks on different electrical nodes require an explicit choice. The screen position never establishes connectivity.
+
+A probe holds a temporary selection and uses the checked voltage or device mapping. Camera redraws restore the highlight by ID. A layer change clears the selection. Circuit changes, replacement runs and failures remove the probe data. Probing makes no solver requests, changes no history and writes no project data.
 
 ## Planned simulation controls
 

@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 26 of 80.** DC readings now link to stable circuit IDs and the submitted revision.
+**Step 27 of 80.** Inspect checked DC voltages and signed currents on the 3D stack or a 2D layer.
 
 | Step | Completed work |
 | --- | --- |
@@ -30,6 +30,7 @@
 | 24 | Added deterministic circuit netlists in Python and the offline editor. Matched Trace net labels, linked wiring findings and enabled .cir downloads. |
 | 25 | Enabled Run for the local workspace, retained DC solver records, displayed vector readings and cleared stale results after edits. |
 | 26 | Added revision checks for raw DC files, UUID mappings for conductors and devices, connected pin labels and a signed device table. |
+| 27 | Added read-only DC probes with active-layer picking, a keyboard-accessible target list, direction labels and stale-result clearing. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -89,4 +90,8 @@ The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actio
 
 Step 26 passed strict TypeScript, Ruff, 96 model tests, 41 solver and service checks and 100 browser tests each in Chrome and Edge. Ruff initially flagged a long comment, which was shortened. Windows ngspice 47 returned the expected two-layer voltages. The device view showed drops of 50 mV and 150 mV, calculated resistor currents of 5 µA and source current of −5 µA. Renaming R1 to R_Z changed the vector order and preserved its UUID and drop. Reversing the pin assignment reversed the resistor signs. Tests also covered split connections, unused conductor IDs, reordered raw vectors, mismatched revisions and an earlier HTTP response. The browser view was checked at 320 pixels. These tests cover ideal DC cases. Calculated resistor currents can lose precision for nearly equal terminal potentials.
 
-**Next step upon request** — Step 27. Inspect voltage and current probes.
+Step 27 passed strict TypeScript, Ruff, 96/96 model tests, 41/41 solver and service tests, 104/104 Chrome tests and 104/104 Edge tests on the complete rerun. Windows ngspice 47 gave 200 mV at Via 1, 150 mV at the divider midpoint, −5 µA into V1 and 5 µA through each resistor by Ohm’s law. Tests covered negative bias, renumbering, unconnected crossings, an unsolved junction, keyboard use, emulated touch at 320 pixels, a failed rerun and late results. These checks cover ideal DC examples only.
+
+TypeScript initially rejected passing the HTML hidden property directly as a boolean. The toggle now converts it explicitly. On the first full run, 103/104 Chrome tests passed. Chrome rejected the randomly assigned loopback port 6566 before the remaining test could load the workspace. The unchanged suite passed on fresh ports. The launcher still relies on OS port assignment. See [known limitations](KNOWN_ISSUES.md).
+
+**Next step upon request** — Step 28. Handle failed simulations and convergence errors.

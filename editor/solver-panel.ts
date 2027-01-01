@@ -1,4 +1,4 @@
-import { installOperatingPoint } from "./operating-point";
+import { installOperatingPoint, type CheckedDC } from "./operating-point";
 import type { WorkspaceObjects } from "./objects";
 
 type CheckReport = {
@@ -9,7 +9,8 @@ type CheckReport = {
   cases: { lower_ohm: number; midpoint_v: number; source_a: number }[];
 };
 
-export function installSolver(show: (tab: string) => void, items: WorkspaceObjects) {
+export function installSolver(show: (tab: string) => void, items: WorkspaceObjects,
+  updateProbes: (result?: CheckedDC) => void) {
   const session = document.querySelector<HTMLMetaElement>('meta[name="piespice-session"]')?.content;
   const button = document.querySelector<HTMLButtonElement>("#check-ngspice")!;
   const status = document.getElementById("solver-status")!;
@@ -102,6 +103,6 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
   }
   button.onclick = run;
   const check = { label: "Check ngspice", run, disabled: () => running };
-  const { op, changed } = installOperatingPoint(items, session, play, busy, show, display);
+  const { op, changed } = installOperatingPoint(items, session, play, updateProbes, busy, show, display);
   return { check, op, changed };
 }

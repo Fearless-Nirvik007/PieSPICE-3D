@@ -38,7 +38,7 @@
     <button data-icon="trash" id="delete-object" aria-label="Delete object" title="Delete selected object (Delete)">Delete</button>
     <button data-icon="wire" id="place-wire">Wire</button>
     <button data-icon="via" id="place-via">Via</button>
-    <button data-icon="probe" disabled>Probe</button>
+    <button id="probe" data-icon="probe" disabled title="Run a DC operating point first">Probe</button>
     <i></i>
     <button data-icon="focus" id="fit" title="Fit all (F)">Fit</button>
     <button data-icon="check" class="check" id="check">Check</button>
@@ -100,6 +100,11 @@
           <div id="grid" tabindex="0" role="group" aria-label="3D reference grid" aria-describedby="grid-help coordinates">
             <svg id="projection" aria-hidden="true"></svg>
           </div>
+        </div>
+        <div id="probe-bar" hidden>
+          <select id="probe-target" aria-label="DC probe target"></select>
+          <output id="probe-reading" aria-atomic="true"></output>
+          <button id="probe-done" title="Exit probe mode (Esc)">Done</button>
         </div>
         <p id="grid-help" aria-live="polite">Drag to rotate · Shift-drag to pan · Scroll or pinch to zoom</p>
         <div class="grid-bar">
@@ -230,11 +235,12 @@
       <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds a fixed .op to the local solver input. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
       <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and currents into positive source terminals. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Check the Log for the local run folder. After an edit, run again.</p>
+      <p>Choose Probe after Run. On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a resistor or source for signed current. Use the target list for overlapping objects. Done exits without editing the drawing.</p>
     </div>
     <div id="shortcuts">
       <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>
       <dl></dl>
-      <p>On the grid, J places a junction and T opens net tracing.</p>
+      <p>On the grid, J places a junction and T opens net tracing. After Run, press P to probe, arrows then Enter to pick, and Esc to exit.</p>
       <p>Press B on the grid to place a via. Press E on a selected via to change its contact layers.</p>
       <p>On the grid, press L to wire. Choose pins or bends with arrows and Enter. R flips the next bend, Backspace goes back and Esc cancels.</p>
       <p>With an object selected on the grid, use M then arrows and Enter to move, R or Shift+R to turn ±90°, E to edit a component, and Delete to review removal. Esc cancels an edit or clears selection.</p>

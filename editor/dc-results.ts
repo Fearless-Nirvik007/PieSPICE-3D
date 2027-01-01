@@ -91,5 +91,5 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
     requireMatch(Number.isFinite(readings[name]));
     return { name, pins, value: readings[name] };
   });
-  return { rows, devices };
+  return { rows, devices, voltages, readings };
 }

@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 26** connects [DC readings to the devices and pins](#read-results-by-device) in your drawing. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 27** adds [DC probes](#probe-a-drawing) to the 3D stack and the 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -38,6 +38,14 @@ After **Run**, use the two views in **Results**. Switching views reuses the same
 | V1 | 200 mV | −5 µA | + → − |
 
 Renaming R1 to R_Z can change the node numbers. Run again after renaming. The 50 mV drop should appear on R_Z. Changing the wiring or replacing a device also requires a fresh run. The [local report](../core/README.md#dc-result-mapping) records the circuit revision and links readings to stable IDs. Ground is the zero reference. Unconnected conductors have no solved voltage. Ideal vias and wires have no individual current readings.
+
+## Probe a drawing
+
+1. Launch the local workspace, open the two-layer example and choose **Run**. Once the result checks pass, choose **Probe** on the toolbar or under **Simulate**. With the grid focused, **P** toggles Probe.
+2. On Layer 1, pick the center of V1. Read −5 µA and the positive reference direction + → −. Pick its + pin or the Via 1 pad for 200 mV relative to ground. Pick ground for 0 V.
+3. Activate Layer 2. Probe stays on and clears the previous pick. Choose the Via 1 pad for the same 200 mV. Pick the wire W3 between the resistors for 150 mV. Pick the center of R1 for 5 µA from pin 1 to 2. The arrow always shows the positive reference direction, even for negative readings.
+4. Switch to **2D layer** to inspect the same target. You can also use the arrow keys and Enter on the grid. At a crossing or in a crowded drawing, use the **DC probe target** list below the grid. V denotes voltage and I denotes current. An unsolved conductor has no numeric reading.
+5. Choose **Done** or press **Esc** on the grid. Probing reuses the checked result, adds no components and creates no undo entries. Changing the circuit or starting another run clears the reading. After a failure, correct the issue and run again.
 
 ## Save and open projects
 

@@ -340,6 +340,28 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 #projection .wire.traced { stroke-width: 4; }
 #projection circle.traced { fill: #65dfff; stroke: #e9fbff; stroke-width: 2; }
 #projection circle.traced.branch { stroke: #f8d38b; }
+#projection .component.probed, #projection .wire.probed { color: #ffda82; }
+#projection .component.probed path:not(.outline), #projection .wire.probed { stroke-width: 4; }
+#projection circle.probed { fill: #ffda82; stroke: #fff4dc; stroke-width: 2; r: 7px; }
+#probe-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 12px 6px;
+  background: #152635; border: 1px solid #395266; border-radius: 7px; padding: 4px 8px;
+}
+#probe-target {
+  max-width: 42%; min-width: 0; background: var(--toolbar); color: var(--light);
+  border: 1px solid #486078; border-radius: 5px; padding: 6px; font: inherit;
+}
+#probe-reading {
+  flex: 1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px;
+  color: var(--soft); font-size: 13px; overflow-wrap: anywhere;
+}
+#probe-reading strong { color: #ffda82; font: 600 16px Consolas, monospace; }
+#probe-done { color: var(--accent); }
+@container (max-width: 510px) {
+  #probe-target { max-width: 72%; }
+  #probe-bar { gap: 3px; justify-content: space-between; }
+  #probe-reading { order: 1; flex-basis: 100%; justify-content: center; }
+}
 #grid.editing { cursor: crosshair; }
 #grid-help.error { color: #ffb6ae; }
 .tick { fill: #c4d4e5; }

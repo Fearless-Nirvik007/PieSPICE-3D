@@ -80,7 +80,11 @@ function ring(group: SVGGElement, p: Screen, radius: number) {
 
 export function drawWire(svg: SVGSVGElement, view: Projection, wire: Wire,
   state: "" | "context" | "selected", moving?: WorkspaceItem, preview?: GridPoint) {
-  const point = (pin: Pin) => pinPoint(pin, pin.part === moving ? preview : undefined);
+  const point = (pin: Pin) => {
+    const follows = pin.part === moving || (moving?.type === "via" && pin.part.type === "via" &&
+      moving.via === pin.part.via);
+    return pinPoint(pin, follows ? preview : undefined);
+  };
   const path = project(view, routePoints(wire, point(wire.end), point(wire.start)));
   const group = trace(svg, path, "wire " + state);
   group.dataset.id = wire.id;

@@ -2,6 +2,8 @@ import { limit, type GridPoint, type gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { componentRecord, pinOffset, type Component } from "./components";
 import { terminal, wireRecord, type Pin, type Route, type Wire } from "./wires";
+import { Via, ViaContact } from "./vias";
+import { drawVia } from "./via-view";
 import { drawComponent, componentDistance } from "./component-view";
 
 // Session annotations. Layer membership is independent of names and display heights.
@@ -15,11 +17,13 @@ type Marker = {
 };
 
 type Projection = ReturnType<typeof gridProjection>;
-export type WorkspaceItem = Marker | Component;
+export type WorkspaceItem = Marker | Component | ViaContact;
 export const position = (item: WorkspaceItem) => ({ x: item.x, y: item.y, z: item.layer.z });
 
 export class WorkspaceObjects {
-  private items: WorkspaceItem[] = [];
+  private items: (Marker | Component)[] = [];
+  private vias: Via[] = [];
+  private nextVia = 1;
   private readonly circuitId = crypto.randomUUID();
   private next = 1;
   private nextWire = 1;
@@ -29,7 +33,8 @@ export class WorkspaceObjects {
   constructor(private stack: LayerStack) {}
 
   get active() {
-    return this.items.filter(item => item.layer === this.stack.active);
+    const contacts = this.vias.flatMap(via => via.contacts.filter(c => c.layer === this.stack.active));
+    return [...this.items.filter(item => item.layer === this.stack.active), ...contacts];
   }
 
   get pins(): Pin[] {
@@ -46,7 +51,8 @@ export class WorkspaceObjects {
   }
 
   connect(route: Route, end: Pin): Wire | string {
-    const valid = (pin: Pin) => pin.part.layer === this.stack.active && this.items.includes(pin.part) &&
+    const active = this.active;
+    const valid = (pin: Pin) => active.includes(pin.part) &&
       Number.isInteger(pin.index) && !!terminal(pin);
     if (!valid(route.start) || !valid(end)) return "Select pins on the active layer.";
     const a = terminal(route.start);
@@ -68,13 +74,62 @@ export class WorkspaceObjects {
     return this.wires.filter(wire => wire.start.part === item || wire.end.part === item);
   }
 
+  viaDraft(layers: readonly Layer[], point: GridPoint) {
+    const via = new Via("Via " + this.nextVia, layers, point);
+    const active = via.contacts.find(c => c.layer === this.stack.active);
+    if (!active) throw new Error("The active layer must be a via contact.");
+    return active;
+  }
+
+  // Reserve the footprint on contacted layers only. A skipped plane has no pad.
+  private viaProblem(point: GridPoint, layers: readonly Layer[], via: Via) {
+    if (layers.length < 2 || new Set(layers).size !== layers.length ||
+        !layers.includes(this.stack.active) || layers.some(layer => !this.stack.layers.includes(layer))) {
+      return "Choose the active layer and at least one other distinct layer.";
+    }
+    const occupied = this.items.find(item => layers.includes(item.layer) &&
+      item.x === point.x && item.y === point.y);
+    if (occupied) return occupied.name + " occupies this point on L" + occupied.layer.id + ".";
+    const heights = layers.map(l => l.z);
+    const conflict = this.vias.find(other => other !== via && other.x === point.x && other.y === point.y &&
+      other.contacts[0].layer.z <= Math.max(...heights) && other.contacts.at(-1)!.layer.z >= Math.min(...heights));
+    return conflict ? "This span overlaps " + conflict.name + ". Choose another point." : "";
+  }
+
+  editVia(contact: ViaContact, layers: Layer[]) {
+    if (!this.active.includes(contact)) return "Select a via on the active layer.";
+    const via = contact.via;
+    const issue = this.viaProblem(position(contact), layers, via);
+    if (issue) return issue;
+    if (via.contacts.some(c => !layers.includes(c.layer) && this.attached(c).length)) {
+      return "Remove the wires on that contact before removing its layer from the via.";
+    }
+    via.contacts = this.stack.layers.filter(layer => layers.includes(layer)).map(layer =>
+      via.contacts.find(c => c.layer === layer) ?? new ViaContact(via, layer));
+    return "";
+  }
+
+  viaWires(via: Via) {
+    return this.wires.filter(w => (w.start.part.type === "via" && w.start.part.via === via) ||
+      (w.end.part.type === "via" && w.end.part.via === via));
+  }
+
+  layerLoss() {
+    const affected = this.active.filter(item => item.type === "via");
+    const removed = affected.filter(c => c.via.contacts.length === 2);
+    const remote = new Set(removed.flatMap(c => this.viaWires(c.via))
+      .filter(w => w.start.part.layer !== this.stack.active));
+    return { removed, reduced: affected.length - removed.length, remote: remote.size };
+  }
+
   // Include hidden layers. Annotations and uncommitted previews stay out of circuit data.
   snapshot() {
     return {
       id: this.circuitId, schema_version: 1,
       layers: this.stack.layers.map(({ uuid, name, z }) => ({ id: uuid, name, z })),
       components: this.items.flatMap(item => item.type !== "marker" ? [componentRecord(item)] : []),
-      junctions: [], wires: this.wires.map(wireRecord), vias: [], nets: [],
+      junctions: this.vias.flatMap(v => v.contacts.map(c => c.record())),
+      wires: this.wires.map(wireRecord), vias: this.vias.map(v => v.record()), nets: [],
     };
   }
 
@@ -90,8 +145,12 @@ export class WorkspaceObjects {
 
   syncLayers() {
     this.items = this.items.filter(item => this.stack.layers.includes(item.layer));
-    this.wires = this.visibleWires(this.stack.layers);
-    if (this.selected?.layer !== this.stack.active) this.selected = undefined;
+    for (const via of this.vias) via.contacts = via.contacts.filter(c => this.stack.layers.includes(c.layer));
+    this.vias = this.vias.filter(via => via.contacts.length >= 2);
+    const contacts = new Set(this.vias.flatMap(via => via.contacts));
+    const exists = (pin: Pin) => pin.part.type !== "via" || contacts.has(pin.part);
+    this.wires = this.visibleWires(this.stack.layers).filter(w => exists(w.start) && exists(w.end));
+    if (this.selected && !this.active.includes(this.selected)) this.selected = undefined;
   }
 
   at(point: GridPoint) {
@@ -105,7 +164,7 @@ export class WorkspaceObjects {
     let distance = 12;
     for (const item of this.active) {
       const center = view.project(item.x, item.y);
-      const d = item.type !== "marker" ? componentDistance(item, view, x, y) :
+      const d = item.type !== "marker" && item.type !== "via" ? componentDistance(item, view, x, y) :
         Math.hypot(center.x - x, center.y - y);
       if (d <= distance) {
         distance = d;
@@ -120,6 +179,7 @@ export class WorkspaceObjects {
     if (!point || point.z !== layer.z || Math.max(Math.abs(point.x), Math.abs(point.y)) > limit ||
         !Number.isInteger(point.x) || !Number.isInteger(point.y)) return "Choose a point inside the grid.";
     if (item && item.layer !== layer) return "Select an object on this layer.";
+    if (item?.type === "via") return this.viaProblem(point, item.via.contacts.map(c => c.layer), item.via);
     if (item && item.type !== "marker" && item.type !== "ground") {
       const [dx, dy] = pinOffset(angle);
       if (Math.abs(point.x) + Math.abs(dx) > limit || Math.abs(point.y) + Math.abs(dy) > limit) {
@@ -131,16 +191,28 @@ export class WorkspaceObjects {
     return "";
   }
 
-  put(point: GridPoint | null, moving?: WorkspaceItem, pending?: Component) {
+  put(point: GridPoint | null, moving?: WorkspaceItem, pending?: Component | ViaContact) {
     const issue = this.problem(point, moving ?? pending);
     if (issue || !point) return issue;
     const { x, y } = point;
-    if (moving) {
-      moving.x = x;
-      moving.y = y;
-      this.selected = moving;
+    const target = moving ?? pending;
+    if (target?.type === "via") {
+      const via = target.via;
+      if (moving ? !this.active.includes(target) : this.vias.includes(via)) return "Choose an available via.";
+      via.x = x;
+      via.y = y;
+      if (!moving) {
+        via.contacts.sort((a, b) => a.layer.z - b.layer.z);
+        this.vias.push(via);
+        this.nextVia++;
+      }
+      this.selected = target;
+    } else if (target && moving) {
+      target.x = x;
+      target.y = y;
+      this.selected = target;
     } else {
-      this.selected = pending ? { ...pending, x, y } :
+      this.selected = target && target.type !== "marker" ? { ...target, x, y } :
         { type: "marker", name: "M" + this.next++, layer: this.stack.active, x, y, angle: 0 };
       this.items.push(this.selected);
     }
@@ -148,6 +220,14 @@ export class WorkspaceObjects {
   }
 
   remove() {
+    if (this.selected?.type === "via") {
+      const via = this.selected.via;
+      const attached = new Set(this.viaWires(via));
+      this.wires = this.wires.filter(w => !attached.has(w));
+      this.vias = this.vias.filter(other => other !== via);
+      this.selected = undefined;
+      return;
+    }
     this.wires = this.wires.filter(wire => wire.start.part !== this.selected && wire.end.part !== this.selected);
     this.items = this.items.filter(item => item !== this.selected);
     this.selected = undefined;
@@ -159,7 +239,12 @@ export class WorkspaceObjects {
     const context = this.items.filter(item => item.layer !== active && visible.includes(item.layer));
     const ordered = [...context, ...this.active.filter(item => item !== this.selected)];
     if (this.selected) ordered.push(this.selected);
+    for (const via of this.vias) {
+      const selected = this.selected?.type === "via" && this.selected.via === via;
+      drawVia(svg, view, via, visible, active, selected ? "selected" : "", selected ? preview : undefined);
+    }
     for (const item of ordered) {
+      if (item.type === "via") continue;
       const selected = item === this.selected;
       const { x, y, z } = selected && preview ? preview : position(item);
       if (item.type !== "marker") {

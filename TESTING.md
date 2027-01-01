@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Via tests check explicit layer membership, rejected spans and occupied positions, coincident XY on a skipped plane, contact identity across edits, endpoint alignment after a move, deletion warnings, narrow touch and exchange with Python. The [two-layer drawing](docs/workspace.md#try-a-two-layer-drawing) can also be inspected manually. These checks cover structure and editing only.
+
 Same-layer wiring checks exercise both views, signed terminal identity, bends, cancellation, deletion, layer visibility, shared pins, explicit selection at coincident points and emulated touch. A four-wire divider test compares the displayed endpoints with the chosen pins. A separate snapshot with crossing wires on one layer and another wire on an isolated upper layer round-trips through Python without inferred junctions. These checks do not run the drawn circuit.
 
 Source and ground checks cover signed voltages, zero, invalid inputs, polarity under rotation, one-pin reference placement, layer deletion, narrow touch controls and a mixed two-layer snapshot accepted by the Python library. They verify record structure and the editor. The ngspice fixtures remain independent of the drawing.

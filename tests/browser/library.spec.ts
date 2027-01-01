@@ -75,9 +75,8 @@ test("browsing leaves the active layer, marker, results and placement controls u
   for (const name of ["Resistor", "Voltage source", "Ground"]) {
     await expect(page.getByRole("menuitem", { name, exact: true })).toBeEnabled();
   }
-  for (const name of ["Wire", "Via"]) {
-    await expect(page.getByRole("menuitem", { name, exact: true })).toBeDisabled();
-  }
+  await expect(page.getByRole("menuitem", { name: "Wire", exact: true })).toBeDisabled();
+  await expect(page.getByRole("menuitem", { name: "Via", exact: true })).toBeEnabled();
 });
 
 test("component details fit narrow touch screens", async ({ browser }) => {

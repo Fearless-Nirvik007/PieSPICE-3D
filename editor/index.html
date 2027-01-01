@@ -34,7 +34,7 @@
     <button data-icon="rotate" id="rotate-object" title="Rotate 90° (R)">Rotate</button>
     <button data-icon="trash" id="delete-object" aria-label="Delete object" title="Delete selected object (Delete)">Delete</button>
     <button data-icon="wire" id="place-wire">Wire</button>
-    <button data-icon="via" disabled>Via</button>
+    <button data-icon="via" id="place-via">Via</button>
     <button data-icon="probe" disabled>Probe</button>
     <i></i>
     <button data-icon="focus" id="fit" title="Fit all (F)">Fit</button>
@@ -66,7 +66,7 @@
         <h2 data-icon="connection">Connections</h2>
         <div class="parts">
           <button id="explorer-wire" data-icon="wire">Wire</button>
-          <button disabled data-icon="via">Via</button>
+          <button id="explorer-via" data-icon="via">Via</button>
         </div>
         <p id="wire-count">Place two pins to wire this layer.</p>
       </section>
@@ -159,9 +159,12 @@
       <h3>Place and edit components</h3>
       <p>Choose a resistor, voltage source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
       <p>Press E to edit the selected part. The source sets V(+) − V(−). Ground has one pin, labeled 0, at the placement point. Drag to move it. All pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
+      <h3>Connect layers with a via</h3>
+      <p>Add a second layer. Choose Via or press B on the grid. Check the layers to join, choose a position and click or press Enter. Only checked layers get contacts. Use Wire on each layer to join the contact to a pin.</p>
+      <p>Select a via contact to see all its layers. Press E to edit the contacts or M to move the whole via. Deleting a via removes its attached wires on every layer.</p>
       <h3>Wire a layer</h3>
-      <p>Choose Wire or press L on the grid. Click a pin, then another on the same layer. Click empty points along the way to add bends. Rotate or R changes the next bend. Backspace steps back and Esc cancels. Use arrows and Enter for precise placement.</p>
-      <p>Only the two chosen pins are joined. Crossings and bends never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
+      <p>Choose Wire or press L on the grid. Pick two pins or via contacts on the same layer. Click empty points along the way to add bends. Rotate or R changes the next bend. Backspace steps back and Esc cancels. Use arrows and Enter for precise placement.</p>
+      <p>Only the two chosen endpoints are joined. Crossings and bends never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
       <h3>Switch between 3D and 2D</h3>
       <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
       <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer.</p>
@@ -187,6 +190,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
+      <p>Press B on the grid to place a via. Press E on a selected via to change its contact layers.</p>
       <p>On the grid, press L to wire. Choose pins or bends with arrows and Enter. R flips the next bend, Backspace goes back and Esc cancels.</p>
       <p>With an object selected on the grid, use M then arrows and Enter to move, R or Shift+R to turn ±90°, E to edit a component, and Delete to review removal. Esc cancels an edit or clears selection.</p>
       <p>With the grid focused, press 2 for the active layer or 3 for the stack. W, A, S and D pan in 2D and rotate in 3D. Hold Shift with those keys to pan in 3D. Use + and − to zoom, F to fit and 0 to reset the current camera.</p>
@@ -246,6 +250,19 @@
       <div>
         <button type="button" id="cancel-layer">Cancel</button>
         <button id="confirm-layer" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="via-dialog" aria-labelledby="via-title">
+    <form>
+      <h2 id="via-title">Place via</h2>
+      <p>Check each layer that needs a contact. The via passes through unchecked layers without joining them.</p>
+      <div id="via-layers" role="group" aria-label="Contact layers"></div>
+      <p id="via-summary" role="status"></p>
+      <p id="via-error" role="alert"></p>
+      <div class="via-actions">
+        <button type="button" id="cancel-via">Cancel</button>
+        <button type="submit" id="confirm-via" class="primary">Choose position</button>
       </div>
     </form>
   </dialog>

@@ -137,7 +137,28 @@ aside .session-note { margin-top: 10px; font-size: 12px; color: var(--dim); }
 #object-details { margin-top: 10px; color: var(--accent); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
 #object-details:empty { display: none; }
 #edit-component { color: var(--accent); }
-#component-dialog form { display: block; }
+#component-dialog form, #via-dialog form { display: block; }
+#via-dialog p { font-size: 13px; margin-top: 10px; }
+#via-layers { margin-top: 14px; max-height: 38dvh; overflow-y: auto; }
+#via-layers label { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; min-height: 42px; cursor: pointer; }
+#via-layers label:has(:checked) { background: var(--tint); color: var(--light); border-color: #38716c; }
+#via-layers input { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--accent); }
+#via-layers span { overflow-wrap: anywhere; }
+#via-layers small { margin-left: auto; color: var(--soft); white-space: nowrap; }
+#via-summary { color: var(--accent); }
+#via-error { color: #ffb6ae; }
+.via-actions { display: flex; justify-content: end; gap: 8px; margin-top: 16px; }
+.via { color: #ffb662; }
+.via.context { opacity: .55; }
+.via path { stroke: currentColor; stroke-width: 4; }
+.via .outline { stroke: #101622; stroke-width: 8; }
+.via .landing { fill: #111b27; stroke: currentColor; stroke-width: 3; }
+.via .landing.wired { fill: #80efb1; }
+.via.selected { color: #ffe1a5; }
+.via.selected .active { stroke-width: 5; }
+.via.pending path, .via.invalid path { stroke-dasharray: 6 4; }
+.via.invalid { color: #ff8178; }
+#projection .via text { fill: currentColor; text-anchor: start; font-weight: bold; }
 #component-dialog label { display: block; background: none; border: 0; padding: 0; margin: 16px 0 6px; color: var(--soft); }
 #component-dialog input { padding: 10px; background: #0f1824; border: 1px solid #3c536c; border-radius: 6px; }
 #component-dialog input[aria-invalid] { border-color: #ffb6ae; }
@@ -403,6 +424,7 @@ dd { text-align: center; border-radius: 5px; background: #26394b; font-family: m
   nav { justify-content: space-between; font-size: 12px; }
   nav > div > button { padding-inline: 3px; }
   .tools { gap: 0; }
+  .tools button { font-size: 10px; }
   .tools button, .tools .run { padding-inline: 2px; }
 }
 @media (max-height: 800px) and (min-width: 671px) {

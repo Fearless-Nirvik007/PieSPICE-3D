@@ -54,4 +54,6 @@ Step 16 passed 66 Python model and library checks, two independent solver refere
 
 Step 17 passed lint, strict TypeScript, 66 Python model and library tests, two independent solver references and 60 browser tests each in Chrome and Edge. A four-wire divider retained its chosen pins in both views. A separate crossing-wire snapshot round-tripped through Python with no implicit junctions. The initial preview test selected the last child instead of the last polyline. The narrow touch test expected all desktop ruler ticks even when clipped. Both selectors now check the intended elements. Touch was emulated. Routes can overlap and drafts are session-only. The drawn circuit has no solver results.
 
+The initial Step 17 Ubuntu run reported a 262.2 pixel discrepancy after hiding a layer. A forced refit reproduced the same offset when the test held a detached SVG wire. Sampling the current wire and its pin together from the persistent viewport measured less than 0.0001 pixel locally. The regression check now uses that viewport and keeps the original 0.01 pixel limit. No drawing code changed for this correction.
+
 **Next step upon request** — Step 18. Connect layers with vias.

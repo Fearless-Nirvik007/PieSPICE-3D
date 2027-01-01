@@ -39,12 +39,14 @@ const minus = ".source:not(.context) circle:last-of-type";
 const first = ".resistor:not(.context) circle:first-of-type";
 
 async function checkEndpoints(page: Page) {
-  const error = await page.locator(".wire").evaluate(wire => {
+  // A camera refit replaces every wire. Sample both geometries in one frame from the persistent SVG.
+  const error = await page.locator("#projection").evaluate(svg => {
+    const wire = svg.querySelector(".wire")!;
     const line = wire.querySelector("polyline")!;
     const points = Array.from(line.points);
     return Math.max(...["start", "end"].map((side, i) => {
       const id = wire.getAttribute("data-" + side);
-      const circle = document.querySelector<SVGCircleElement>('circle[data-id="' + id + '"]')!;
+      const circle = svg.querySelector<SVGCircleElement>('circle[data-id="' + id + '"]')!;
       const actual = points[i ? points.length - 1 : 0].matrixTransform(line.getScreenCTM()!);
       const bounds = circle.getBoundingClientRect();
       return Math.hypot(actual.x - bounds.x - bounds.width / 2, actual.y - bounds.y - bounds.height / 2);

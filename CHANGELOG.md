@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Measure wire endpoints and pins together after a camera redraw to avoid stale SVG coordinates in browser checks.
+
 - Enabled same-layer pin-to-pin wires in the 3D and 2D editors. Added bend previews, overlapping pin selection, endpoint inspection and confirmed wire removal. Checked wire snapshots against the Python core.
 
 - Enabled independent DC voltage sources and ground in the 3D and 2D editors. Added signed SI input, polarity indicators, rotation around the ground pin and mixed-component snapshot tests.

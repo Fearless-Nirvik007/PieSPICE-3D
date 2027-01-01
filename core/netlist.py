@@ -1,0 +1,63 @@
+"""Generate a circuit-only ngspice deck from explicit connections. No execution."""
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal
+
+from .circuit import Circuit, ModelError
+from .connectivity import extract_nodes
+from .diagnostics import Diagnostic, check_circuit
+
+
+@dataclass(frozen=True, slots=True)
+class Netlist:
+    text: str
+    revision: str
+    warnings: tuple[Diagnostic, ...]
+
+
+def _number(value: float) -> str:
+    # Match the editor's shortest decimal form, including its exponent thresholds.
+    if value == 0:
+        return "0"
+    literal = repr(value)
+    if 1e-6 <= abs(value) < 1e21:
+        return format(Decimal(literal), "f").removesuffix(".0")
+    mantissa, exponent = literal.split("e")
+    return f"{mantissa}e{int(exponent):+d}"
+
+
+def generate_netlist(circuit: Circuit) -> Netlist:
+    """Require the supported library and DC checks. Keep advisories with the deck."""
+    findings = check_circuit(circuit)
+    errors = [item.code for item in findings if item.severity == "error"]
+    if errors:
+        raise ModelError("Netlist blocked by wiring errors: " + ", ".join(errors))
+
+    owner = {pin: node for node in extract_nodes(circuit) for pin in node.endpoint_ids}
+    names: dict[str, str] = {}
+
+    def node_name(pin: str) -> str:
+        node = owner[pin]
+        if node.is_ground:
+            return "0"
+        return names.setdefault(node.endpoint_ids[0], f"N{len(names) + 1}")
+
+    lines = ["* PieSPICE 3D"]
+    for part in sorted(circuit.components, key=lambda p: p.reference.upper()):
+        if part.kind == "builtin.ground.v1":
+            continue
+        if part.kind == "builtin.resistor.v1":
+            prefix, directive = "R", ""
+        elif part.kind == "builtin.dc_voltage.v1":
+            prefix, directive = "V", "DC "
+        else:
+            raise ModelError("Unsupported netlist device")
+        # Model references can be arbitrary printable text. Only emit editor-safe tokens.
+        if not re.fullmatch(prefix + r"[a-z0-9_]{1,23}", part.reference, re.ASCII | re.I):
+            raise ModelError(f"Expected a valid {prefix} device reference")
+        a, b = (node_name(t.id) for t in part.terminals)
+        value = _number(part.parameters[0].value_si)
+        lines.append(f"{part.reference} {a} {b} {directive}{value}")
+    lines.append(".end")
+    return Netlist("\n".join(lines) + "\n", circuit.revision, findings)

@@ -81,6 +81,7 @@ function selectTab(tab: HTMLButtonElement) {
     item.setAttribute("aria-selected", String(item === tab));
   }
   for (const view of views) view.hidden = view.getAttribute("aria-labelledby") !== tab.id;
+  if (tab.id === "netlist") grid.objects.netlist.open();
   if (tab.id === "checks") grid.objects.checks.open((layerId, endpoint) => {
     const layer = stack.layers.find(row => row.id === layerId);
     if (!layer) return;
@@ -190,7 +191,7 @@ const check = { label: "Check connections", run: () => showOutput("checks") };
 byId("check").onclick = check.run;
 const solver = installSolver(() => showOutput("log"));
 const closeMenu = installMenus({
-  File: [...projects.commands, "Export netlist"],
+  File: [...projects.commands, grid.objects.netlist.actions(showOutput, notify)],
   Edit: [undo, redo, ...grid.objects.edit, "Select all"],
   View: [...grid.modes, ...panelCommands, focusMode, grid.lines, grid.origin, {
     label: "Reset layout",

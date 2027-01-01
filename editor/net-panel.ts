@@ -1,3 +1,4 @@
+import { numberNodes } from "./netlist";
 import type { ConnectionContext, ElectricalNode } from "./connectivity";
 import type { WorkspaceObjects } from "./objects";
 import { terminal, type Wire } from "./wires";
@@ -16,22 +17,18 @@ export function installNetPanel(items: WorkspaceObjects, redraw: () => void) {
   let selected: string[] = [];
   const caption = ({ layer, pin }: { layer: number; pin: string }) => "L" + layer + " · " + pin;
 
-  function refresh({ nodes, labels }: ConnectionContext, wire?: Wire) {
-    const byPin = new Map<string, ElectricalNode>();
+  function refresh({ snapshot, nodes, labels }: ConnectionContext, wire?: Wire) {
+    const { names, byPin } = numberNodes(snapshot, nodes);
     branches = new Set(nodes.flatMap(n => n.branch_ids));
-    for (const node of nodes) {
-      for (const id of node.endpoint_ids) byPin.set(id, node);
-    }
-    // Number nets in object order for display only. Retain a trace by its endpoint
-    // UUID, so renames and unrelated merges cannot redirect it to another net.
-    const names = new Map<ElectricalNode, string>();
-    let number = 1;
+    // Keep trace identity on the endpoint UUID even when a rename changes numbers.
+    const listed = new Set<ElectricalNode>();
+    const captionFor = (node: ElectricalNode) => node.is_ground ? "0 · Ground" : names.get(node)!;
     picker.replaceChildren(new Option("Trace a net…", ""));
     for (const [id, label] of labels) {
       const node = byPin.get(id)!;
-      if (names.has(node)) continue;
-      const name = node.is_ground ? "0 · Ground" : "N" + number++;
-      names.set(node, name);
+      if (listed.has(node)) continue;
+      listed.add(node);
+      const name = captionFor(node);
       picker.add(new Option(name + " · " + caption(label), id));
     }
     panel.hidden = !nodes.length;
@@ -46,7 +43,7 @@ export function installNetPanel(items: WorkspaceObjects, redraw: () => void) {
       button.type = "button";
       button.dataset.pin = id;
       const pin = wire?.name ?? labels.get(id)!.pin;
-      button.textContent = pin + " · " + names.get(byPin.get(id)!);
+      button.textContent = pin + " · " + captionFor(byPin.get(id)!);
       button.title = "Trace " + pin;
       button.onclick = () => change(highlighted.has(id) ? "" : id);
       buttons.append(button);
@@ -65,7 +62,7 @@ export function installNetPanel(items: WorkspaceObjects, redraw: () => void) {
       members.replaceChildren();
       if (!node) return;
       const heading = document.createElement("strong");
-      heading.textContent = names.get(node) + " · " + node.wire_ids.length + (node.wire_ids.length === 1 ? " wire" : " wires");
+      heading.textContent = captionFor(node) + " · " + node.wire_ids.length + (node.wire_ids.length === 1 ? " wire" : " wires");
       members.append(heading);
       for (const [key, label] of labels) {
         if (!highlighted.has(key)) continue;

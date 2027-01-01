@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 23 of 80.** The local launcher checks the ngspice executable with two fixed reference circuits.
+**Step 24 of 80.** Inspect and export SPICE netlists from committed connections on every layer.
 
 | Step | Completed work |
 | --- | --- |
@@ -27,6 +27,7 @@
 | 21 | Added session undo and redo with toolbar, menu and keyboard controls. Restored drawing identities, routes, via contacts, layer contents and selection across both views. |
 | 22 | Added File commands, versioned JSON project copies, import validation, unsaved-edit warnings and a reusable two-layer divider. |
 | 23 | Added the console adapter, local launcher, solver check in Log, isolated process records and reference checks independent of the active drawing. |
+| 24 | Added deterministic circuit netlists in Python and the offline editor. Matched Trace net labels, linked wiring findings and enabled .cir downloads. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -76,4 +77,8 @@ The initial Step 22 Ubuntu PR run passed 88 of 89 browser tests. The existing na
 
 Step 23 passed lint, strict TypeScript, 82 model tests, 19 solver and local service tests and 92 browser tests each in Chrome and Edge. On Windows, ngspice 47 returned 0.1 V and 0.15 V at the midpoints and −10 µA and −5 µA into the sources. The Windows launcher was checked with the browser handoff captured for an HTTP request. Separate browser tests used the live service. Stopping the launcher cleared the previous report on retry. No local test failures were observed. The fixed check does not simulate project files. Solver records stay local and require manual storage management.
 
-**Next step upon request** — Step 24. Generate netlists from explicit connections.
+Step 24 passed lint, strict TypeScript, 96 model tests, 20 solver and service checks and 95 tests each in Chrome and Edge. A planar equivalent and the two-layer example produced identical netlists. The browser download matched Python and the hand-written reference byte for byte. ngspice 47 listed both resistors and the source with the expected nodes and values. A cut return split the node and raised warnings. A second cut blocked export and cleared the preview. Undo restored the original output. The 320-pixel preview fit the viewport. The initial Windows run passed. No project operating point was requested or validated.
+
+The first Ubuntu Step 24 run passed all 95 browser tests. ngspice 42 listed all three expected devices but interactive mode emitted a missing graphics interface error on the headless runner. The listing test now sources the unchanged export from a separate batch script. The device assertions and error detection remain intact. Windows ngspice 47 listed the same devices in batch mode with empty standard error. Ruff flagged a long line in the new test input. Shortening its title resolved the finding.
+
+**Next step upon request** — Step 25. Compute DC operating points.

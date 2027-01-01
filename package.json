@@ -11,7 +11,7 @@
     "check": "npm run lint && npm run typecheck && npm run test:model && npm run test:solver && npm run test:browser",
     "lint": "python -m ruff check core tests && python -m ruff format --check core tests",
     "typecheck": "tsc --noEmit",
-    "test:model": "python -m pytest tests/test_circuit.py tests/test_library.py tests/test_connectivity.py tests/test_diagnostics.py",
+    "test:model": "python -m pytest tests/test_circuit.py tests/test_library.py tests/test_connectivity.py tests/test_diagnostics.py tests/test_netlist.py",
     "test:solver": "python -m pytest tests/test_ngspice.py tests/test_solver.py",
     "test:browser": "playwright test"
   },

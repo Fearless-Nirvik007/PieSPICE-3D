@@ -51,3 +51,34 @@ R2 midpoint 0 {lower_ohms}
         ]
         assert len(values) == 1, f"Expected one value for {name}.\n{output}"
         assert float(values[0]) == pytest.approx(expected, rel=1e-6, abs=1e-12), name
+
+
+def test_ngspice_lists_generated_stack_without_analysis(tmp_path: Path):
+    import json
+
+    from core.circuit import Circuit
+    from core.netlist import generate_netlist
+    from core.ngspice import find_solver
+
+    path = Path(__file__).parents[1] / "examples" / "two-layer-divider.piespice.json"
+    model = Circuit.from_json(json.dumps(json.loads(path.read_bytes())["circuit"]))
+    deck = tmp_path / "stack.cir"
+    deck.write_bytes(generate_netlist(model).text.encode("ascii"))
+    # Source the unmodified export from a separate batch harness. Interactive
+    # ngspice 42 tries to open a display even for a text listing on headless Linux.
+    run = subprocess.run(
+        [find_solver(), "-n", "-b"],
+        input=b"* Listing\n.control\nsource stack.cir\nlisting logical\nquit\n.endc\n.end\n",
+        cwd=tmp_path,
+        capture_output=True,
+        timeout=15,
+        check=True,
+    )
+    listing = run.stdout.decode(errors="replace").lower()
+    assert not re.search(rb"(?im)^\s*(?:fatal|error)\b", run.stdout + run.stderr)
+    rows = re.findall(r"(?m)^\s*\d+\s*:\s*([rv][^\r\n]+)", listing)
+    assert [" ".join(row.split()) for row in rows] == [
+        "r1 n1 n2 10000",
+        "r2 n2 0 30000",
+        "v1 n1 0 dc 0.2",
+    ]

@@ -13,6 +13,12 @@ The installation check uses these fixed circuits. The ngspice branch current ent
 
 These are analytical examples from Ohm’s law. No memory-device parameters or experimental results are asserted.
 
+## Circuit export conventions
+
+The exporter applies the ideal device equations below in catalog pin order. A resistor line carries resistance in ohms. A DC source line carries signed voltage in volts, with the positive terminal first. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
+
+The [two-layer example](examples/two-layer-divider.piespice.json) uses the second analytical divider above. Its generated node assignments and numerical inputs are checked against a hand-written circuit and the installed ngspice logical listing. These checks establish the tested input topology only. No operating point or experimental data enter this comparison.
+
 ## Schematic wires
 
 A wire records a pair of explicitly chosen component terminals, junctions or via contacts on a single layer. The drawing supplies no physical length, resistance, capacitance or delay. Crossing lines and coincident positions alone have no electrical effect. Wire routing does not calculate currents or node voltages.

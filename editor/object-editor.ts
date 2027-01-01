@@ -14,6 +14,7 @@ import { drawJunction } from "./junctions";
 import { chooseJunctionWires } from "./junction-form";
 import { EditHistory } from "./history";
 import { extractNodes } from "./connectivity";
+import { installNetlist } from "./netlist-panel";
 import { installChecks } from "./check-panel";
 import { installNetPanel } from "./net-panel";
 
@@ -25,6 +26,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   const history = new EditHistory(stack, items);
   const nets = installNetPanel(items, redraw);
   const checks = installChecks();
+  const netlist = installNetlist();
   const openForm = installComponentForm(items);
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.querySelector<HTMLSelectElement>("#object-list")!;
@@ -116,6 +118,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     const context = { snapshot, nodes: extractNodes(snapshot), labels: items.endpointLabels() };
     nets.refresh(context, items.selectedWire);
     checks.refresh(context);
+    netlist.refresh(context);
     const selected = items.selected;
     const active = items.active;
     list.replaceChildren(new Option(active.length ? "Select an object" : "No objects on layer", ""));
@@ -438,7 +441,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
-    checks, history, items,
+    checks, netlist, history, items,
     locate(id: string) {
       const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
       if (!item) return;

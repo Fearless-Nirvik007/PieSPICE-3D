@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 23** connects the local workspace to the ngspice console executable. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Project netlists are pending.
+**Step 24** adds [SPICE netlist preview and export](#inspect-and-export-a-netlist). [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -215,11 +215,28 @@ Click or Tab into the grid to move the cursor with the keyboard. Right increases
 - On narrow screens, scroll down to reach panels below the workspace. Use **Help → Workspace guide** to review each region. Press **?** for shortcuts.
 - Use Tab to reach a menu, then Enter or the down arrow to open it. Use the arrows to change menus and items. Escape closes an open menu or dialog first. Dimmed commands are unavailable.
 
+## Inspect and export a netlist
+
+1. Choose **Circuit → View netlist**, **View netlist** in the inspector or the **Netlist** tab. The preview follows committed edits across the entire stack, including hidden layers and layers outside the planar view.
+2. Use **Review checks** if there are findings. Wiring errors clear the preview and block export. Warnings allow export because an open terminal or unused contact can be intentional. Review the affected pins before using the file.
+3. Select a device and trace its pins in the inspector. Compare the displayed nodes with the two node columns in each device line. A voltage source lists + first, then −. A resistor lists pin 1 first, then 2. Ground is always node `0`. The other node labels can change after a rename or wiring edit.
+4. Choose **Export .cir** or **File → Export netlist**. Check your browser downloads. Save the editable `.piespice.json` project separately to retain geometry, layers and identifiers.
+
+The [two-layer divider](../examples/two-layer-divider.piespice.json) produces this circuit description.
+
+```spice
+* PieSPICE 3D
+R1 N1 N2 10000
+R2 N2 0 30000
+V1 N1 0 DC 0.2
+.end
+```
+
+Here N1 is the supply and N2 is the midpoint. Values use ohms and volts. Ideal wires, junctions and vias connect pins by giving them the same node name. Crossing lines or overlapping coordinates alone have no effect. Layer names and project titles never appear in the file. The preview and download work offline.
+
 ## Inspect the future simulation workflow
 
-Open **Circuit → View netlist** or use **View netlist** in the inspector. Either route reveals the Netlist tab even when output is hidden. Use left and right arrows on the tabs to switch between Results, Netlist, Log and Checks. Only Checks currently shows findings from the drawing.
-
-A netlist is the text description of components, values and connections that ngspice reads. A directive is one instruction within that input. The planned workflow generates the netlist from the drawing and analysis settings so a researcher can review the input without typing it. Both 3D and planar views will use the same connections. Separate layers will only connect through explicit electrical contacts.
+Use left and right arrows to switch between Results, Netlist, Log and Checks. A netlist describes a circuit. A directive requests an action or configures the solver. The export ends with `.end` and contains no analysis request. **Run** remains unavailable.
 
 | Planned capability | SPICE notation | Roadmap |
 | --- | --- | --- |

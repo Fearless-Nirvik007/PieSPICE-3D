@@ -1,4 +1,5 @@
 import { checkedResults, requestDigest, type DCReport } from "./dc-results";
+import { failureActions, failureRecord, failureTitle, validFailure, type Locate } from "./solver-failure";
 import { checkCircuit } from "./diagnostics";
 import type { WorkspaceObjects } from "./objects";
 
@@ -79,6 +80,7 @@ export function installOperatingPoint(
   items: WorkspaceObjects, session: string | undefined, play: HTMLButtonElement,
   updateProbes: (result?: CheckedDC) => void, busy: (value: boolean) => void, show: (tab: string) => void,
   log: (state: "ready" | "busy" | "error" | "info", title: string, detail: string) => void,
+  locate: Locate,
 ) {
   const results = document.getElementById("results-view")!;
   let submitted: string | undefined;
@@ -92,6 +94,7 @@ export function installOperatingPoint(
     const note = document.createElement("p");
     note.textContent = detail;
     results.replaceChildren(heading, note);
+    results.scrollTop = 0;
   }
 
   function changed() {
@@ -102,11 +105,11 @@ export function installOperatingPoint(
     }
   }
 
-  function fail(detail: string) {
-    submitted = undefined;
+  function fail(detail: string, title = "DC operating point unavailable", record = "") {
+    // Keep the submitted snapshot so edits invalidate any diagnostic navigation.
     updateProbes();
-    message("error", "DC operating point unavailable", detail);
-    log("error", "DC operating point unavailable", detail);
+    message("error", title, detail);
+    log("error", title, detail + record);
   }
 
   async function run() {
@@ -137,25 +140,48 @@ export function installOperatingPoint(
         }
         fail(response.status === 409 ? "Another solver job is running. Try again shortly." :
           response.status === 413 ? "The circuit exceeds the 10 MiB solver limit." :
+          response.status === 415 ? "The workspace rejected the request format. Rebuild and reopen the local workspace." :
           response.status === 422 ? "Check the wiring and ensure at least one device node is outside ground." :
           response.status === 500 ? "Check write access and free space in the runs folder." :
           "Save your project and restart the local workspace.");
         return;
       }
-      const data: DCReport = await response.json();
+      const data: DCReport | null = await response.json().catch(error => {
+        if (error instanceof SyntaxError) return null;
+        throw error;
+      });
       const digest = await requestDigest(body);
-      const path = "Local records · runs/" + data.job + "/";
       changed();
       if (!submitted) {
-        log("info", "Circuit changed during the run", "Discarded the earlier result. " + path);
+        log("info", "Circuit changed during the run", "Discarded the earlier result. Run the current drawing again.");
         return;
       }
+      if (!data || typeof data.passed !== "boolean" || data.analysis !== ".op" ||
+          data.request_sha256 !== digest || typeof data.revision !== "string" || !/^[0-9a-f]{64}$/.test(data.revision) ||
+          typeof data.job !== "string" || !/^op-[a-z0-9_-]+$/.test(data.job) || !Array.isArray(data.warnings)) {
+        fail("The returned details do not match this circuit. Run again from the local workspace.",
+          "Unverified solver response");
+        return;
+      }
+      const path = "Local records · runs/" + data.job + "/";
       if (!data.passed) {
-        fail(data.message + " " + path);
+        const failure = data.failure;
+        if (!validFailure(failure) || typeof data.message !== "string" || "mapping" in data || "readings" in data) {
+          fail("Unexpected failure report. Review the run records. " + path, "Unverified solver response");
+          return;
+        }
+        const version = data.version ? " · ngspice " + data.version : "";
+        fail(data.message, failureTitle(failure), " " + failureRecord(failure) + version +
+          " · " + path + " · Circuit revision " + data.revision);
+        const evidence = document.createElement("div");
+        evidence.className = "dc-evidence";
+        evidence.textContent = path + " · See Log for run details";
+        results.append(failureActions(items, failure, locate, show, run), evidence);
         return;
       }
       let checked;
       try {
+        if ("failure" in data) throw new Error("Conflicting solver status");
         checked = checkedResults(snapshot, digest, data);
       } catch {
         fail("The returned readings do not match this circuit. Review the run records. " + path);
@@ -172,8 +198,11 @@ export function installOperatingPoint(
       updateProbes(checked);
       log("ready", "DC operating point complete · ngspice " + data.version,
         path + " · Circuit revision " + data.revision);
-    } catch {
-      if (submitted) fail("Save your project, restart the local workspace and retry in its new tab.");
+    } catch (error) {
+      if (submitted && error instanceof DOMException && error.name === "TimeoutError") {
+        fail("The workspace did not respond in time. Check the local process before retrying.",
+          "Workspace response timed out");
+      } else if (submitted) fail("Save your project, restart the local workspace and retry in its new tab.");
       else log("info", "Circuit changed during the run", "Run again with the current drawing.");
     } finally {
       busy(false);

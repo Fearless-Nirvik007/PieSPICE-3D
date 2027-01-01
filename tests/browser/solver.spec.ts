@@ -336,8 +336,98 @@ test.describe("local solver workspace", () => {
       await load(page);
       await button(page, "Run").click();
       await expect(page.locator("#results-view")).toContainText("NGSPICE");
+      await expect(page.locator("#log-view")).toContainText("discovery · missing_solver");
+      await expect(button(page, "Probe")).toBeDisabled();
+      await expect(button(page, "Run again")).toBeEnabled();
       await expect(page.locator("#results-view table")).toHaveCount(0);
       await expect(button(page, "Run")).toBeEnabled();
+    } finally {
+      await stop();
+    }
+  });
+
+  test("singular warning clears probes, locates the reported net and permits a fresh run", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await load(page);
+      const response = page.waitForResponse("**/ngspice/op");
+      await button(page, "Run").click();
+      const { job, revision, analysis, version, request_sha256, warnings } = await (await response).json();
+      await button(page, "Probe").click();
+      await page.locator("#probe-target").selectOption({ label: "I · V1" });
+      await expect(page.locator("#probe-reading strong")).toHaveText("-5 µA");
+      const failure = {
+        job: "op-fixture", revision, analysis, version, request_sha256, warnings, passed: false,
+        failure: { code: "singular_matrix", stage: "dc", exit_code: 0, target: "N2" },
+        message: "ngspice reported a singular matrix at N2. Check DC paths to ground.",
+      };
+      await page.route("**/ngspice/op", route => route.fulfill({ json: failure }), { times: 1 });
+      await button(page, "Run").click();
+      const panel = page.locator("#results-view");
+      await expect(panel).toContainText("Singular matrix · Readings withheld");
+      await expect(panel.locator("table")).toHaveCount(0);
+      await expect(button(page, "Probe")).toBeDisabled();
+      await expect(page.locator("#probe-reading")).toBeEmpty();
+      await expect(page.locator("#log-view")).toContainText("singular_matrix · Process exit 0");
+      await expect(page.locator("#log-view")).toContainText(revision);
+      await button(page, "Locate L2 · R1.2").click();
+      await expect(page.locator("#object-list")).toHaveValue("R1");
+      await expect(page.locator("#net-members")).toContainText("R2.1");
+      await expect(button(page, "Undo")).toBeDisabled();
+      await button(page, "Review checks").click();
+      await expect(page.locator("#checks-view")).toBeVisible();
+      await page.locator("#results").click();
+      await button(page, "Inspect netlist").click();
+      await expect(page.locator("#netlist-view")).toBeVisible();
+      await page.locator("#results").click();
+      const retry = page.waitForResponse("**/ngspice/op");
+      await button(page, "Run again").click();
+      const fresh = await (await retry).json();
+      expect(fresh.job).not.toBe(job);
+      expect(fresh.request_sha256).toBe(request_sha256);
+      await expect(panel.locator("table")).toContainText("150 mV");
+      await expect(button(page, "Probe")).toBeEnabled();
+      await expect(panel.locator(".dc-actions")).toHaveCount(0);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("failure navigation expires on edit and rejects a replay or malformed report", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await load(page);
+      const response = page.waitForResponse("**/ngspice/op");
+      await button(page, "Run").click();
+      const { job, revision, analysis, version, request_sha256, warnings } = await (await response).json();
+      await expect(button(page, "Probe")).toBeEnabled();
+      const panel = page.locator("#results-view");
+      const failure = {
+        job, revision, analysis, version, request_sha256, warnings, passed: false,
+        failure: { code: "convergence", stage: "dc", exit_code: 1, target: null },
+        message: "Check component values and units.",
+      };
+      await page.route("**/ngspice/op", route => route.fulfill({ json: failure }), { times: 2 });
+      await button(page, "Run").click();
+      await expect(panel).toContainText("DC convergence problem");
+      await expect(panel).toContainText("Check component values");
+      await page.setViewportSize({ width: 320, height: 760 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await editSource(page);
+      await expect(panel).toContainText("Circuit changed");
+      await expect(panel.locator(".dc-actions")).toHaveCount(0);
+      await button(page, "Run").click();
+      await expect(panel).toContainText("Unverified solver response");
+      await expect(panel).not.toContainText("convergence");
+      await page.route("**/ngspice/op", route => route.fulfill({ body: "{invalid" }), { times: 1 });
+      await button(page, "Run").click();
+      await expect(button(page, "Run")).toBeEnabled();
+      await expect(panel).toContainText("Unverified solver response");
+      await expect(button(page, "Probe")).toBeDisabled();
+      await expect(panel.locator("table")).toHaveCount(0);
+      await button(page, "Run").click();
+      await expect(panel.locator("table")).toContainText("-300 mV");
     } finally {
       await stop();
     }
@@ -387,12 +477,13 @@ test.describe("local solver workspace", () => {
       await expect(panel.locator("table")).toBeVisible();
       const first = Object.keys(original.mapping.devices)[0];
       const pin = original.mapping.devices[first].terminal_ids[0];
-      for (const fault of ["revision", "terminal", "voltage", "current", "replay"]) {
+      for (const fault of ["revision", "terminal", "voltage", "current", "conflict", "replay"]) {
         const data = structuredClone(original);
         if (fault === "revision") data.mapping.revision = "0".repeat(64);
         if (fault === "terminal") data.mapping.devices[first].terminal_ids.reverse();
         if (fault === "voltage") delete data.mapping.voltage_by_id[pin];
         if (fault === "current") data.mapping.devices[first].current_a = 2;
+        if (fault === "conflict") data.failure = { code: "timeout" };
         if (fault === "replay") await editSource(page);
         await page.route("**/ngspice/op", route => route.fulfill({ json: data }), { times: 1 });
         await button(page, "Run").click();

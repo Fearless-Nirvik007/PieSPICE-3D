@@ -51,6 +51,8 @@ def test_missing_solver_does_not_fall_back_to_path(tmp_path, monkeypatch):
     monkeypatch.setenv("NGSPICE", str(tmp_path / "missing"))
     report = ngspice.check_installation(tmp_path)
     assert not report["passed"] and not report["cases"] and report["version"] is None
+    assert report["failure"]["code"] == "missing_solver"
+    assert report["failure"]["stage"] == "discovery"
     assert "NGSPICE" in report["message"]
     assert read(tmp_path / report["job"] / "report.json") == report
 
@@ -75,7 +77,7 @@ def test_no_existing_directory_or_invalid_timeout(tmp_path):
         ("launch", "Could not start"),
         ("exit", "code 7"),
         ("warning", "warning"),
-        ("error", "warning or error"),
+        ("error", "reported an error"),
         ("banner", "Unrecognized"),
         ("missing", "exactly one"),
         ("duplicate", "exactly one"),
@@ -116,6 +118,16 @@ def test_failed_checks_keep_logs_and_never_pass(tmp_path, monkeypatch, failure, 
     monkeypatch.setattr(subprocess, "run", fake_run)
     report = ngspice.check_installation(tmp_path)
     assert not report["passed"] and message in report["message"]
+    diagnostic = report["failure"]
+    assert diagnostic["stage"] == ("version" if failure == "banner" else "equal")
+    assert diagnostic["code"] == {
+        "timeout": "timeout",
+        "launch": "launch_failed",
+        "exit": "nonzero_exit",
+        "warning": "solver_warning",
+        "error": "solver_error",
+        "banner": "invalid_version",
+    }.get(failure, "invalid_output")
     assert "local machine detail" not in str(report)
     job = tmp_path / report["job"]
     assert read(job / "report.json") == report
@@ -174,6 +186,8 @@ def test_workspace_enforces_session_and_separate_request_formats(tmp_path):
         model = json.loads(example.read_bytes())["circuit"]
         payload = json.dumps(model).encode()
         assert request("POST", op, headers, payload)[0] == 415
+        # A rejected upload larger than the socket buffer must still deliver the status.
+        assert request("POST", op, headers, payload * 250)[0] == 415
         assert request("POST", op, api | {"Origin": "null"}, payload)[0] == 403
         assert request("POST", op, api | {"X-PieSPICE-Session": ""}, payload)[0] == 403
         assert request("POST", op, api | {"Content-Length": "10485761"})[0] == 413
@@ -226,7 +240,12 @@ def test_busy_workspace_does_not_queue_a_second_run(tmp_path, monkeypatch):
             assert entered.wait(3)
             second.request("POST", "/ngspice/check", headers=headers)
             assert second.getresponse().status == 409
-            second.request("POST", "/ngspice/op", headers=headers)
+            second.request(
+                "POST",
+                "/ngspice/op",
+                body=b"x" * 1048576,
+                headers=headers | {"Content-Type": "application/json"},
+            )
             assert second.getresponse().status == 409
             release.set()
             assert first.getresponse().status == 200
@@ -234,3 +253,11 @@ def test_busy_workspace_does_not_queue_a_second_run(tmp_path, monkeypatch):
             release.set()
             first.close()
             second.close()
+
+
+def test_normal_solver_progress_is_not_a_failure():
+    ngspice.check_process(
+        "Note: Starting source stepping\nNote: Source stepping completed\n"
+        "Non-singular matrix\nNo convergence problems\nNo. of Data Rows : 1",
+        0,
+    )

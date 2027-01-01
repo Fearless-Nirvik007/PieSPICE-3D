@@ -82,13 +82,15 @@ function selectTab(tab: HTMLButtonElement) {
   }
   for (const view of views) view.hidden = view.getAttribute("aria-labelledby") !== tab.id;
   if (tab.id === "netlist") grid.objects.netlist.open();
-  if (tab.id === "checks") grid.objects.checks.open((layerId, endpoint) => {
-    const layer = stack.layers.find(row => row.id === layerId);
-    if (!layer) return;
-    layers.selectLayer(layer);
-    grid.fit();
-    grid.objects.locate(endpoint);
-  });
+  if (tab.id === "checks") grid.objects.checks.open(locate);
+}
+
+function locate(layerId: number, endpoint: string) {
+  const layer = stack.layers.find(row => row.id === layerId);
+  if (!layer) return;
+  layers.selectLayer(layer);
+  grid.fit();
+  grid.objects.locate(endpoint);
 }
 tabs.forEach((tab, index) => {
   const view = views.find(view => view.getAttribute("aria-labelledby") === tab.id)!;
@@ -185,7 +187,7 @@ function historyCommand(id: "undo" | "redo", label: string, key: string) {
 }
 const undo = historyCommand("undo", "Undo", "Ctrl+Z");
 const redo = historyCommand("redo", "Redo", "Ctrl+Y");
-const solver = installSolver(showOutput, grid.objects.items, grid.objects.probes.update);
+const solver = installSolver(showOutput, grid.objects.items, grid.objects.probes.update, locate);
 edits.onChange = () => {
   undo.refreshButton();
   redo.refreshButton();

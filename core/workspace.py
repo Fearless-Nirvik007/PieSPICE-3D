@@ -5,6 +5,7 @@ import hashlib
 import json
 import secrets
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -47,6 +48,28 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
                 return self.reply(404)
             self.reply(200, page, "text/html; charset=utf-8")
 
+        def reject_upload(self, status: int):
+            # Closing with an unread upload can reset the connection on Windows
+            # and hide the HTTP diagnostic. Only drain bounded, framed requests
+            # after the session check. Never parse a rejected circuit.
+            self.reply(status)
+            size = self.headers.get("Content-Length", "0")
+            if not size.isascii() or not size.isdecimal() or len(size) > 10:
+                return
+            remaining = int(size)
+            if not 0 < remaining <= MAX_CIRCUIT_BYTES:
+                return
+            deadline = time.monotonic() + 0.5
+            self.connection.settimeout(0.25)
+            try:
+                while remaining and time.monotonic() < deadline:
+                    block = self.rfile.read1(min(remaining, 65536))
+                    if not block:
+                        break
+                    remaining -= len(block)
+            except OSError:
+                pass  # The client stopped uploading after receiving the status.
+
         def do_POST(self):
             if (
                 self.path not in ("/ngspice/check", "/ngspice/op")
@@ -57,17 +80,18 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
                 or "Transfer-Encoding" in self.headers
             ):
                 return self.reply(403)
+            size = self.headers.get("Content-Length", "0")
+            checking = self.path == "/ngspice/check"
+            if checking and size != "0":
+                return self.reject_upload(403)
+            if not checking and self.headers.get_content_type() != "application/json":
+                return self.reject_upload(409 if busy.locked() else 415)
             if not busy.acquire(blocking=False):
-                return self.reply(409)
+                return self.reject_upload(409)
             try:
-                size = self.headers.get("Content-Length", "0")
-                if self.path == "/ngspice/check":
-                    if size != "0":
-                        return self.reply(403)
+                if checking:
                     report = check_installation(runs)
                 else:
-                    if self.headers.get_content_type() != "application/json":
-                        return self.reply(415)
                     if not size.isascii() or not size.isdecimal() or len(size) > 10:
                         return self.reply(400)
                     length = int(size)

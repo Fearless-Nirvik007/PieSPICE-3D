@@ -12,6 +12,8 @@ The [Python circuit model](core/README.md) now supports versioned circuit record
 
 **Use the local solver.** After [setup](#development-setup), open [Start-PieSPICE.cmd](Start-PieSPICE.cmd) on Windows, or run `npm run workspace` from the repository root. Keep the terminal open. Choose **Simulate → Check ngspice** in the new tab. The [Log](docs/workspace.md#check-the-ngspice-installation) shows the detected version and two fixed reference circuits. To [calculate a DC operating point](docs/workspace.md#run-a-dc-operating-point), open your project in the launched tab and choose **Run**. In **Results**, choose **SPICE** to see node voltages, source currents and connected pins. Choose **Devices** to see signed voltage drops and currents by component. Resistor currents are calculated using Ohm’s law. Each run retains the committed circuit and solver files locally under `runs/`. Save any edits before stopping the launcher with Ctrl+C.
 
+**If a simulation fails**, [review the diagnostic](docs/workspace.md#diagnose-a-failed-run) in Results. When available, **Locate** selects a pin on the reported node or source branch. Log records the failure stage and run folder. PieSPICE 3D withholds suspect readings and leaves your drawing unchanged.
+
 **Inspect the drawing.** After **Run**, choose [**Probe**](docs/workspace.md#probe-a-drawing). On the active layer, pick a pin, wire, junction or via pad for voltage, or a resistor or source body for signed current. Switch between the 3D stack and 2D layer without rerunning.
 
 **Use the standalone editor.**

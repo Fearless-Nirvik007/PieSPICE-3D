@@ -1,3 +1,4 @@
+import type { SolverFailure } from "./solver-failure";
 import { definitions } from "./components";
 import { extractNodes, type ConnectionContext } from "./connectivity";
 import { numberNodes } from "./netlist";
@@ -22,7 +23,7 @@ export type DCReport = {
   revision: string;
   voltage_by_id: Record<string, string>;
   devices: Record<string, DeviceReading>;
-} } | { passed: false; message: string });
+} } | { passed: false; message: string; failure: SolverFailure });
 
 function requireMatch(ok: boolean) {
   if (!ok) throw new Error("Inconsistent DC result");

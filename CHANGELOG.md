@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added DC failure diagnostics, navigation to recognized singular nodes and source branches, and manual retry. Failed runs retain local evidence and withhold readings. Improved delivery of rejection statuses for in-flight workspace requests.
+
 - Added DC voltage and signed device current probes on the active layer in 3D and 2D. Pick directly on the drawing or choose from a target list. Unsolved conductors and ambiguous crossings have no automatic numeric reading.
 
 - Linked DC readings to the circuit revision and stable IDs. Added device pins to the SPICE table and a Devices view with signed voltage drops, source currents and calculated resistor currents. Stale or mismatched mappings block display.

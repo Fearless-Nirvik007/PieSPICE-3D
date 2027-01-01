@@ -33,13 +33,17 @@ def run_operating_point(circuit: Circuit, root: Path = ngspice.RUNS) -> dict:
         "passed": False,
     }
     (job / "circuit.json").write_text(circuit.to_json(), encoding="utf8")
+    stage = "discovery"
     try:
         solver = ngspice.find_solver()
+        stage = "version"
         report["version"] = ngspice.solver_version(solver, job)
+        stage = "dc"
         ngspice.run_batch(solver, deck, job / "dc", save_op=True)
+        stage = "results"
         readings, mapping = parse_dc_results(job / "dc" / "op.raw", circuit, netlist)
     except SolverError as exc:
-        report["message"] = str(exc)
+        report.update(message=str(exc), failure=exc.failure(stage))
     else:
         report.update(passed=True, readings=readings, mapping=mapping)
     (job / "report.json").write_text(

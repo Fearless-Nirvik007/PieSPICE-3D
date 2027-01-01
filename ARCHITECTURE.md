@@ -120,6 +120,14 @@ The internal DC deck includes the input revision in its title. The [DC parser](c
 
 The local HTTP response also carries a SHA-256 digest of the exact request bytes, separate from the normalized circuit revision. The [editor](editor/dc-results.ts) checks that digest, the circuit ID, the report and mapping revisions, and the complete ID associations against its own connectivity and device order. It cross-checks the signed device values before presenting either view. These checks detect mismatches within a trusted local workflow. They do not authenticate external files.
 
+## Solver failure handling
+
+The [process classifier](core/solver_errors.py) checks both output streams and the exit code before the adapter accepts any DC output. Singular matrix and convergence messages take precedence over secondary errors or a nonzero exit. Launch and timeout failures retain their process metadata. The solver check and DC runner record the stage, a stable category, any classified exit code and an optional restricted node or branch token. Raw process output stays in local files.
+
+The editor checks the request digest and report shape before offering diagnostic actions. The [failure controls](editor/solver-failure.ts) resolve a reported target against the editor’s independently numbered pins and reuse wiring navigation. A failed attempt cannot populate the probe mapping. An edit invalidates the actions and a retry creates a new job. Browser timeouts, invalid responses and service rejection stay separate from convergence findings.
+
+For an authenticated request rejected for format or contention, the loopback service returns the HTTP status before discarding a bounded upload outside the solver lock. This reduces connection resets while a client is still sending data. Oversized and ambiguously framed requests remain excluded from this handling.
+
 ## DC probes
 
 [Probe](editor/probes.ts) consumes the same checked result as the two tables. The object editor resolves clicks, taps and keyboard picks on the active layer using the current projection. The target list also exposes each pin, wire, junction, via landing and supported device by ID. Coincident picks on different electrical nodes require an explicit choice. The screen position never establishes connectivity.

@@ -29,6 +29,10 @@ npm run check
 
 ## What a pass means
 
+Failure tests run a deliberately singular deck through the adapter independently of the editor’s preflight checks. Controlled process tests append diagnostics to real runs with valid raw files. Check both output streams, zero and nonzero exit codes, singular node and branch hints, convergence failures, aborts and ordinary progress. Require preserved evidence, no DC readings on failure and a clean retry in a separate folder. Test rejected uploads with real HTTP requests.
+
+Browser tests inject a failure response bound to the actual submitted request, check removal of probes and tables, locate a reported net, review checks and netlist, and retry with real ngspice. Verify stale, malformed and contradictory reports cannot produce readings. For a Windows ngspice 47 stress case, use a disposable copy of the example, remove W4, set R1 to 10¹⁴ Ω and R2 to 0.001 Ω and run. That build reported a singular matrix at N2 with exit status zero. The exact diagnostic is solver-dependent.
+
 Result mapping tests compare conductor UUIDs across vias, ground, named anchors and a split return. Check a renamed resistor despite node renumbering, reversed terminal assignments, a replacement UUID with identical SPICE text, and a reordered raw variable list. Verify no value is assigned to an unused conductor. Browser tests cover the two result views and reject replies with a changed revision, reversed terminal IDs, missing voltage links, modified current or an earlier request digest. Existing solver and editor checks still apply.
 
 For [DC probes](docs/workspace.md#probe-a-drawing), check pin, wire, ground and via voltages and the signs of both device currents with the local solver. Exercise keyboard, mouse and emulated touch at 320 pixels. Test a crossing with two distinct node voltages and an unsolved junction. Verify that probing preserves the drawing, makes no extra request, follows a renamed device after rerunning and clears obsolete readings. Use `npm run test:browser -- solver.spec.ts` for the focused suite.

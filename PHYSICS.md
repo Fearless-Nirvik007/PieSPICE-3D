@@ -9,6 +9,8 @@ For a source V driving R1 in series with R2 to ground, I = V / (R1 + R2) and Vmi
 | 0.2 V, 10 kΩ above and 10 kΩ below | 10 µA | 0.1 V |
 | 0.2 V, 10 kΩ above and 30 kΩ below | 5 µA | 0.15 V |
 
+The installation check uses these fixed circuits. The ngspice branch current enters the source’s positive terminal, so the expected readings are −10 µA and −5 µA respectively. The check compares signed readings in SI units with relative tolerance 10⁻⁶ or absolute tolerance 10⁻¹² to allow for printed precision. These tolerances apply only to these two installation references.
+
 These are analytical examples from Ohm’s law. No memory-device parameters or experimental results are asserted.
 
 ## Schematic wires

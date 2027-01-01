@@ -122,7 +122,7 @@
         </div>
         <div role="tabpanel" tabindex="0" aria-labelledby="results">No simulation results</div>
         <div role="tabpanel" tabindex="0" aria-labelledby="netlist" hidden>No netlist generated. This view will show the devices, connections and SPICE directives sent to ngspice.</div>
-        <div role="tabpanel" tabindex="0" aria-labelledby="log" hidden>No solver messages</div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="log" aria-live="polite" hidden>No solver messages</div>
         <div role="tabpanel" tabindex="0" aria-labelledby="checks" hidden>
           <div class="check-heading">
             <strong id="check-summary" role="status"></strong>
@@ -162,6 +162,8 @@
         <p>No analysis configured</p>
         <button disabled data-icon="settings">Analysis settings</button>
         <button id="show-netlist" data-icon="code">View netlist</button>
+        <button id="check-ngspice" data-icon="check">Check ngspice</button>
+        <p class="session-note" id="solver-status" role="status"></p>
       </section>
     </aside>
   </div>
@@ -214,10 +216,12 @@
       <p>The three panel buttons at the top toggle the explorer, output and inspector. Focus mode hides all three temporarily. Use View → Reset layout to bring everything back.</p>
       <h3>Read the circuit</h3>
       <p>The left panel is for layers, parts and vertical connections. The right panel is for selection details and analysis settings. Dimmed tools are unavailable in this build.</p>
+      <h3>Check ngspice</h3>
+      <p>Open the local workspace with Start-PieSPICE.cmd or python -m core.workspace. Choose Simulate → Check ngspice to test two fixed reference circuits. See Log for the solver version, signed readings and record folder. Your drawing stays separate. Save your project before closing the workspace.</p>
       <h3>Understand a netlist</h3>
       <p>A netlist describes the circuit in text. PieSPICE will generate it from the drawing and analysis settings. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
-      <p>Netlist will show the input to ngspice. Results will hold measurements and plots. Log will show solver messages. This build cannot generate a netlist or run a circuit.</p>
+      <p>Netlist will show the input to ngspice. Results will hold measurements and plots. Log will show solver messages. Netlist generation and simulation of the active drawing are pending.</p>
     </div>
     <div id="shortcuts">
       <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>
@@ -232,7 +236,7 @@
     </div>
     <div id="about">
       <p>PieSPICE 3D · Development build</p>
-      <p>Offline workspace for multilayer circuit research. This build provides the interface only. No electrical results are computed or validated.</p>
+      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Simulation of project files is pending.</p>
     </div>
   </dialog>
   <dialog id="part-dialog" aria-labelledby="part-title">

@@ -506,3 +506,16 @@ header #layout { margin-left: 0; }
   #project-name { max-width: 64vw; }
   header #layout { margin-left: auto; }
 }
+
+/* Local solver installation check */
+#check-ngspice { color: var(--accent); border-color: #356568; }
+#log-view[data-state] { max-height: max(145px, 26dvh); overflow: auto; padding: 13px 18px; }
+#log-view strong { color: var(--light); font-size: 14px; }
+#log-view[data-state="ready"] strong { color: var(--accent); }
+#log-view[data-state="error"] strong { color: #ff9a8e; }
+#log-view p { margin-top: 4px; overflow-wrap: anywhere; }
+#log-view table { border-collapse: collapse; margin-block: 8px; width: min(100%, 530px); font-variant-numeric: tabular-nums; }
+#log-view :is(th, td) { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+#log-view :is(th, td):first-child { text-align: left; }
+#log-view td { color: var(--light); white-space: nowrap; }
+#log-view th { font-size: 12px; font-weight: 500; }

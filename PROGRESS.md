@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 22 of 80.** Local project files now preserve 3D and 2D drawings, stable circuit IDs and both camera views.
+**Step 23 of 80.** The local launcher checks the ngspice executable with two fixed reference circuits.
 
 | Step | Completed work |
 | --- | --- |
@@ -26,6 +26,7 @@
 | 20 | Added read-only wiring checks, a live output tab, layer and pin navigation, independent Python checks and fault-and-repair tests. |
 | 21 | Added session undo and redo with toolbar, menu and keyboard controls. Restored drawing identities, routes, via contacts, layer contents and selection across both views. |
 | 22 | Added File commands, versioned JSON project copies, import validation, unsaved-edit warnings and a reusable two-layer divider. |
+| 23 | Added the console adapter, local launcher, solver check in Log, isolated process records and reference checks independent of the active drawing. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -73,4 +74,6 @@ Step 22 passed lint, strict TypeScript, 82 Python model tests, two standalone ng
 
 The initial Step 22 Ubuntu PR run passed 88 of 89 browser tests. The existing narrow touch test measured a detached plane after a redraw. A forced redraw at 320 pixels reproduced the missing parent while the persistent SVG still had all four current corners. The test now reads both geometries together from that SVG. The same touch test passed ten repeated Chrome runs. Its coordinate expectations and application code are unchanged.
 
-**Next step upon request** — Step 23. Integrate the ngspice executable.
+Step 23 passed lint, strict TypeScript, 82 model tests, 19 solver and local service tests and 92 browser tests each in Chrome and Edge. On Windows, ngspice 47 returned 0.1 V and 0.15 V at the midpoints and −10 µA and −5 µA into the sources. The Windows launcher was checked with the browser handoff captured for an HTTP request. Separate browser tests used the live service. Stopping the launcher cleared the previous report on retry. No local test failures were observed. The fixed check does not simulate project files. Solver records stay local and require manual storage management.
+
+**Next step upon request** — Step 24. Generate netlists from explicit connections.

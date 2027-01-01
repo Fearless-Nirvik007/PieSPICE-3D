@@ -6,7 +6,7 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 
 1. The editor places devices, terminals, conductors and vias with stable identifiers. Spatial position alone never defines an electrical connection.
 2. The circuit model records named nets, explicit connections, device orientation, layers and SI quantities in versioned project data.
-3. The Python service accepts structured project data on loopback, validates it and produces a reviewed subset of SPICE statements. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
+3. The local Python service currently runs fixed installation checks. Future work will accept structured circuit data, validate it and produce a reviewed subset of SPICE statements. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
 4. Match signed results to component IDs and the circuit revision. Reject missing outputs and mark results stale after electrical changes. Planar and 3D views share the same data.
 
 ## Circuit model
@@ -89,6 +89,14 @@ Both cameras project a single collection of project annotations. Each marker bel
 The workspace starts in 3D. Both modes share the layer stack, active layer, grid visibility, coordinate cursor and output panels. Planar mode projects only the active layer through a separate orthographic camera locked to +Z looking down. The layer picker and explorer use the same selection action. Switching modes changes the projection without modifying the layer visibility flags. Each mode retains its own framing, pan and zoom for the session.
 
 The orthographic camera orbits the midpoint of the visible stack. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The fitted scale covers the projected XY footprint, visible Z span and axis tips. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
+
+## Local ngspice execution
+
+The optional [workspace launcher](core/workspace.py) serves the bundled HTML from a random port on IPv4 loopback. The standalone HTML has no service session and never probes local ports. The launcher adds a per-process token to the HTML in memory. Its only operation is an empty POST to `/ngspice/check` with the expected host, origin and session header. It rejects simultaneous checks. There is no file browser, command input, project upload or general SPICE execution endpoint.
+
+The [Python adapter](core/ngspice.py) resolves the trusted console executable before changing the working directory. It records the version probe and two fixed batch runs. Each process receives an argument list, closed standard input, separate byte logs, a local temporary directory and a finite timeout. The `-n` flag skips the user startup file. A fresh directory separates records from prior attempts. The solver runs with the local user’s permissions. Only trusted internally prepared decks belong in the adapter.
+
+The [editor](editor/solver-panel.ts) displays fixed reference readings only in Log. It clears the last report while checking and on a connection error. The active drawing, project identity and Results remain untouched. The version and reference checks do not interpret arbitrary simulation results.
 
 ## Planned simulation controls
 

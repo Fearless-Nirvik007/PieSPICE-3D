@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+The local ngspice adapter is exercised alongside the original standalone references. Check discovery, version and run records, isolation, timeout handling, process diagnostics and both signed source currents. Tests reject missing, repeated, invalid and wrong-sign readings. Local HTTP tests check the empty request contract, session, origin, host, restricted paths and busy response. Only the launched-workspace browser tests enable network access, with page routing restricted to the local server. They verify that checking the executable leaves a loaded drawing and Results untouched, that a missing solver gives guidance and that stopping the launcher clears old readings on retry. The standalone HTML test requires zero service requests.
+
 Project tests use real browser file inputs and downloads in the offline application. Compare a complete re-exported [divider](examples/two-layer-divider.piespice.json) with its original data and independently parse both circuit records in Python. Require identical revisions and no DC wiring findings. Other cases cover one-layer unfinished circuits, bends, layer gaps, isolation, both cameras, markers, discarded previews, counters, editing after reload and fresh IDs. Malformed and cancelled imports must preserve the current drawing and undo history. File tests do not run a circuit simulation.
 
 History tests traverse a multilayer edit sequence in both directions, comparing every circuit snapshot and routed path exactly. The Python core independently reads the original and undone snapshots and compares their revisions. Browser tests cover one-step drags and wire splits, layer deletion with remote wires, via contact edits, diagnostics and trace refresh, text editing, selection, menus, emulated touch, the 100-edit limit, branching, rejected edits and reload. These checks verify editing and identity preservation. They do not run the drawing through a solver.
@@ -60,7 +62,7 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
 | `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units, parameter domains and electrical connectivity without a solver or browser. |
-| `npm run test:solver` | pytest runs the console solver twice in fresh temporary directories. It checks the midpoint and signed source current against the [analytical values](PHYSICS.md). |
+| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling and local service. |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 
 Library browser checks verify offline search, symbol and pin labels, required inputs, keyboard focus, touch layout and preservation of workspace state. The reference solver tests use independent hand-written inputs.

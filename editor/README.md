@@ -1,5 +1,7 @@
 # Editor
 
+`solver-panel.ts` exposes the fixed installation check through the Simulate menu and Analysis section. Only the local launcher supplies a session. The standalone editor displays startup guidance without issuing requests. The Log panel shows check status separately from drawing diagnostics and Results.
+
 `project-panel.ts` handles the File commands, download requests, unsaved edits and replacement confirmations. `project-format.ts` checks the closed JSON schema. `project.ts` maps validated records to a detached graph and installs it after confirmation. Update both directions and the [file format](../docs/project-format.md) when a persisted field changes.
 
 `library.ts` imports the [component catalog](../models/components.json) at build time. It searches names, categories, prefixes and units. Each enabled preview and its Place menu entry use the same command.

@@ -42,6 +42,12 @@ The editor uses right-handed schematic coordinates. X and Y span the horizontal 
 
 The editor owns a session-only stack ordered by increasing Z. Identifiers increase monotonically within the session. Names and visibility can change independently of identity and height. Isolation temporarily overrides the hidden flags. Active-layer grid inspection is independent of drawing order. The five-unit display interval carries no physical or electrical assumptions.
 
+### Same-layer wires
+
+Each committed wire has a UUID and a pair of ordered terminal references. The editor accepts two distinct pins of committed components on the active layer, rejects repeat pairs in either order and permits multiple wires to share a pin. Moving or rotating a part reprojects the same pins. Deleting a part or layer removes its wires in the same update.
+
+Grid waypoints and bend direction belong to the session drawing. Only the wire UUID and the two terminal UUIDs enter the schema 1 snapshot. Drafts, crossings and bends never add contacts. The editor has no net extraction or via placement yet.
+
 ### Direction markers
 
 Both cameras project a single collection of session annotations. Each marker belongs to a layer by reference and has integer XY coordinates and an angle in quarter turns expressed in degrees. Its Z comes from that layer. The active layer limits picking and occupancy checks. A drag preview changes only the display until a valid drop. Changing active layers clears selection and removing a layer discards its markers. Session marker labels have no role in circuit identity, connectivity or solver input.

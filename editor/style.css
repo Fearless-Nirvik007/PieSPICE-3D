@@ -285,6 +285,20 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .component.selected circle { fill: var(--accent); stroke: #0c141f; }
 #projection .component text { fill: currentColor; }
 #projection .component .value { font-weight: bold; }
+#object-note { white-space: pre-line; }
+#object-details, #object-note, #pin-options button { overflow-wrap: anywhere; }
+.wire, .wire-preview {
+  fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round;
+  stroke-linejoin: round; color: #80efb1;
+}
+.wire .outline { stroke: #0c141f; stroke-width: 6; }
+.wire.context { opacity: .42; }
+.wire.selected { color: #ffdb83; stroke-width: 3.3; }
+.wire-preview { color: #ffdb83; stroke-width: 2; }
+.wire-preview polyline { stroke-dasharray: 6 5; }
+.wire-preview .outline { display: none; }
+.component circle.wired { fill: #80efb1; stroke: #102c35; }
+#grid.wiring .component:not(.context) circle { stroke: var(--accent); stroke-width: 3; }
 #grid.editing { cursor: crosshair; }
 #grid-help.error { color: #ffb6ae; }
 .tick { fill: #c4d4e5; }

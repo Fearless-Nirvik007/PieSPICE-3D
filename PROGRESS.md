@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 16 of 80.** The offline editor supports resistors, independent DC voltage sources and ground on the active layer in both views.
+**Step 17 of 80.** The offline editor supports wiring resistors, independent DC voltage sources and ground on the active layer in both views.
 
 | Step | Completed work |
 | --- | --- |
@@ -20,6 +20,7 @@
 | 14 | Added a shared, read-only library for an ideal resistor, a DC voltage source and ground, with searchable symbol previews and validation of built-in instances. |
 | 15 | Added resistor placement and editing, explicit resistance conversion, stable pin IDs and shared 3D and 2D state. Added category search and the library expansion plan. |
 | 16 | Added placement and editing for signed DC voltage sources and ground with stable ordered pins across layers and projections. |
+| 17 | Added same-layer pin-to-pin wiring, orthogonal routes with optional bends, wire inspection, deletion and snapshot exchange. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -51,4 +52,8 @@ Step 15 passed 66 Python circuit and library checks, both standalone solver refe
 
 Step 16 passed 66 Python model and library checks, two independent solver references, lint, strict TypeScript and 52 tests in each of Chrome and Edge. A mixed two-layer snapshot round-tripped through the Python library. Polarity, zero and negative voltages, distinct ground pins and touch controls were checked. Touch was emulated. Electrical connectivity and simulation are pending.
 
-**Next step upon request** — Step 17. Wire components within a layer.
+Step 17 passed lint, strict TypeScript, 66 Python model and library tests, two independent solver references and 60 browser tests each in Chrome and Edge. A four-wire divider retained its chosen pins in both views. A separate crossing-wire snapshot round-tripped through Python with no implicit junctions. The initial preview test selected the last child instead of the last polyline. The narrow touch test expected all desktop ruler ticks even when clipped. Both selectors now check the intended elements. Touch was emulated. Routes can overlap and drafts are session-only. The drawn circuit has no solver results.
+
+The initial Step 17 Ubuntu run reported a 262.2 pixel discrepancy after hiding a layer. A forced refit reproduced the same offset when the test held a detached SVG wire. Sampling the current wire and its pin together from the persistent viewport measured less than 0.0001 pixel locally. The regression check now uses that viewport and keeps the original 0.01 pixel limit. No drawing code changed for this correction.
+
+**Next step upon request** — Step 18. Connect layers with vias.

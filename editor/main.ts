@@ -147,7 +147,7 @@ const closeMenu = installMenus({
       selectTab(tabs[0]);
     },
   }, ...grid.camera, layers.isolate, layers.showAll],
-  Place: [library.browse, grid.objects.place, ...library.commands, "Wire", "Via"],
+  Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, "Via"],
   Circuit: [layers.add, layers.manage, "Check connections", "Trace net", netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
@@ -179,7 +179,7 @@ document.addEventListener("keydown", event => {
     focusMode.run();
   }
 });
-for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled:not(#layers *, .tools [id])")) {
+for (const button of document.querySelectorAll<HTMLButtonElement>("button:disabled:not(#layers *, .tools [id], #explorer-wire)")) {
   button.title = (button.getAttribute("aria-label") || button.textContent) + " · Unavailable in this build";
 }
 renderIcons();

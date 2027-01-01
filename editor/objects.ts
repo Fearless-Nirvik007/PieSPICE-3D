@@ -1,6 +1,7 @@
 import { limit, type GridPoint, type gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { componentRecord, pinOffset, type Component } from "./components";
+import { terminal, wireRecord, type Pin, type Route, type Wire } from "./wires";
 import { drawComponent, componentDistance } from "./component-view";
 
 // Session annotations. Layer membership is independent of names and display heights.
@@ -21,6 +22,8 @@ export class WorkspaceObjects {
   private items: WorkspaceItem[] = [];
   private readonly circuitId = crypto.randomUUID();
   private next = 1;
+  private nextWire = 1;
+  private wires: Wire[] = [];
   selected?: WorkspaceItem;
 
   constructor(private stack: LayerStack) {}
@@ -29,13 +32,49 @@ export class WorkspaceObjects {
     return this.items.filter(item => item.layer === this.stack.active);
   }
 
+  get pins(): Pin[] {
+    return this.active.flatMap(part => part.type === "marker" ? [] :
+      part.terminals.map((_, index) => ({ part, index })));
+  }
+
+  get activeWires() {
+    return this.wires.filter(wire => wire.start.part.layer === this.stack.active);
+  }
+
+  visibleWires(layers: readonly Layer[]) {
+    return this.wires.filter(wire => layers.includes(wire.start.part.layer));
+  }
+
+  connect(route: Route, end: Pin): Wire | string {
+    const valid = (pin: Pin) => pin.part.layer === this.stack.active && this.items.includes(pin.part) &&
+      Number.isInteger(pin.index) && !!terminal(pin);
+    if (!valid(route.start) || !valid(end)) return "Select pins on the active layer.";
+    const a = terminal(route.start);
+    const b = terminal(end);
+    if (a === b) return "Choose a different pin.";
+    const duplicate = this.wires.find(w => (terminal(w.start) === a && terminal(w.end) === b) ||
+      (terminal(w.start) === b && terminal(w.end) === a));
+    if (duplicate) return duplicate.name + " already joins those pins.";
+    const wire = { ...route, bends: route.bends.slice(), end, id: crypto.randomUUID(), name: "W" + this.nextWire++ };
+    this.wires.push(wire);
+    return wire;
+  }
+
+  removeWire(wire: Wire) {
+    this.wires = this.wires.filter(other => other !== wire);
+  }
+
+  attached(item: WorkspaceItem) {
+    return this.wires.filter(wire => wire.start.part === item || wire.end.part === item);
+  }
+
   // Include hidden layers. Annotations and uncommitted previews stay out of circuit data.
   snapshot() {
     return {
       id: this.circuitId, schema_version: 1,
       layers: this.stack.layers.map(({ uuid, name, z }) => ({ id: uuid, name, z })),
       components: this.items.flatMap(item => item.type !== "marker" ? [componentRecord(item)] : []),
-      junctions: [], wires: [], vias: [], nets: [],
+      junctions: [], wires: this.wires.map(wireRecord), vias: [], nets: [],
     };
   }
 
@@ -51,6 +90,7 @@ export class WorkspaceObjects {
 
   syncLayers() {
     this.items = this.items.filter(item => this.stack.layers.includes(item.layer));
+    this.wires = this.visibleWires(this.stack.layers);
     if (this.selected?.layer !== this.stack.active) this.selected = undefined;
   }
 
@@ -108,6 +148,7 @@ export class WorkspaceObjects {
   }
 
   remove() {
+    this.wires = this.wires.filter(wire => wire.start.part !== this.selected && wire.end.part !== this.selected);
     this.items = this.items.filter(item => item !== this.selected);
     this.selected = undefined;
   }

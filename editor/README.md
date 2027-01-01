@@ -4,6 +4,8 @@
 
 `objects.ts` stores markers and components and builds circuit snapshots. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
 
+`wires.ts` maps ordered pins to schematic positions and snapshot endpoint IDs. `wire-editor.ts` manages draft points and overlapping pin choices. `wire-view.ts` draws and picks projected routes. `WorkspaceObjects` commits and removes wires alongside their owners. No bend or screen position enters the electrical model.
+
 `components.ts` handles resistance and DC voltage conversion, component IDs and ordered terminal data. `component-form.ts` collects references and required values. `component-view.ts` projects two-pin parts two divisions to either side of the center and places the single ground pin at the anchor. Source polarity follows the projected pins. These drawing conventions have no physical length or electrical effect.
 
 `layers.ts` owns session layer state. `layer-panel.ts` binds the explorer, planar layer picker, inspector and layer dialogs to this state. The grid uses visible heights for 3D framing and the active height for inspection in both modes. Navigation keeps separate 3D and locked top-down 2D cameras.

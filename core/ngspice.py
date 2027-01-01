@@ -87,14 +87,25 @@ def _execute(solver: Path, args: tuple[str, ...], folder: Path, timeout: float) 
     return output
 
 
-def run_batch(solver: Path, deck: str, folder: Path, *, timeout: float = TIMEOUT) -> str:
+def solver_version(solver: Path, folder: Path) -> str:
+    banner = _execute(solver, VERSION_ARGS, folder, 5)
+    match = re.search(r"(?i)\bngspice[- ](\d[\w.-]*)", banner)
+    if not match:
+        raise SolverError("Unrecognized ngspice version. Check the NGSPICE setting.")
+    return match[1]
+
+
+def run_batch(
+    solver: Path, deck: str, folder: Path, *, timeout: float = TIMEOUT, save_op: bool = False
+) -> str:
     """Run a trusted, internally prepared deck in a new directory. No user files or commands."""
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("Expected a positive finite timeout")
     folder = folder.resolve()
     folder.mkdir()
     (folder / "input.cir").write_bytes(deck.encode("ascii"))
-    return _execute(solver, BATCH_ARGS, folder, timeout)
+    args = ("-n", "-b", "-r", "op.raw", "input.cir") if save_op else BATCH_ARGS
+    return _execute(solver, args, folder, timeout)
 
 
 def _reference_value(output: str, name: str, expected: float) -> float:
@@ -123,11 +134,7 @@ def check_installation(root: Path = RUNS) -> dict:
     report = {"passed": False, "job": job.name, "version": None, "cases": cases}
     try:
         solver = find_solver()
-        banner = _execute(solver, VERSION_ARGS, job, 5)
-        match = re.search(r"(?i)\bngspice[- ](\d[\w.-]*)", banner)
-        if not match:
-            raise SolverError("Unrecognized ngspice version. Check the NGSPICE setting.")
-        report["version"] = match[1]
+        report["version"] = solver_version(solver, job)
         for label, lower, volts, amps in (
             ("equal", 10000, 0.1, -10e-6),
             ("unequal", 30000, 0.15, -5e-6),

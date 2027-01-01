@@ -18,7 +18,7 @@ The allowed values describe the mathematical inputs. They establish no measured 
 
 ## Library expansion plan
 
-Researchers need a broad selection of familiar electrical components alongside specialized memory devices. Search covers component names, categories, reference prefixes and units. All three built-ins support placement, editing and same-layer wiring. Simulation is pending.
+Researchers need a broad selection of familiar electrical components alongside specialized memory devices. Search covers component names, categories, reference prefixes and units. All three built-ins support placement, editing and same-layer wiring. The local DC solver supports all three in ideal circuits.
 
 | Family | Roadmap coverage |
 | --- | --- |

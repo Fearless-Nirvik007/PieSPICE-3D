@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enabled local DC operating points from Run. Added signed readings in Results, job records, independent input checks and stale-response protection. Standalone editing and circuit-only export remain available.
+
 - Added offline SPICE preview and .cir export for committed single-layer and stacked circuits. Trace net shares the generated node numbers. Wiring errors block export and advisories remain visible. Added independent Python generation and a real ngspice listing test.
 
 - Connected the local workspace to the ngspice console executable. Added a Windows launcher, a command-line check, fixed divider readings in Log, per-run evidence and executable failure tests.

@@ -185,11 +185,16 @@ function historyCommand(id: "undo" | "redo", label: string, key: string) {
 }
 const undo = historyCommand("undo", "Undo", "Ctrl+Z");
 const redo = historyCommand("redo", "Redo", "Ctrl+Y");
-edits.onChange = () => { undo.refreshButton(); redo.refreshButton(); projects.update(); };
+const solver = installSolver(showOutput, grid.objects.items);
+edits.onChange = () => {
+  undo.refreshButton();
+  redo.refreshButton();
+  projects.update();
+  solver.changed();
+};
 edits.onChange();
 const check = { label: "Check connections", run: () => showOutput("checks") };
 byId("check").onclick = check.run;
-const solver = installSolver(() => showOutput("log"));
 const closeMenu = installMenus({
   File: [...projects.commands, grid.objects.netlist.actions(showOutput, notify)],
   Edit: [undo, redo, ...grid.objects.edit, "Select all"],
@@ -204,7 +209,7 @@ const closeMenu = installMenus({
   }, ...grid.camera, layers.isolate, layers.showAll],
   Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.junction, grid.objects.via],
   Circuit: [layers.add, layers.manage, check, trace, netlist],
-  Simulate: [solver, "Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
+  Simulate: [solver.check, "Analysis settings", "SPICE directives", solver.op, "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],
   Help: Object.values(help),

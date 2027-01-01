@@ -1,4 +1,4 @@
-"""Serve the bundled editor and a fixed ngspice self-check over loopback only."""
+"""Serve the bundled editor and fixed ngspice operations over loopback only."""
 
 import argparse
 import json
@@ -8,7 +8,11 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .circuit import Circuit, ModelError
 from .ngspice import RUNS, check_installation
+from .operating_point import run_operating_point
+
+MAX_CIRCUIT_BYTES = 10 * 1024 * 1024
 
 APP = Path(__file__).resolve().parents[1] / "dist" / "PieSPICE-3D.html"
 
@@ -44,18 +48,37 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
 
         def do_POST(self):
             if (
-                self.path != "/ngspice/check"
+                self.path not in ("/ngspice/check", "/ngspice/op")
                 or self.headers.get("Host") != host
                 or self.headers.get("Origin") != "http://" + host
                 or self.headers.get("X-PieSPICE-Session") != session
-                or self.headers.get("Content-Length", "0") != "0"
+                or len(self.headers.get_all("Content-Length", [])) > 1
                 or "Transfer-Encoding" in self.headers
             ):
                 return self.reply(403)
             if not busy.acquire(blocking=False):
                 return self.reply(409)
             try:
-                report = check_installation(runs)
+                size = self.headers.get("Content-Length", "0")
+                if self.path == "/ngspice/check":
+                    if size != "0":
+                        return self.reply(403)
+                    report = check_installation(runs)
+                else:
+                    if self.headers.get_content_type() != "application/json":
+                        return self.reply(415)
+                    if not size.isascii() or not size.isdecimal() or len(size) > 10:
+                        return self.reply(400)
+                    length = int(size)
+                    if length > MAX_CIRCUIT_BYTES:
+                        return self.reply(413)
+                    body = self.rfile.read(length)
+                    if len(body) != length:
+                        return self.reply(400)
+                    circuit = Circuit.from_json(body.decode("utf8"))
+                    report = run_operating_point(circuit, runs)
+            except (ModelError, UnicodeError, RecursionError):
+                return self.reply(422)
             except OSError:
                 return self.reply(500)
             finally:

@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 24 of 80.** Inspect and export SPICE netlists from committed connections on every layer.
+**Step 25 of 80.** Run local DC operating points and inspect signed ngspice readings.
 
 | Step | Completed work |
 | --- | --- |
@@ -28,6 +28,7 @@
 | 22 | Added File commands, versioned JSON project copies, import validation, unsaved-edit warnings and a reusable two-layer divider. |
 | 23 | Added the console adapter, local launcher, solver check in Log, isolated process records and reference checks independent of the active drawing. |
 | 24 | Added deterministic circuit netlists in Python and the offline editor. Matched Trace net labels, linked wiring findings and enabled .cir downloads. |
+| 25 | Enabled Run for the local workspace, retained DC solver records, displayed vector readings and cleared stale results after edits. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -81,4 +82,8 @@ Step 24 passed lint, strict TypeScript, 96 model tests, 20 solver and service ch
 
 The first Ubuntu Step 24 run passed all 95 browser tests. ngspice 42 listed all three expected devices but interactive mode emitted a missing graphics interface error on the headless runner. The listing test now sources the unchanged export from a separate batch script. The device assertions and error detection remain intact. Windows ngspice 47 listed the same devices in batch mode with empty standard error. Ruff flagged a long line in the new test input. Shortening its title resolved the finding.
 
-**Next step upon request** — Step 25. Compute DC operating points.
+Step 25 passed Ruff, strict TypeScript, 96 model tests, 36 solver and service checks and 98 browser tests each in Chrome and Edge. A Windows ngspice 47 experiment showed that generic print-all output could label a single voltage as “all” and show constants for an all-ground drawing. Run uses an ASCII raw file with explicit vector checks and requires a non-ground device node. The editor returned 150 mV and −5 µA for the example and −300 mV and +10 µA after changing the source to −0.4 V. Delayed replies, failed retries and edits left no stale readings. These are development checks on ideal circuits. No research accuracy claim is made.
+
+The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53181815909) passed the solver checks and 97 of 98 browser tests. An existing project-file test timed out waiting for the Ctrl+O file chooser after saving a fresh blank project. Its screenshot showed the new name and a closed save dialog. The same test passed 12 consecutive local runs with software rendering. The cause remains uncertain. The test and its timeout are unchanged.
+
+**Next step upon request** — Step 26. Parse results and map them to stable IDs.

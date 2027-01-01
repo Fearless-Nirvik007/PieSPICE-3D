@@ -42,7 +42,7 @@
     <i></i>
     <button data-icon="focus" id="fit" title="Fit all (F)">Fit</button>
     <button data-icon="check" class="check" id="check">Check</button>
-    <button data-icon="play" class="run" disabled>Run</button>
+    <button data-icon="play" class="run" id="run-op" disabled>Run</button>
   </div>
   <div class="workspace">
     <aside id="explorer" aria-label="Explorer">
@@ -120,7 +120,7 @@
           <button role="tab" id="log" data-icon="log">Log</button>
           <button role="tab" id="checks" data-icon="check">Checks</button>
         </div>
-        <div role="tabpanel" tabindex="0" aria-labelledby="results">No simulation results</div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="results" aria-live="polite">No simulation results</div>
         <div role="tabpanel" tabindex="0" aria-labelledby="netlist" hidden>
           <div class="netlist-heading">
             <strong id="netlist-summary" role="status"></strong>
@@ -167,7 +167,7 @@
       </section>
       <section>
         <h2 data-icon="wave">Analysis</h2>
-        <p>No analysis configured</p>
+        <p id="analysis-mode">Start the local workspace to run DC (.op).</p>
         <button disabled data-icon="settings">Analysis settings</button>
         <button id="show-netlist" data-icon="code">View netlist</button>
         <button id="check-ngspice" data-icon="check">Check ngspice</button>
@@ -227,9 +227,9 @@
       <h3>Check ngspice</h3>
       <p>Open the local workspace with Start-PieSPICE.cmd or python -m core.workspace. Choose Simulate → Check ngspice to test two fixed reference circuits. See Log for the solver version, signed readings and record folder. Your drawing stays separate. Save your project before closing the workspace.</p>
       <h3>Understand a netlist</h3>
-      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Analysis commands are planned. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
+      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds a fixed .op to the local solver input. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
-      <p>Checks lists wiring issues. Log shows the ngspice installation check. Results stays empty until simulation of the drawing is available.</p>
+      <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and currents into positive source terminals. Check the Log for the local run folder. After an edit, run again.</p>
     </div>
     <div id="shortcuts">
       <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>
@@ -244,7 +244,7 @@
     </div>
     <div id="about">
       <p>PieSPICE 3D · Development build</p>
-      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Simulation of project files is pending.</p>
+      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points for resistors and independent voltage sources.</p>
     </div>
   </dialog>
   <dialog id="part-dialog" aria-labelledby="part-title">

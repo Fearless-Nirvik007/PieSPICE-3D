@@ -6,7 +6,7 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 
 1. The editor places devices, terminals, conductors and vias with stable identifiers. Spatial position alone never defines an electrical connection.
 2. The circuit model records named nets, explicit connections, device orientation, layers and SI quantities in versioned project data.
-3. The local Python service currently runs fixed installation checks. The editor and Python core generate circuit descriptions independently. A future execution service must validate structured circuit data and regenerate its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
+3. The local Python service runs installation checks and DC operating points. The editor and Python core generate circuit descriptions independently. The service validates structured circuit data and regenerates its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
 4. Match signed results to component IDs and the circuit revision. Reject missing outputs and mark results stale after electrical changes. Planar and 3D views share the same data.
 
 ## Circuit model
@@ -96,15 +96,21 @@ The [editor generator](editor/netlist.ts) works offline. It shares node numberin
 
 The independent [Python generator](core/netlist.py) validates the library and wiring before returning circuit text, warnings and the input revision. Both implementations visit devices in ASCII order by uppercase reference, preserving spelling and ordered pins. Only editor-safe resistor and voltage source identifiers can enter a device line. Assign `0` to global ground and `N1`, `N2`, … to other groups on first encounter. Unused groups appear only in the inspector. Names, coordinates, angles and layer visibility never create electrical connections.
 
-Both versions emit the same ASCII title, device lines with decimal SI values and final `.end` with LF termination. Errors prevent generation. The checks and export are independent of the local service. No command entry or project execution is exposed.
+Both versions emit the same ASCII title, device lines with decimal SI values and final `.end` with LF termination. Errors prevent generation. The checks and export are independent of the local service. The circuit export contains no analysis directives.
 
 ## Local ngspice execution
 
-The optional [workspace launcher](core/workspace.py) serves the bundled HTML from a random port on IPv4 loopback. The standalone HTML has no service session and never probes local ports. The launcher adds a per-process token to the HTML in memory. Its only operation is an empty POST to `/ngspice/check` with the expected host, origin and session header. It rejects simultaneous checks. There is no file browser, command input, project upload or general SPICE execution endpoint.
+The optional [workspace launcher](core/workspace.py) serves the bundled HTML from a random port on IPv4 loopback. The standalone HTML has no service session and never probes local ports. The launcher adds a per-process token to the HTML in memory. Both POST operations require the expected host, origin and session header. A shared lock rejects simultaneous jobs. The installation check at `/ngspice/check` requires an empty body. The `/ngspice/op` endpoint accepts a bounded JSON circuit snapshot only. No client can select an executable, file path, SPICE directive or netlist text through these operations.
 
 The [Python adapter](core/ngspice.py) resolves the trusted console executable before changing the working directory. It records the version probe and two fixed batch runs. Each process receives an argument list, closed standard input, separate byte logs, a local temporary directory and a finite timeout. The `-n` flag skips the user startup file. A fresh directory separates records from prior attempts. The solver runs with the local user’s permissions. Only trusted internally prepared decks belong in the adapter.
 
 The [editor](editor/solver-panel.ts) displays fixed reference readings only in Log. It clears the last report while checking and on a connection error. The active drawing, project identity and Results remain untouched. The version and reference checks do not interpret arbitrary simulation results.
+
+## DC operating point
+
+[Run](editor/operating-point.ts) checks a committed snapshot across all layers. Python independently reconstructs a schema 1 circuit, checks the library and wiring, and regenerates the device lines. The [DC runner](core/operating_point.py) adds a fixed ASCII output option and `.op` before `.end`. The adapter requests a fresh raw file in the job directory. Only one real point with a complete, finite set of expected voltage and source-current vectors can reach Results.
+
+The local report records ngspice vector names and the circuit revision. The editor compares submitted circuit content on committed changes and before rendering. It clears superseded readings and drops late responses. Changing the camera, visibility or selection preserves readings. The project format stays unchanged. General result parsing and stable-ID associations belong to Step 26.
 
 ## Planned simulation controls
 

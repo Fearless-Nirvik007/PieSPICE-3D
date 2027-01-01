@@ -64,9 +64,11 @@ def test_ngspice_lists_generated_stack_without_analysis(tmp_path: Path):
     model = Circuit.from_json(json.dumps(json.loads(path.read_bytes())["circuit"]))
     deck = tmp_path / "stack.cir"
     deck.write_bytes(generate_netlist(model).text.encode("ascii"))
+    # Source the unmodified export from a separate batch harness. Interactive
+    # ngspice 42 tries to open a display even for a text listing on headless Linux.
     run = subprocess.run(
-        [find_solver(), "-n", "-i", deck.name],
-        input=b"listing logical\nquit\n",
+        [find_solver(), "-n", "-b"],
+        input=b"* Listing\n.control\nsource stack.cir\nlisting logical\nquit\n.endc\n.end\n",
         cwd=tmp_path,
         capture_output=True,
         timeout=15,

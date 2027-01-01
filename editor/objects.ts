@@ -1,8 +1,11 @@
 import { limit, type GridPoint, type gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
+import { componentRecord, pinOffset, type Resistor } from "./resistors";
+import { drawResistor, resistorDistance } from "./resistor-view";
 
 // Session annotations. Layer membership is independent of names and display heights.
-export type Marker = {
+type Marker = {
+  type: "marker";
   readonly name: string;
   readonly layer: Layer;
   x: number;
@@ -11,17 +14,39 @@ export type Marker = {
 };
 
 type Projection = ReturnType<typeof gridProjection>;
-export const position = (item: Marker) => ({ x: item.x, y: item.y, z: item.layer.z });
+export type WorkspaceItem = Marker | Resistor;
+export const position = (item: WorkspaceItem) => ({ x: item.x, y: item.y, z: item.layer.z });
 
-export class Markers {
-  private items: Marker[] = [];
+export class WorkspaceObjects {
+  private items: WorkspaceItem[] = [];
+  private readonly circuitId = crypto.randomUUID();
   private next = 1;
-  selected?: Marker;
+  selected?: WorkspaceItem;
 
   constructor(private stack: LayerStack) {}
 
   get active() {
     return this.items.filter(item => item.layer === this.stack.active);
+  }
+
+  // Include hidden layers. Annotations and uncommitted previews stay out of circuit data.
+  snapshot() {
+    return {
+      id: this.circuitId, schema_version: 1,
+      layers: this.stack.layers.map(({ uuid, name, z }) => ({ id: uuid, name, z })),
+      components: this.items.flatMap(item => item.type === "resistor" ? [componentRecord(item)] : []),
+      junctions: [], wires: [], vias: [], nets: [],
+    };
+  }
+
+  referenceTaken(name: string, except?: Resistor) {
+    return this.items.some(item => item !== except && item.name.toLowerCase() === name.toLowerCase());
+  }
+
+  nextReference() {
+    let n = 1;
+    while (this.referenceTaken("R" + n)) n++;
+    return "R" + n;
   }
 
   syncLayers() {
@@ -36,11 +61,12 @@ export class Markers {
   // Pick the nearest center in screen pixels, even at oblique viewing angles.
   hit(view: Projection, x: number, y: number) {
     if (view.edgeOn) return;
-    let nearest: Marker | undefined;
+    let nearest: WorkspaceItem | undefined;
     let distance = 12;
     for (const item of this.active) {
       const center = view.project(item.x, item.y);
-      const d = Math.hypot(center.x - x, center.y - y);
+      const d = item.type === "resistor" ? resistorDistance(item, view, x, y) :
+        Math.hypot(center.x - x, center.y - y);
       if (d <= distance) {
         distance = d;
         nearest = item;
@@ -49,20 +75,33 @@ export class Markers {
     return nearest;
   }
 
-  put(point: GridPoint | null, moving?: Marker) {
+  problem(point: GridPoint | null, item?: WorkspaceItem, angle = item?.angle ?? 0) {
     const layer = this.stack.active;
     if (!point || point.z !== layer.z || Math.max(Math.abs(point.x), Math.abs(point.y)) > limit ||
         !Number.isInteger(point.x) || !Number.isInteger(point.y)) return "Choose a point inside the grid.";
-    if (moving && moving.layer !== layer) return "Select a marker on this layer.";
+    if (item && item.layer !== layer) return "Select an object on this layer.";
+    if (item?.type === "resistor") {
+      const [dx, dy] = pinOffset(angle);
+      if (Math.abs(point.x) + Math.abs(dx) > limit || Math.abs(point.y) + Math.abs(dy) > limit) {
+        return "Both resistor terminals must fit inside the grid.";
+      }
+    }
     const occupied = this.at(point);
-    if (occupied && occupied !== moving) return occupied.name + " occupies this point. Choose another.";
+    if (occupied && occupied !== item) return occupied.name + " occupies this point. Choose another.";
+    return "";
+  }
+
+  put(point: GridPoint | null, moving?: WorkspaceItem, pending?: Resistor) {
+    const issue = this.problem(point, moving ?? pending);
+    if (issue || !point) return issue;
     const { x, y } = point;
     if (moving) {
       moving.x = x;
       moving.y = y;
       this.selected = moving;
     } else {
-      this.selected = { name: "M" + this.next++, layer, x, y, angle: 0 };
+      this.selected = pending ? { ...pending, x, y } :
+        { type: "marker", name: "M" + this.next++, layer: this.stack.active, x, y, angle: 0 };
       this.items.push(this.selected);
     }
     return "";
@@ -82,6 +121,10 @@ export class Markers {
     for (const item of ordered) {
       const selected = item === this.selected;
       const { x, y, z } = selected && preview ? preview : position(item);
+      if (item.type === "resistor") {
+        drawResistor(svg, view, item, { x, y, z }, item.layer !== active ? "context" : selected ? "selected" : "");
+        continue;
+      }
       const center = view.project(x, y, z);
       const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][item.angle / 90];
       const tip = view.project(x + dx, y + dy, z);

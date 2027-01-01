@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 const app = pathToFileURL("dist/PieSPICE-3D.html").href;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const picker = (page: Page) => page.getByRole("combobox", { name: "Select marker" });
+const picker = (page: Page) => page.getByRole("combobox", { name: "Select object" });
 const details = (page: Page) => page.locator("#object-details");
 
 // Interpolate independently from the corners of the displayed 20 × 20 plane.

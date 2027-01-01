@@ -40,6 +40,7 @@ class ParameterSpec:
 class Definition:
     kind: str
     name: str
+    category: str
     prefix: str
     symbol: str
     terminals: tuple[str, ...]
@@ -51,6 +52,7 @@ class Definition:
         for text in (
             self.kind,
             self.name,
+            self.category,
             self.prefix,
             self.symbol,
             self.equation,

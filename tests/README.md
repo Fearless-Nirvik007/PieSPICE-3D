@@ -1,5 +1,7 @@
 # Tests
 
+- `browser/resistors.spec.ts` checks placement and edits in both views, SI conversion, IDs, layer scope, emulated touch and Python acceptance of the editor model.
+
 - `test_library.py` checks built-in definitions, SI units, signed inputs, malformed records and versioned lookup.
 - `browser/library.spec.ts` checks offline catalog details, search, keyboard access, touch layout and unchanged circuit controls.
 

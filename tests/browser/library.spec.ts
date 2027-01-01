@@ -24,7 +24,8 @@ test("offline library displays pin order, symbols, equations and required SI inp
     await expect(dialog.locator("#part-prefix")).toHaveText(prefix);
     await expect(dialog.locator("#part-input")).toHaveText(input);
     await expect(dialog.locator("#part-equation")).toHaveText(equation);
-    await expect(dialog).toContainText("Library preview only");
+    if (name === "Resistor") await expect(button(page, "Place resistor")).toBeVisible();
+    else await expect(dialog.locator("#preview-only")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(entry).toBeFocused();
   }
@@ -41,6 +42,7 @@ test("menu restores the explorer and keyboard search handles units and no matche
   for (const [term, part] of [
     ["oHm", "Resistor"], ["Ω", "Resistor"], ["r", "Resistor"],
     ["dc voltage", "Voltage source"], ["V", "Voltage source"], ["GND", "Ground"],
+    ["passive", "Resistor"], ["independent", "Voltage source"], ["references", "Ground"],
   ]) {
     await field.fill(term);
     await expect(page.locator("#part-list button:visible")).toHaveCount(1);
@@ -71,7 +73,8 @@ test("browsing leaves the active layer, marker, results and placement controls u
   await expect(page.getByRole("tabpanel")).toHaveText("No simulation results");
   await expect(button(page, "Run")).toBeDisabled();
   await button(page, "Place").click();
-  for (const name of ["Resistor", "Voltage source", "Ground", "Wire", "Via"]) {
+  await expect(page.getByRole("menuitem", { name: "Resistor", exact: true })).toBeEnabled();
+  for (const name of ["Voltage source", "Ground", "Wire", "Via"]) {
     await expect(page.getByRole("menuitem", { name, exact: true })).toBeDisabled();
   }
 });

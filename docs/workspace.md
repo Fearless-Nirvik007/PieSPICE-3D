@@ -1,12 +1,32 @@
 # Using the PieSPICE 3D workspace
 
-**Step 14** adds a searchable component library to the 3D and 2D workspace. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers and markers.** Project saving, component placement, wiring and electrical simulation are future features.
+**Step 15** supports placing and editing resistors in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears layers, markers and resistors.** Project saving, wiring and simulation are pending.
+
+## Place and edit a resistor
+
+1. Select a layer, then choose **Place → Resistor**. Alternatively, open **Components → Resistor** and choose **Place resistor**.
+2. Keep the proposed reference or enter a unique one such as `Rload`. Use R followed by 1–23 letters, digits or underscores. References ignore case across the entire stack.
+3. Enter a positive resistance and check the converted value in ohms. Click **Choose position**. The preview follows the grid cursor. Use **Rotate** or **R** to turn it by 90°.
+4. Click or tap to set the center, or use arrow keys and **Enter**. **Esc** cancels. Both terminals must fit on the grid. An object center must be free on the active layer.
+5. Select the resistor on the grid or in **Objects**. Press **E** or choose **Edit resistor** to change the reference or value. Drag to move, or press **M**, use arrows and press **Enter**. Use **Shift+R** to turn in reverse. **Delete** asks for confirmation.
+
+The 3D and 2D views show the same resistor. The two circles are terminals 1 and 2. Overlapping symbols or pins create no electrical connections. The delete-layer dialog counts the resistors and annotations that would be lost.
+
+| Resistance input | Ohms |
+| --- | --- |
+| `470` | 470 |
+| `4.7k` or `4.7 kΩ` | 4700 |
+| `2Meg` or `2 MΩ` | 2000000 |
+| `2m` or `2 mΩ` | 0.002 |
+| `1e-6` | 0.000001 |
+
+This field accepts decimal and scientific notation, optional units (Ω, ohm or ohms), and p, n, u, µ, m, k, Meg and G multipliers. A bare uppercase M is ambiguous. Specify Meg or MΩ for megaohms. Values must be finite, greater than zero and at most 9007199254740991 Ω for transfer to the current circuit model.
 
 ## Browse components
 
 Choose **Place → Component library** to focus the search box in the explorer. Search by name, prefix or unit. Try **Ω** for the resistor, **DC** for the voltage source or **GND** for ground. Press **Enter** to open the first match or select a row. **Esc** closes the details. In the search box, **Esc** clears the filter.
 
-Check the symbol, terminal order, equation and required input in the preview. Browsing preserves the selected layer and markers. The library is read-only in this build. Wire and Via are listed separately under Connections.
+Search categories such as **passive**, **independent sources** or **references**. Check the symbol, terminal order, equation and required input in the preview. Resistor placement is available. Voltage source and ground are preview-only. Wire and Via are listed separately under Connections.
 
 ## Edit direction markers
 

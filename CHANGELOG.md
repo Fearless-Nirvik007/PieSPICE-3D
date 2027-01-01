@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added resistor placement, value and reference editing, snapped movement, rotation and confirmed deletion across both workspaces. Added library category search and checked resistor snapshots against the Python core.
+
 - Synchronized the camera resize test with the grid redraw before sampling the cursor position.
 
 - Added a shared, versioned component library for the ideal resistor, DC voltage source and ground. The offline editor now supports search and read-only symbol previews. The Python core checks ordered terminals, required inputs, SI units and accepted values.

@@ -132,9 +132,9 @@ function revealExplorer() {
 }
 
 const stack = new LayerStack();
-const library = installLibrary(revealExplorer);
 const grid = installGrid(stack);
-const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.count, revealExplorer);
+const library = installLibrary(revealExplorer, grid.objects.placeResistor);
+const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.contents, revealExplorer);
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
   Edit: ["Undo", "Redo", ...grid.objects.edit, "Select all"],
@@ -147,7 +147,7 @@ const closeMenu = installMenus({
       selectTab(tabs[0]);
     },
   }, ...grid.camera, layers.isolate, layers.showAll],
-  Place: [library.browse, grid.objects.place, ...library.names, "Wire", "Via"],
+  Place: [library.browse, grid.objects.place, ...library.commands, "Wire", "Via"],
   Circuit: [layers.add, layers.manage, "Check connections", "Trace net", netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },

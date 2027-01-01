@@ -1,11 +1,11 @@
 // Schematic positions only. No conductor or device is implied by a plane.
-export type Layer = { readonly id: number; readonly z: number; name: string; hidden: boolean };
+export type Layer = { readonly id: number; readonly uuid: string; readonly z: number; name: string; hidden: boolean };
 const spacing = 5;
 const key = (name: string) => name.trim().normalize("NFC").toLowerCase();
 
 export class LayerStack {
   private nextId = 2;
-  private rows: Layer[] = [{ id: 1, name: "Layer 1", z: 0, hidden: false }];
+  private rows: Layer[] = [{ id: 1, uuid: crypto.randomUUID(), name: "Layer 1", z: 0, hidden: false }];
   private current = this.rows[0];
   private solo = false;
 
@@ -22,7 +22,7 @@ export class LayerStack {
     let name = "Layer " + id;
     let suffix = 2;
     while (this.rows.some(layer => key(layer.name) === key(name))) name = "Layer " + id + " (" + suffix++ + ")";
-    this.current = { id, z, name, hidden: false };
+    this.current = { id, uuid: crypto.randomUUID(), z, name, hidden: false };
     this.rows.push(this.current);
     this.solo = false;
   }

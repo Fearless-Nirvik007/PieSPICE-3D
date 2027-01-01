@@ -1,6 +1,6 @@
 # Tests
 
-- `test_operating_point.py` exercises signed DC solutions, retained inputs and invalid raw data. `test_solver.py` checks both local operations. `browser/solver.spec.ts` runs edited projects through the launched workspace and tests late responses and failures.
+- `test_operating_point.py` exercises signed DC solutions, retained inputs, raw file revisions, reordered vectors, stable device and conductor IDs and invalid raw data. `test_solver.py` checks both local operations. `browser/solver.spec.ts` runs edited projects through the launched workspace and tests both result views, late responses, mismatched mappings and failures.
 
 - `test_netlist.py` checks circuit-only SPICE generation. `browser/netlist.spec.ts` compares actual downloads against the Python generator and hand-written lines, including edits and blocked exports. `test_ngspice.py` also reads the generated stack into the installed solver for a logical listing.
 

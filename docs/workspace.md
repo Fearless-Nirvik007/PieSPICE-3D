@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 25** adds [DC operating points](#run-a-dc-operating-point) in the local workspace. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 26** connects [DC readings to the devices and pins](#read-results-by-device) in your drawing. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -23,6 +23,21 @@ If the check cannot find the solver, install the console build or set `NGSPICE` 
 6. **Log** identifies the local `runs/op-…/` folder. It contains the committed circuit snapshot, version check and report. Its `dc/` subfolder holds the executed `input.cir`, `op.raw` when produced, both process logs and exit metadata. These files may contain private design data and remain on this computer until you remove them. Keep a separate saved project for continued editing.
 
 A failure clears the readings. Review the message and local logs before retrying. The table rounds to nine significant digits and uses engineering units. The local report records the checked ngspice readings in SI units. A successful run establishes no experimental validity.
+
+## Read results by device
+
+After **Run**, use the two views in **Results**. Switching views reuses the same calculation.
+
+- **SPICE** lists the original solver readings. The Device pins column shows the connections for each voltage or the two terminals of the corresponding source for a current. For the example, V(N2) is the potential shared by R1.2 and R2.1.
+- **Devices** lists the voltage drop and current for each resistor and voltage source. Hover over a component name for its permanent ID. The arrow in the last column gives the voltage subtraction order and positive current direction. Source current comes from ngspice. The editor displays resistor current calculated by the local service from the voltage drop and resistance.
+
+| Example device | Voltage drop | Current | Direction |
+| --- | ---: | ---: | --- |
+| R1 | 50 mV | 5 µA | 1 → 2 |
+| R2 | 150 mV | 5 µA | 1 → 2 |
+| V1 | 200 mV | −5 µA | + → − |
+
+Renaming R1 to R_Z can change the node numbers. Run again after renaming. The 50 mV drop should appear on R_Z. Changing the wiring or replacing a device also requires a fresh run. The [local report](../core/README.md#dc-result-mapping) records the circuit revision and links readings to stable IDs. Ground is the zero reference. Unconnected conductors have no solved voltage. Ideal vias and wires have no individual current readings.
 
 ## Save and open projects
 

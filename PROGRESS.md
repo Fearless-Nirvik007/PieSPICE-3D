@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 25 of 80.** Run local DC operating points and inspect signed ngspice readings.
+**Step 26 of 80.** DC readings now link to stable circuit IDs and the submitted revision.
 
 | Step | Completed work |
 | --- | --- |
@@ -29,6 +29,7 @@
 | 23 | Added the console adapter, local launcher, solver check in Log, isolated process records and reference checks independent of the active drawing. |
 | 24 | Added deterministic circuit netlists in Python and the offline editor. Matched Trace net labels, linked wiring findings and enabled .cir downloads. |
 | 25 | Enabled Run for the local workspace, retained DC solver records, displayed vector readings and cleared stale results after edits. |
+| 26 | Added revision checks for raw DC files, UUID mappings for conductors and devices, connected pin labels and a signed device table. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -86,4 +87,6 @@ Step 25 passed Ruff, strict TypeScript, 96 model tests, 36 solver and service ch
 
 The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53181815909) passed the solver checks and 97 of 98 browser tests. An existing project-file test timed out waiting for the Ctrl+O file chooser after saving a fresh blank project. Its screenshot showed the new name and a closed save dialog. The same test passed 12 consecutive local runs with software rendering. The cause remains uncertain. The test and its timeout are unchanged.
 
-**Next step upon request** — Step 26. Parse results and map them to stable IDs.
+Step 26 passed strict TypeScript, Ruff, 96 model tests, 41 solver and service checks and 100 browser tests each in Chrome and Edge. Ruff initially flagged a long comment, which was shortened. Windows ngspice 47 returned the expected two-layer voltages. The device view showed drops of 50 mV and 150 mV, calculated resistor currents of 5 µA and source current of −5 µA. Renaming R1 to R_Z changed the vector order and preserved its UUID and drop. Reversing the pin assignment reversed the resistor signs. Tests also covered split connections, unused conductor IDs, reordered raw vectors, mismatched revisions and an earlier HTTP response. The browser view was checked at 320 pixels. These tests cover ideal DC cases. Calculated resistor currents can lose precision for nearly equal terminal potentials.
+
+**Next step upon request** — Step 27. Inspect voltage and current probes.

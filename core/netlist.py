@@ -15,6 +15,7 @@ class Netlist:
     revision: str
     warnings: tuple[Diagnostic, ...]
     nodes: tuple[str, ...]
+    node_by_id: tuple[tuple[str, str], ...]
 
 
 def _number(value: float) -> str:
@@ -35,7 +36,8 @@ def generate_netlist(circuit: Circuit) -> Netlist:
     if errors:
         raise ModelError("Netlist blocked by wiring errors: " + ", ".join(errors))
 
-    owner = {pin: node for node in extract_nodes(circuit) for pin in node.endpoint_ids}
+    groups = extract_nodes(circuit)
+    owner = {pin: node for node in groups for pin in node.endpoint_ids}
     names: dict[str, str] = {}
 
     def node_name(pin: str) -> str:
@@ -61,4 +63,24 @@ def generate_netlist(circuit: Circuit) -> Netlist:
         value = _number(part.parameters[0].value_si)
         lines.append(f"{part.reference} {a} {b} {directive}{value}")
     lines.append(".end")
-    return Netlist("\n".join(lines) + "\n", circuit.revision, findings, tuple(names.values()))
+
+    # Use the exact names assigned above. An unused conductor has no solver voltage.
+    by_id = {}
+    for group in groups:
+        name = "0" if group.is_ground else names.get(group.endpoint_ids[0])
+        if name is not None:
+            for uid in (*group.endpoint_ids, *group.wire_ids, *group.via_ids):
+                by_id[uid] = name
+    for net in circuit.nets:
+        if net.anchor_id in by_id:
+            by_id[net.id] = by_id[net.anchor_id]
+    for part in circuit.components:
+        if part.kind == "builtin.ground.v1":
+            by_id[part.id] = "0"
+    return Netlist(
+        "\n".join(lines) + "\n",
+        circuit.revision,
+        findings,
+        tuple(names.values()),
+        tuple(sorted(by_id.items())),
+    )

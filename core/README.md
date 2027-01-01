@@ -8,9 +8,17 @@ Run `python -m core.ngspice` to print the installation report and return a nonze
 
 `run_batch` accepts only trusted application-prepared input from Python callers. Always pass a fresh job directory. A successful process exit alone cannot validate a solution. `check_installation` independently verifies the two fixed readings per case. For a project, call `core.operating_point.run_operating_point(circuit)` with a validated schema 1 circuit. Wiring or model errors raise `ModelError` before any job. Check `passed` before reading the returned SI vector values in `readings`. Solver failures carry a message and no readings. The job directory retains the input snapshot, report, version check and DC process records. See [DC operating point](../ARCHITECTURE.md#dc-operating-point).
 
+## DC result mapping
+
+A successful `report.json` retains the original `readings` and a version 1 `mapping` for its `circuit_id` and `revision`. Load the same run’s `circuit.json` to look up names and units.
+
+- `voltage_by_id` maps terminal, junction, wire, via and anchored net UUIDs to the corresponding voltage vector key in `readings`. Ground components and all grounded members use the special string `"0"` for a constant zero volts. A missing entry means no mapped voltage. Never substitute zero for an absent value.
+- `devices` maps each resistor or voltage source UUID to ordered `terminal_ids`, signed `voltage_v`, signed `current_a` and `current_vector`. A null current vector denotes an ideal resistor current calculated from the drop. A source vector names its ngspice reading.
+- To recheck the raw file, pass its path, the corresponding validated circuit and its generated netlist to `core.dc_results.parse_dc_results`. The input and raw title must carry the same revision. Earlier runs without revision tags require a fresh solve. Do not mix files from different jobs.
+
 ## Circuit netlists
 
-Call `core.netlist.generate_netlist(circuit)` on a validated `Circuit`. It returns an immutable record with `text`, `revision` `warnings` and non-ground device `nodes`. Unsupported models, invalid device references and wiring errors raise `ModelError`. Device tokens use their R or V prefix followed by 1–23 ASCII letters, digits or underscores. The preview and core independently implement the [same numbering convention](../ARCHITECTURE.md#circuit-netlist). No solver is launched.
+Call `core.netlist.generate_netlist(circuit)` on a validated `Circuit`. It returns an immutable record with `text`, `revision`, `warnings`, non-ground device `nodes` and the immutable `node_by_id` pairs. Unsupported models, invalid device references and wiring errors raise `ModelError`. Device tokens use their R or V prefix followed by 1–23 ASCII letters, digits or underscores. The preview and core independently implement the [same numbering convention](../ARCHITECTURE.md#circuit-netlist). No solver is launched.
 
 ## Build and revise a circuit
 

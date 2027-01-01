@@ -21,6 +21,12 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## Device reading conventions
+
+Using the stored terminal order, the voltage drop is the potential of the first pin minus the potential of the second. For a resistor these are pins 1 and 2. Ohm’s law gives I₁₂ = (V₁ − V₂) / R. The calculation uses unrounded solver readings in SI units. The example gives (0.2 − 0.15) / 10 000 = 5 µA for R1 and (0.15 − 0) / 30 000 = 5 µA for R2. Reversing a resistor’s terminal assignments reverses both signs.
+
+For a source the pins are + and −. Its reported branch current comes directly from ngspice. In the example the −5 µA source current balances the +5 µA resistor current at the supply node. Ground potential is a defined constant. No extra branch is created for a ground symbol. Small drops between nearly equal voltages can lose significant digits through subtraction, especially when converted to current through a small resistance. These calculated currents are model outputs and have no independent measurement status.
+
 ## Circuit export conventions
 
 The exporter applies the ideal device equations below in catalog pin order. A resistor line carries resistance in ohms. A DC source line carries signed voltage in volts, with the positive terminal first. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.

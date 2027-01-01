@@ -1,12 +1,6 @@
+import { checkedResults, requestDigest, type DCReport } from "./dc-results";
 import { checkCircuit } from "./diagnostics";
 import type { WorkspaceObjects } from "./objects";
-
-type Report = {
-  job: string;
-  version: string | null;
-  revision: string;
-  warnings: string[];
-} & ({ passed: true; readings: Record<string, number> } | { passed: false; message: string });
 
 function measurement(value: number, unit: string) {
   const magnitude = Math.abs(value);
@@ -16,28 +10,63 @@ function measurement(value: number, unit: string) {
   return Number(value.toPrecision(9)) + " " + unit;
 }
 
-function readingsTable(readings: Record<string, number>) {
+function readingsTable(data: ReturnType<typeof checkedResults>) {
   const table = document.createElement("table");
-  table.setAttribute("aria-label", "DC operating point");
-  const head = table.createTHead().insertRow();
-  for (const title of ["SPICE vector", "Value", "Reference"]) {
-    const column = document.createElement("th");
-    column.scope = "col";
-    column.textContent = title;
-    head.append(column);
-  }
-  const body = table.createTBody();
-  for (const [name, value] of Object.entries(readings)) {
-    const voltage = name.startsWith("v(");
-    const unit = voltage ? "V" : "A";
-    const row = body.insertRow();
-    row.insertCell().textContent = name.toUpperCase();
+  const controls = document.createElement("div");
+  controls.className = "dc-views";
+  controls.setAttribute("role", "group");
+  controls.setAttribute("aria-label", "DC result view");
+  const buttons = ["SPICE", "Devices"].map((title, index) => {
+    const button = document.createElement("button");
+    button.textContent = title;
+    button.onclick = () => render(index === 1);
+    controls.append(button);
+    return button;
+  });
+  function reading(row: HTMLTableRowElement, value: number, unit: string) {
     const cell = row.insertCell();
     cell.textContent = measurement(value, unit);
     cell.title = value + " " + unit;
-    row.insertCell().textContent = voltage ? "Ground (0)" : "Into source (+)";
   }
-  return table;
+  function render(devices: boolean) {
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === Number(devices))));
+    table.replaceChildren();
+    table.classList.toggle("devices", devices);
+    table.setAttribute("aria-label", devices ? "DC device readings" : "DC operating point");
+    const head = table.createTHead().insertRow();
+    const titles = devices ? ["Device", "Voltage", "Current", "Direction · Method"] :
+      ["SPICE vector", "Value", "Reference", "Device pins"];
+    for (const title of titles) {
+      const column = document.createElement("th");
+      column.scope = "col";
+      column.textContent = title;
+      head.append(column);
+    }
+    const body = table.createTBody();
+    if (devices) {
+      for (const part of data.devices) {
+        const row = body.insertRow();
+        row.dataset.componentId = part.id;
+        const label = row.insertCell();
+        label.textContent = part.reference;
+        label.title = "Component ID · " + part.id;
+        reading(row, part.voltage_v, "V");
+        reading(row, part.current_a, "A");
+        row.insertCell().textContent = part.current_vector ? "+ → − · ngspice" : "1 → 2 · Ohm’s law";
+      }
+    } else {
+      for (const { name, value, pins } of data.rows) {
+        const row = body.insertRow();
+        const voltage = name.startsWith("v(");
+        row.insertCell().textContent = name.toUpperCase();
+        reading(row, value, voltage ? "V" : "A");
+        row.insertCell().textContent = voltage ? "Ground (0)" : "Into source (+)";
+        row.insertCell().textContent = pins.join(" · ");
+      }
+    }
+  }
+  render(false);
+  return [controls, table];
 }
 
 export function installOperatingPoint(
@@ -81,7 +110,8 @@ export function installOperatingPoint(
       return;
     }
 
-    submitted = JSON.stringify(snapshot);
+    const body = JSON.stringify(snapshot);
+    submitted = body;
     busy(true);
     show("results");
     message("busy", "Running DC operating point…", "All layers · Local ngspice");
@@ -89,7 +119,7 @@ export function installOperatingPoint(
     try {
       const response = await fetch("/ngspice/op", {
         method: "POST", headers: { "Content-Type": "application/json", "X-PieSPICE-Session": session },
-        body: submitted, redirect: "error", mode: "same-origin", signal: AbortSignal.timeout(35000),
+        body, redirect: "error", mode: "same-origin", signal: AbortSignal.timeout(35000),
       });
       if (!response.ok) {
         if (!submitted) {
@@ -103,7 +133,8 @@ export function installOperatingPoint(
           "Save your project and restart the local workspace.");
         return;
       }
-      const data: Report = await response.json();
+      const data: DCReport = await response.json();
+      const digest = await requestDigest(body);
       const path = "Local records · runs/" + data.job + "/";
       changed();
       if (!submitted) {
@@ -114,11 +145,21 @@ export function installOperatingPoint(
         fail(data.message + " " + path);
         return;
       }
+      let checked;
+      try {
+        checked = checkedResults(snapshot, digest, data);
+      } catch {
+        fail("The returned readings do not match this circuit. Review the run records. " + path);
+        return;
+      }
       const count = data.warnings.length;
       const note = count ? count + (count === 1 ? " wiring warning" : " wiring warnings") + " · Review Checks" :
         "All layers · ngspice " + data.version;
       message(count ? "warning" : "ready", "DC operating point", note);
-      results.append(readingsTable(data.readings));
+      const [controls, table] = readingsTable(checked);
+      results.prepend(controls);
+      results.append(table);
+      results.scrollTop = 0;
       log("ready", "DC operating point complete · ngspice " + data.version,
         path + " · Circuit revision " + data.revision);
     } catch {

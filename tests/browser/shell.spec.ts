@@ -80,6 +80,8 @@ test("the netlist can reopen hidden output and tabs work without a mouse", async
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tabpanel")).toHaveText("No solver messages");
   await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tabpanel")).toContainText("No devices");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tabpanel")).toHaveText("No simulation results");
 });
 

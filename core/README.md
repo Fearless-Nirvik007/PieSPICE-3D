@@ -70,6 +70,10 @@ Each call to `create` assigns fresh IDs. Use `replace` to preserve IDs during ed
 
 Use `from core.connectivity import extract_nodes` and call `extract_nodes(circuit)` on a validated snapshot. Each immutable result contains sorted endpoint, wire, via and branch UUIDs, a ground flag and any net names anchored in that group. The groups include isolated pins and junctions. The function leaves the circuit and revision unchanged. See [electrical conventions](../PHYSICS.md#connectivity-conventions).
 
+## Check DC wiring
+
+Call `check_circuit(circuit)` from `core.diagnostics`. It validates the built-in catalog and returns an immutable tuple of diagnostics sorted by severity, code and endpoint IDs. A global issue has no endpoint IDs. Unsupported kinds raise `ModelError`. An empty tuple only means the [current rules](../PHYSICS.md#dc-wiring-checks) found no issue.
+
 ## Exchange and revisions
 
 `to_json()` and `from_json()` exchange circuit records in memory. All schema fields are mandatory on input, including IDs and empty collections. Unexpected fields, duplicate keys and unknown versions fail validation. Application project files will also need workspace data.

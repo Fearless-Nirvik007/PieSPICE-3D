@@ -1,6 +1,15 @@
 # Using the PieSPICE 3D workspace
 
-**Step 19** adds electrical net tracing, explicit junctions and branch detection in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires, junctions and vias.** Project saving, circuit diagnostics and simulation are pending.
+**Step 20** adds wiring checks for the entire stack in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires, junctions and vias.** Project saving and simulation are pending.
+
+## Check connections
+
+1. Choose **Check** on the toolbar, **Circuit → Check connections**, or the **Checks** tab. The report includes hidden and isolated layers. It ignores unfinished placement and routing previews.
+2. Review errors first. A drawing needs a device and a ground reference. Each group of devices needs a DC path to the reference. A source with both terminals on one net or a loop of ideal voltage sources can prevent a unique solution.
+3. Choose a button such as **L2 · R1.1** to leave the current tool, reveal that layer, fit the view, select the object and trace its net. This can discard an unfinished preview. A group points to one example pin. Use **Clear trace** in the inspector to stop highlighting.
+4. Review warnings for open pins, bypassed resistors, unused conductors, dangling junctions and unused via contacts. Leave an intentional open end in place. The visible report updates after each edit.
+
+**No wiring issues found** means the supported checks found no problem. Verify intended pin connections, polarity and values separately. These checks do not run ngspice. See the [DC assumptions](../PHYSICS.md#dc-wiring-checks).
 
 ## Trace an electrical net
 
@@ -36,7 +45,7 @@ On L1 place V1 (200 mV) at (−6, 0) and GND1 at (−6, −5). On L2 place R1 (1
 | L1 | V1.+ to Via 1 | V1.- to GND1.0 | GND1.0 to Via 2 |
 | L2 | Via 1 to R1.1 | R1.2 to R2.1 | R2.2 to Via 2 |
 
-Expect three nets. Trace Via 1 to see V1.+ and R1.1 along with both via contacts. The midpoint joins R1.2 and R2.1. Node 0 includes V1.-, GND1.0, both Via 2 contacts and R2.2. The ground pin is marked as a branch because two wires meet its lead. This exercise checks connectivity only.
+Expect three nets. Trace Via 1 to see V1.+ and R1.1 along with both via contacts. The midpoint joins R1.2 and R2.1. Node 0 includes V1.-, GND1.0, both Via 2 contacts and R2.2. The ground pin is marked as a branch because two wires meet its lead. Choose **Check**. Expect **No wiring issues found**. To test a fault, leave out both L1 wires to the vias while keeping V1.- wired to GND1.0. Expect one floating group, three open pins and two unused via contacts. Adding the V1.+ connection clears the error and leaves two warnings. Completing the return clears both warnings.
 
 ## Wire two pins on a layer
 
@@ -162,7 +171,7 @@ Click or Tab into the grid to move the cursor with the keyboard. Right increases
 
 ## Inspect the future simulation workflow
 
-Open **Circuit → View netlist** or use **View netlist** in the inspector. Either route reveals the Netlist tab even when output is hidden. Use left and right arrows on the tabs to compare Results, Netlist and Log. Each shows an empty state until the corresponding feature exists.
+Open **Circuit → View netlist** or use **View netlist** in the inspector. Either route reveals the Netlist tab even when output is hidden. Use left and right arrows on the tabs to switch between Results, Netlist, Log and Checks. Only Checks currently shows findings from the drawing.
 
 A netlist is the text description of components, values and connections that ngspice reads. A directive is one instruction within that input. The planned workflow generates the netlist from the drawing and analysis settings so a researcher can review the input without typing it. Both 3D and planar views will use the same connections. Separate layers will only connect through explicit electrical contacts.
 

@@ -79,6 +79,13 @@ function selectTab(tab: HTMLButtonElement) {
     item.setAttribute("aria-selected", String(item === tab));
   }
   for (const view of views) view.hidden = view.getAttribute("aria-labelledby") !== tab.id;
+  if (tab.id === "checks") grid.objects.checks.open((layerId, endpoint) => {
+    const layer = stack.layers.find(row => row.id === layerId);
+    if (!layer) return;
+    layers.selectLayer(layer);
+    grid.fit();
+    grid.objects.locate(endpoint);
+  });
 }
 tabs.forEach((tab, index) => {
   const view = views.find(view => view.getAttribute("aria-labelledby") === tab.id)!;
@@ -144,6 +151,8 @@ const trace = {
 };
 const library = installLibrary(revealExplorer, grid.objects.placeComponent);
 const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.contents, revealExplorer);
+const check = { label: "Check connections", run: () => showOutput("checks") };
+byId("check").onclick = check.run;
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
   Edit: ["Undo", "Redo", ...grid.objects.edit, "Select all"],
@@ -157,7 +166,7 @@ const closeMenu = installMenus({
     },
   }, ...grid.camera, layers.isolate, layers.showAll],
   Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.junction, grid.objects.via],
-  Circuit: [layers.add, layers.manage, "Check connections", trace, netlist],
+  Circuit: [layers.add, layers.manage, check, trace, netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],

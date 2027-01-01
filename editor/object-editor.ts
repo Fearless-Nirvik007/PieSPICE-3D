@@ -12,6 +12,8 @@ import { installViaForm } from "./via-form";
 import { wireEditor } from "./wire-editor";
 import { drawJunction } from "./junctions";
 import { chooseJunctionWires } from "./junction-form";
+import { extractNodes } from "./connectivity";
+import { installChecks } from "./check-panel";
 import { installNetPanel } from "./net-panel";
 
 type Tool = "junction" | "wire" | "select" | "place" | "move" | "component";
@@ -20,6 +22,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   moveCursor: (point: GridPoint) => void, cursor: () => GridPoint) {
   const items = new WorkspaceObjects(stack);
   const nets = installNetPanel(items, redraw);
+  const checks = installChecks();
   const openForm = installComponentForm(items);
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.querySelector<HTMLSelectElement>("#object-list")!;
@@ -108,7 +111,10 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   }
 
   function refresh() {
-    nets.refresh(selectedWire);
+    const snapshot = items.snapshot();
+    const context = { snapshot, nodes: extractNodes(snapshot), labels: items.endpointLabels() };
+    nets.refresh(context, selectedWire);
+    checks.refresh(context);
     const selected = items.selected;
     const active = items.active;
     list.replaceChildren(new Option(active.length ? "Select an object" : "No objects on layer", ""));
@@ -427,6 +433,14 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
+    checks,
+    locate(id: string) {
+      const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
+      if (!item) return;
+      select(item);
+      nets.trace(id);
+      surface.scrollIntoView({ block: "nearest" });
+    },
     contents() {
       const active = items.active;
       const counts = ["marker", "resistor", "source", "ground", "junction"].map(type => {

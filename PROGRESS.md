@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 19 of 80.** The editor now traces electrical nets, identifies branch points and lets users join selected wires at explicit junctions.
+**Step 20 of 80.** Check now reports DC wiring errors and warnings across all layers and links findings to the net inspector.
 
 | Step | Completed work |
 | --- | --- |
@@ -23,6 +23,7 @@
 | 17 | Added same-layer pin-to-pin wiring, orthogonal routes with optional bends, wire inspection, deletion and snapshot exchange. |
 | 18 | Added via placement, explicit contact layers, same-layer wiring to pads, shared movement, editing, deletion and junction exchange with Python. |
 | 19 | Added node extraction in TypeScript and Python, stack-wide net tracing, a shared ground node and explicit junctions with selective wire splitting. |
+| 20 | Added read-only wiring checks, a live output tab, layer and pin navigation, independent Python checks and fault-and-repair tests. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -62,4 +63,6 @@ Step 18 passed strict TypeScript, lint, 66 Python circuit and library tests, two
 
 Step 19 passed lint, strict TypeScript, 70 Python model tests, two independent solver references and 74 tests each in Chrome and Edge. Initial type checking caught component-only editing and rotation assumptions for junctions. The corrected controls support moving and deleting junctions. Python and TypeScript agreed on endpoint groups and branch IDs before and after a divider edit. Both views were checked with a traced two-layer divider. Touch was emulated. Net labels are temporary, and no simulation of a drawn circuit has been validated.
 
-**Next step upon request** — Step 20. Report wiring and circuit errors.
+Step 20 passed lint, strict TypeScript, 82 Python model checks, two standalone ngspice references and 78 tests each in Chrome and Edge. The first narrow-layout test looked up Run by accessible name while that disabled control was hidden. The corrected test inspects the disabled toolbar control directly. The first manual repair attempt targeted the layer selected by the fault link. Returning to L1 before wiring cleared the report. The browser regression now explicitly navigates to the L1 via contact. A complete two-layer divider passed, and cutting the return restored warnings. These checks cannot verify intended wiring, predicted currents or physical behavior. Solver references still run independently of the drawing.
+
+**Next step upon request** — Step 21. Support undo and redo.

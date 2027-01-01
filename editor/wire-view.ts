@@ -41,18 +41,24 @@ function distance(p: Screen, a: Screen, b: Screen) {
   return Math.hypot(p.x - a.x - f * dx, p.y - a.y - f * dy);
 }
 
+export function wireDistance(view: Projection, wire: Wire, p: Screen) {
+  const path = project(view, routePoints(wire, pinPoint(wire.end)));
+  let nearest = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    nearest = Math.min(nearest, distance(p, path[i - 1], path[i]));
+  }
+  return nearest;
+}
+
 export function hitWire(view: Projection, wires: Wire[], p: Screen) {
   if (view.edgeOn) return;
   let nearest: Wire | undefined;
   let radius = 8;
   for (const wire of wires) {
-    const path = project(view, routePoints(wire, pinPoint(wire.end)));
-    for (let i = 1; i < path.length; i++) {
-      const d = distance(p, path[i - 1], path[i]);
-      if (d <= radius) {
-        radius = d;
-        nearest = wire;
-      }
+    const d = wireDistance(view, wire, p);
+    if (d <= radius) {
+      radius = d;
+      nearest = wire;
     }
   }
   return nearest;

@@ -17,8 +17,9 @@ import { extractNodes } from "./connectivity";
 import { installNetlist } from "./netlist-panel";
 import { installChecks } from "./check-panel";
 import { installNetPanel } from "./net-panel";
+import { installProbes } from "./probes";
 
-type Tool = "junction" | "wire" | "select" | "place" | "move" | "component";
+type Tool = "probe" | "junction" | "wire" | "select" | "place" | "move" | "component";
 
 export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: () => void,
   moveCursor: (point: GridPoint) => void, cursor: () => GridPoint) {
@@ -47,6 +48,12 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   const wireButtons = [button("place-wire"), button("explorer-wire")];
   const projection = document.querySelector<SVGSVGElement>("#projection")!;
   const wiring = wireEditor(items, history, () => setTool("wire"), wire => select(undefined, wire));
+
+  const probes = installProbes(items, redraw, (active, focus) => {
+    if (active) items.selected = undefined;
+    setTool(active ? "probe" : "select", focus);
+    if (active) surface.scrollIntoView({ block: "nearest" });
+  });
 
   function cursorChanged() {
     ghost?.remove();
@@ -91,6 +98,11 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     }
     hint.classList.toggle("error", !!error);
     nets.paint(svg);
+    if (tool === "probe") {
+      if (!view.edgeOn) hint.textContent = "L" + stack.active.id +
+        " · Pin or wire for voltage · Device for current · Esc to exit";
+      return probes.paint(svg);
+    }
     if (tool === "wire" || tool === "junction") return cursorChanged();
     const name = items.selected?.name;
     if (pending) {
@@ -192,6 +204,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     if (next !== "component") pending = undefined;
     candidate = preview = undefined;
     error = "";
+    if (next === "probe" || tool === "probe") probes.activate(next === "probe", stack.active.id);
     tool = next;
     refresh();
     redraw();
@@ -358,7 +371,11 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       items.selectedWire = undefined;
       setTool("select");
     } else if (candidate) return true;
-    else if (k === "j" && !event.repeat) junction.run();
+    else if (k === "p" && !event.repeat) probes.command.run();
+    else if (tool === "probe" && k === "enter") {
+      const { x, y } = cursor();
+      if (!event.repeat) probes.pick(view, view.project(x, y));
+    } else if (k === "j" && !event.repeat) junction.run();
     else if (k === "b" && !event.repeat) via.run();
     else if (k === "l" && !event.repeat) wire.run();
     else if (tool === "wire") {
@@ -430,9 +447,10 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     const point = pointAt(event);
     if (point) moveCursor(point);
     if (tool === "wire") wiring.pick(point && cursor());
-    else if (tool === "select") {
+    else if (tool === "select" || tool === "probe") {
       const rect = surface.getBoundingClientRect();
       const pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      if (tool === "probe") return probes.pick(view, pointer, event.pointerType === "touch");
       const item = hit(event) ?? pickColumn(view, items.active.filter(i => i.type === "via"), shown, pointer);
       select(item, item ? undefined : hitWire(view, items.activeWires, pointer));
     } else commit(point, items.selected);
@@ -441,7 +459,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
-    checks, netlist, history, items,
+    checks, netlist, history, items, probes,
     locate(id: string) {
       const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
       if (!item) return;
@@ -466,7 +484,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     },
     layersChanged(restored = false) {
       items.syncLayers();
-      setTool("select", false);
+      setTool(tool === "probe" && !restored ? "probe" : "select", false);
       if (restored && items.selected) moveCursor(position(items.selected));
     },
   };

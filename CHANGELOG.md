@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added DC voltage and signed device current probes on the active layer in 3D and 2D. Pick directly on the drawing or choose from a target list. Unsolved conductors and ambiguous crossings have no automatic numeric reading.
+
 - Linked DC readings to the circuit revision and stable IDs. Added device pins to the SPICE table and a Devices view with signed voltage drops, source currents and calculated resistor currents. Stale or mismatched mappings block display.
 
 - Enabled local DC operating points from Run. Added signed readings in Results, job records, independent input checks and stale-response protection. Standalone editing and circuit-only export remain available.

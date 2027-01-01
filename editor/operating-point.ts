@@ -2,7 +2,7 @@ import { checkedResults, requestDigest, type DCReport } from "./dc-results";
 import { checkCircuit } from "./diagnostics";
 import type { WorkspaceObjects } from "./objects";
 
-function measurement(value: number, unit: string) {
+export function measurement(value: number, unit: string) {
   const magnitude = Math.abs(value);
   for (const [scale, prefix] of [[1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"], [1e-12, "p"]] as const) {
     if (magnitude >= scale) return Number((value / scale).toPrecision(9)) + " " + prefix + unit;
@@ -10,7 +10,13 @@ function measurement(value: number, unit: string) {
   return Number(value.toPrecision(9)) + " " + unit;
 }
 
-function readingsTable(data: ReturnType<typeof checkedResults>) {
+export type CheckedDC = ReturnType<typeof checkedResults>;
+
+export function currentDirection(source: boolean) {
+  return source ? "+ → − · ngspice" : "1 → 2 · Ohm’s law";
+}
+
+function readingsTable(data: CheckedDC) {
   const table = document.createElement("table");
   const controls = document.createElement("div");
   controls.className = "dc-views";
@@ -52,7 +58,7 @@ function readingsTable(data: ReturnType<typeof checkedResults>) {
         label.title = "Component ID · " + part.id;
         reading(row, part.voltage_v, "V");
         reading(row, part.current_a, "A");
-        row.insertCell().textContent = part.current_vector ? "+ → − · ngspice" : "1 → 2 · Ohm’s law";
+        row.insertCell().textContent = currentDirection(!!part.current_vector);
       }
     } else {
       for (const { name, value, pins } of data.rows) {
@@ -71,7 +77,7 @@ function readingsTable(data: ReturnType<typeof checkedResults>) {
 
 export function installOperatingPoint(
   items: WorkspaceObjects, session: string | undefined, play: HTMLButtonElement,
-  busy: (value: boolean) => void, show: (tab: string) => void,
+  updateProbes: (result?: CheckedDC) => void, busy: (value: boolean) => void, show: (tab: string) => void,
   log: (state: "ready" | "busy" | "error" | "info", title: string, detail: string) => void,
 ) {
   const results = document.getElementById("results-view")!;
@@ -91,12 +97,14 @@ export function installOperatingPoint(
   function changed() {
     if (submitted !== undefined && submitted !== JSON.stringify(items.snapshot())) {
       submitted = undefined;
+      updateProbes();
       message("stale", "Circuit changed", "Run again to calculate the current DC operating point.");
     }
   }
 
   function fail(detail: string) {
     submitted = undefined;
+    updateProbes();
     message("error", "DC operating point unavailable", detail);
     log("error", "DC operating point unavailable", detail);
   }
@@ -111,6 +119,7 @@ export function installOperatingPoint(
     }
 
     const body = JSON.stringify(snapshot);
+    updateProbes();
     submitted = body;
     busy(true);
     show("results");
@@ -160,6 +169,7 @@ export function installOperatingPoint(
       results.prepend(controls);
       results.append(table);
       results.scrollTop = 0;
+      updateProbes(checked);
       log("ready", "DC operating point complete · ngspice " + data.version,
         path + " · Circuit revision " + data.revision);
     } catch {

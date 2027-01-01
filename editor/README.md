@@ -4,7 +4,7 @@
 
 `solver-panel.ts` exposes the fixed installation check through the Simulate menu and Analysis section. Only the local launcher supplies a session. The standalone editor displays startup guidance without issuing requests. The Log panel shows the latest check or solver job.
 
-`operating-point.ts` handles Run, checks the snapshot, sends it to the local service and renders signed SI readings in engineering units. Both solver actions share a busy state. A changed snapshot clears prior readings and prevents stale responses from updating Results.
+`operating-point.ts` handles Run, checks the snapshot, sends it to the local service and renders signed SI readings in engineering units. `dc-results.ts` checks returned identities and readings against the submitted snapshot. The SPICE and Devices views share one checked result. Both solver actions share a busy state. A changed snapshot clears prior readings and prevents stale responses from updating Results.
 
 `project-panel.ts` handles the File commands, download requests, unsaved edits and replacement confirmations. `project-format.ts` checks the closed JSON schema. `project.ts` maps validated records to a detached graph and installs it after confirmation. Update both directions and the [file format](../docs/project-format.md) when a persisted field changes.
 

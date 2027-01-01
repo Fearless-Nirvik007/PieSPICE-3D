@@ -1,6 +1,7 @@
 """Serve the bundled editor and fixed ngspice operations over loopback only."""
 
 import argparse
+import hashlib
 import json
 import secrets
 import threading
@@ -77,6 +78,8 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
                         return self.reply(400)
                     circuit = Circuit.from_json(body.decode("utf8"))
                     report = run_operating_point(circuit, runs)
+                    # Bind the reply to the exact UTF-8 request as well as the revision.
+                    report["request_sha256"] = hashlib.sha256(body).hexdigest()
             except (ModelError, UnicodeError, RecursionError):
                 return self.reply(422)
             except OSError:

@@ -11,15 +11,12 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from .solver_errors import SolverError, check_process
+
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 TIMEOUT = 20
 VERSION_ARGS = ("-n", "--version")
 BATCH_ARGS = ("-n", "-b", "input.cir")
-DIAGNOSTIC = re.compile(r"^\s*(?:fatal|error|warning)\b", re.IGNORECASE | re.MULTILINE)
-
-
-class SolverError(Exception):
-    """A short message suitable for the workspace. Process output stays in the run folder."""
 
 
 def find_solver() -> Path:
@@ -28,7 +25,8 @@ def find_solver() -> Path:
     if not path or (os.name == "nt" and Path(path).suffix.lower() != ".exe"):
         raise SolverError(
             "Cannot find the ngspice console executable. Install it or set NGSPICE "
-            "to its full path and restart PieSPICE 3D."
+            "to its full path and restart PieSPICE 3D.",
+            "missing_solver",
         )
     return Path(path).resolve()
 
@@ -68,10 +66,17 @@ def _execute(solver: Path, args: tuple[str, ...], folder: Path, timeout: float) 
             metadata.update(exit_code=process.returncode, status="exited")
         except subprocess.TimeoutExpired as exc:
             metadata["status"] = "timeout"
-            raise SolverError(f"ngspice timed out after {timeout:g} seconds.") from exc
+            advice = (
+                "Check the NGSPICE setting and run the console version check."
+                if args == VERSION_ARGS
+                else "Check the logs and try a smaller circuit to isolate the problem."
+            )
+            raise SolverError(
+                f"ngspice timed out after {timeout:g} seconds. {advice}", "timeout"
+            ) from exc
         except OSError as exc:
             raise SolverError(
-                "Could not start ngspice. Check its path and permissions."
+                "Could not start ngspice. Check its path and permissions.", "launch_failed"
             ) from exc
         finally:
             metadata["elapsed_s"] = time.monotonic() - started
@@ -79,11 +84,8 @@ def _execute(solver: Path, args: tuple[str, ...], folder: Path, timeout: float) 
                 json.dumps(metadata, indent=2), encoding="utf8"
             )
 
-    if process.returncode:
-        raise SolverError(f"ngspice exited with code {process.returncode}. Check the run logs.")
     output = "\n".join(f.read_text(encoding="utf8", errors="replace") for f in (out, err))
-    if DIAGNOSTIC.search(output):
-        raise SolverError("ngspice reported a warning or error. Check the run logs.")
+    check_process(output, process.returncode)
     return output
 
 
@@ -91,7 +93,9 @@ def solver_version(solver: Path, folder: Path) -> str:
     banner = _execute(solver, VERSION_ARGS, folder, 5)
     match = re.search(r"(?i)\bngspice[- ](\d[\w.-]*)", banner)
     if not match:
-        raise SolverError("Unrecognized ngspice version. Check the NGSPICE setting.")
+        raise SolverError(
+            "Unrecognized ngspice version. Check the NGSPICE setting.", "invalid_version"
+        )
     return match[1]
 
 
@@ -132,13 +136,16 @@ def check_installation(root: Path = RUNS) -> dict:
     job = Path(tempfile.mkdtemp(dir=root, prefix="ngspice-")).resolve()
     cases = []
     report = {"passed": False, "job": job.name, "version": None, "cases": cases}
+    stage = "discovery"
     try:
         solver = find_solver()
+        stage = "version"
         report["version"] = solver_version(solver, job)
         for label, lower, volts, amps in (
             ("equal", 10000, 0.1, -10e-6),
             ("unequal", 30000, 0.15, -5e-6),
         ):
+            stage = label
             deck = (
                 "* PieSPICE 3D installation check\n"
                 "V1 supply 0 0.2\n"
@@ -156,7 +163,7 @@ def check_installation(root: Path = RUNS) -> dict:
                 }
             )
     except SolverError as exc:
-        report["message"] = str(exc)
+        report.update(message=str(exc), failure=exc.failure(stage))
     else:
         report.update(passed=True, message="Both reference circuits passed.")
     (job / "report.json").write_text(json.dumps(report, indent=2), encoding="utf8")

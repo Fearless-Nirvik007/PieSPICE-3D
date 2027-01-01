@@ -1,6 +1,7 @@
 """DC integration with ngspice, including independent hand calculations."""
 
 import json
+import subprocess
 from dataclasses import replace
 from pathlib import Path
 from uuid import uuid4
@@ -159,6 +160,8 @@ Values:
     report = run_operating_point(divider, tmp_path)
     assert not report["passed"] and "readings" not in report and "mapping" not in report
     assert report["message"]
+    assert report["failure"]["stage"] == "results"
+    assert report["failure"]["code"] == "invalid_output"
     assert json.loads((tmp_path / report["job"] / "report.json").read_bytes()) == report
 
 
@@ -276,3 +279,93 @@ Values:
         parse_dc_results(path, replacement, netlist)
     with pytest.raises(ngspice.SolverError, match="submitted circuit revision"):
         parse_dc_results(path, replacement, generate_netlist(replacement))
+
+
+def test_real_singular_deck_is_rejected_by_adapter(tmp_path):
+    # The editor's wiring checks normally prevent an isolated island. Test the
+    # adapter independently, including versions that finish via a fallback.
+    deck = "* singular test\nV1 n1 0 1\nR1 n2 n3 1000\n.options filetype=ascii\n.op\n.end\n"
+    folder = tmp_path / "singular"
+    with pytest.raises(ngspice.SolverError) as error:
+        ngspice.run_batch(ngspice.find_solver(), deck, folder, save_op=True)
+    assert error.value.code == "singular_matrix"
+    assert (
+        error.value.exit_code == json.loads((folder / "process.json").read_bytes())["exit_code"]
+    )
+    assert (folder / "input.cir").read_text() == deck
+
+
+@pytest.mark.parametrize(
+    ("stream", "diagnostic", "status", "code", "target"),
+    [
+        ("stdout", "DC solution failed -", 0, "convergence", None),
+        ("stderr", "doAnalyses: OP: Timestep too small", 1, "convergence", None),
+        ("stdout", "No convergence in DC analysis", 0, "convergence", None),
+        ("stderr", "Iteration limit reached", 0, "convergence", None),
+        ("stderr", "Warning: Dynamic gmin stepping failed", 0, "convergence", None),
+        ("stdout", "Warning: source stepping failed", 0, "convergence", None),
+        ("stdout", "run simulation(s) aborted", 0, "aborted", None),
+        ("stderr", "Fatal error: simulation interrupted", 1, "solver_error", None),
+        ("stderr", "  warning: value adjusted", 0, "solver_warning", None),
+        ("stderr", "singular matrix: check node private/path", 0, "singular_matrix", None),
+        ("stderr", "Singular matrix: check node v1#branch", 1, "singular_matrix", "V1#BRANCH"),
+        (
+            "stderr",
+            "Warning: singular matrix: check node n2\nNote: Transient op finished successfully",
+            0,
+            "singular_matrix",
+            "N2",
+        ),
+    ],
+)
+def test_reject_process_diagnostics_even_with_complete_raw_data(
+    tmp_path, divider, monkeypatch, stream, diagnostic, status, code, target
+):
+    original = subprocess.run
+
+    def inject(args, **kwargs):
+        process = original(args, **kwargs)
+        if "-b" in args:
+            kwargs[stream].write(f"\n{diagnostic}\nprivate/path\n".encode())
+            process.returncode = status
+        return process
+
+    monkeypatch.setattr(subprocess, "run", inject)
+    report = run_operating_point(divider, tmp_path)
+    assert not report["passed"] and "readings" not in report and "mapping" not in report
+    assert report["failure"] == {
+        "code": code,
+        "stage": "dc",
+        "exit_code": status,
+        "target": target,
+    }
+    assert "private/path" not in json.dumps(report)
+    job = tmp_path / report["job"]
+    assert json.loads((job / "report.json").read_bytes()) == report
+    assert diagnostic in (job / "dc" / f"{stream}.log").read_text(errors="replace")
+    # The underlying simulation produced real, parseable output. It must stay local.
+    readings, _ = parse_dc_results(job / "dc" / "op.raw", divider, generate_netlist(divider))
+    assert readings["v(n2)"] == pytest.approx(0.15)
+
+
+def test_dc_timeout_preserves_evidence_and_clean_retry(tmp_path, monkeypatch, divider):
+    original = subprocess.run
+
+    def timeout(args, **kwargs):
+        if "-b" in args:
+            kwargs["stderr"].write(b"partial log")
+            raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+        return original(args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(subprocess, "run", timeout)
+        failed = run_operating_point(divider, tmp_path)
+    assert failed["failure"]["code"] == "timeout"
+    assert failed["failure"]["stage"] == "dc"
+    assert not failed["passed"] and "readings" not in failed and "mapping" not in failed
+    job = tmp_path / failed["job"]
+    assert (job / "dc" / "stderr.log").read_bytes() == b"partial log"
+    assert json.loads((job / "dc" / "process.json").read_bytes())["status"] == "timeout"
+    retry = run_operating_point(divider, tmp_path)
+    assert retry["passed"] and "failure" not in retry and retry["job"] != failed["job"]
+    assert json.loads((job / "report.json").read_bytes()) == failed

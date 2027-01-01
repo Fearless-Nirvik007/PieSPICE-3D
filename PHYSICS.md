@@ -27,6 +27,12 @@ Using the stored terminal order, the voltage drop is the potential of the first 
 
 For a source the pins are + and −. Its reported branch current comes directly from ngspice. In the example the −5 µA source current balances the +5 µA resistor current at the supply node. Ground potential is a defined constant. No extra branch is created for a ground symbol. Small drops between nearly equal voltages can lose significant digits through subtraction, especially when converted to current through a small resistance. These calculated currents are model outputs and have no independent measurement status.
 
+## Interpreting solver failures
+
+An ideal resistive branch contributes a conductance of 1/R in siemens. If two conductances differ greatly, adding a small one to a much larger one can lose precision. Even a graph with a DC path to ground can produce a numerically singular system. The solver’s reported node is a diagnostic hint. It does not prove a particular connection is wrong.
+
+The operating point uses the existing ngspice settings. PieSPICE 3D never inserts shunts or adjusts tolerances in response to a failed run. The adapter rejects recognized convergence diagnostics and solver warnings, including those followed by a fallback solution. This is a conservative acceptance rule for the current ideal model. It provides no error bound for accepted results.
+
 ## DC probe interpretation
 
 Probing is a readout of the ideal operating point. A voltage probe reports V(node) − V(0) in volts without loading the circuit. An ungrounded conductor omitted from the solve has no reported potential. A current probe reports the signed device current in amperes using the conventions above. It inserts no sense element. Wires, junctions and via pads share node potentials and have no separate branch-current vectors in this model.

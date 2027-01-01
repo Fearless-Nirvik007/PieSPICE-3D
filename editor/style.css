@@ -566,6 +566,14 @@ header #layout { margin-left: 0; }
 #results-view[data-state="error"] strong { color: #ff9a8e; }
 #results-view:is([data-state="warning"], [data-state="stale"]) strong { color: #ffcf80; }
 #results-view p { display: inline; margin-left: 12px; overflow-wrap: anywhere; }
+#results-view[data-state="error"] p { display: block; margin: 3px 0; }
+.dc-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-block: 8px; }
+.dc-actions button {
+  white-space: normal; overflow-wrap: anywhere; text-align: left; min-height: 30px;
+  padding: 4px 10px; border-color: #3e556a; color: var(--light);
+}
+.dc-actions button:first-child { color: var(--accent); border-color: #39706f; }
+.dc-evidence { font-size: 12px; color: var(--soft); overflow-wrap: anywhere; }
 #results-view table { margin-top: 7px; width: 100%; border-collapse: collapse; font-size: 12px; }
 #results-view :is(th, td) { text-align: left; padding: 4px 8px; border-top: 1px solid var(--line); }
 #results-view th { font-weight: 500; }

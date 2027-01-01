@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 27** adds [DC probes](#probe-a-drawing) to the 3D stack and the 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 28** adds [failure and convergence diagnostics](#diagnose-a-failed-run) for local DC runs. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -23,6 +23,25 @@ If the check cannot find the solver, install the console build or set `NGSPICE` 
 6. **Log** identifies the local `runs/op-…/` folder. It contains the committed circuit snapshot, version check and report. Its `dc/` subfolder holds the executed `input.cir`, `op.raw` when produced, both process logs and exit metadata. These files may contain private design data and remain on this computer until you remove them. Keep a separate saved project for continued editing.
 
 A failure clears the readings. Review the message and local logs before retrying. The table rounds to nine significant digits and uses engineering units. The local report records the checked ngspice readings in SI units. A successful run establishes no experimental validity.
+
+## Diagnose a failed run
+
+Read **Results** first. A failed solve clears previous readings and disables Probe. If **Locate** appears, use it to select and trace a pin on the reported net. For a voltage source branch, it takes you to the source’s positive pin. The indicated pin is a starting point for inspection. The cause may be elsewhere in the circuit.
+
+| Finding | What to check |
+| --- | --- |
+| Singular matrix | Follow the DC path to ground across every layer and via. Look for ideal voltage source loops or resistances that differ by many orders of magnitude. |
+| DC convergence problem | Inspect polarities, connections, values and unit prefixes. Review the solver logs for failed stepping, iteration limits or a failed DC solution. |
+| Solver warning, error, interruption or unexpected exit | Compare **Inspect netlist** with the intended circuit. Check the executed input and both process logs. A warning may indicate that ngspice adjusted an input. |
+| Missing executable, launch failure or unrecognized version | Check the console executable and the NGSPICE setting, restart the launcher and use **Check ngspice**. |
+| Time limit reached | Check which stage timed out. A browser response timeout can leave a job running locally. Inspect the workspace before retrying. |
+| DC output rejected or unverified response | Keep the job records. Verify the project, rebuild the local workspace if necessary and start a fresh run. Avoid combining files from different jobs. |
+
+**Review checks** opens the wiring report. Wiring errors block submission. Wiring advisories can accompany a successful solve. A warning from the solver itself blocks readings, even when the process exits successfully and writes a raw file.
+
+For a recorded failure, **Log** identifies the stage, failure code and run folder. Review `report.json` and any available `dc/input.cir`, `dc/process.json`, `dc/stdout.log` and `dc/stderr.log`. Version check logs are in the job root. Keep these records local if they contain private design data. A rejected request can fail before a job exists.
+
+Choose **Run again** for a fresh attempt with the same drawing. Editing the circuit clears old diagnostic controls. Use **Run** after an edit. PieSPICE 3D makes no automatic changes to the circuit or solver tolerances.
 
 ## Read results by device
 

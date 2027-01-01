@@ -1,8 +1,10 @@
 import { installOperatingPoint, type CheckedDC } from "./operating-point";
+import { failureRecord, type Locate, type SolverFailure } from "./solver-failure";
 import type { WorkspaceObjects } from "./objects";
 
 type CheckReport = {
   passed: boolean;
+  failure?: SolverFailure;
   version: string | null;
   job: string;
   message: string;
@@ -10,7 +12,7 @@ type CheckReport = {
 };
 
 export function installSolver(show: (tab: string) => void, items: WorkspaceObjects,
-  updateProbes: (result?: CheckedDC) => void) {
+  updateProbes: (result?: CheckedDC) => void, locate: Locate) {
   const session = document.querySelector<HTMLMetaElement>('meta[name="piespice-session"]')?.content;
   const button = document.querySelector<HTMLButtonElement>("#check-ngspice")!;
   const status = document.getElementById("solver-status")!;
@@ -33,6 +35,7 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
     const message = document.createElement("p");
     message.textContent = detail;
     log.replaceChildren(heading, message);
+    log.scrollTop = 0;
   }
 
   function report(data: CheckReport) {
@@ -60,7 +63,8 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
       log.append(table);
     } else {
       status.textContent = "ngspice · Check failed";
-      display("error", version + " · Installation check failed", data.message);
+      display("error", version + " · Installation check failed",
+        data.message + (data.failure ? " " + failureRecord(data.failure) : ""));
     }
     const path = document.createElement("p");
     path.textContent = "Local records · runs/" + data.job + "/";
@@ -103,6 +107,6 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
   }
   button.onclick = run;
   const check = { label: "Check ngspice", run, disabled: () => running };
-  const { op, changed } = installOperatingPoint(items, session, play, updateProbes, busy, show, display);
+  const { op, changed } = installOperatingPoint(items, session, play, updateProbes, busy, show, display, locate);
   return { check, op, changed };
 }

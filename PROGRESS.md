@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 27 of 80.** Inspect checked DC voltages and signed currents on the 3D stack or a 2D layer.
+**Step 28 of 80.** Failed simulations now show diagnostic guidance, retained evidence and manual recovery actions.
 
 | Step | Completed work |
 | --- | --- |
@@ -31,6 +31,7 @@
 | 25 | Enabled Run for the local workspace, retained DC solver records, displayed vector readings and cleared stale results after edits. |
 | 26 | Added revision checks for raw DC files, UUID mappings for conductors and devices, connected pin labels and a signed device table. |
 | 27 | Added read-only DC probes with active-layer picking, a keyboard-accessible target list, direction labels and stale-result clearing. |
+| 28 | Classified solver and convergence failures, added navigation to recognized targets, protected failed-run evidence and tested clean retries. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -94,4 +95,8 @@ Step 27 passed strict TypeScript, Ruff, 96/96 model tests, 41/41 solver and serv
 
 TypeScript initially rejected passing the HTML hidden property directly as a boolean. The toggle now converts it explicitly. On the first full run, 103/104 Chrome tests passed. Chrome rejected the randomly assigned loopback port 6566 before the remaining test could load the workspace. The unchanged suite passed on fresh ports. The launcher still relies on OS port assignment. See [known limitations](KNOWN_ISSUES.md).
 
-**Next step upon request** — Step 28. Handle failed simulations and convergence errors.
+Step 28 passed Ruff, strict TypeScript, 96/96 model tests, 56/56 solver and service tests, and 106/106 browser tests in each of Chrome and Edge. A real singular adapter input and controlled diagnostics on otherwise valid raw files were rejected. A separate Windows ngspice 47 experiment with an open return and 10¹⁷ resistance ratio reported a singular matrix, wrote a raw file and exited with code zero. The editor withheld readings, located N2 at L2 R1.2 and cleared the diagnostic after editing. Reducing the ratio allowed a fresh solution with two wiring advisories. A simulated source branch selected V1 and an unknown node offered no location. Solver wording and numerical behavior can vary. These checks do not establish research accuracy.
+
+Ruff initially flagged a long line, corrected by formatting. An initial stress input exceeded the editor’s numeric limit and was rejected on import. The test used in-range values without changing the limit. The first full run passed 55/56 solver and service tests. Windows interrupted an HTTP rejection while data was still arriving. A larger payload reproduced 3 resets in 30 attempts. Initially draining the rejected body while holding the solver lock caused spurious busy responses. After moving the bounded discard outside the lock, all 150 requests returned the expected HTTP 415, including 120 larger uploads. The full rerun passed.
+
+**Next step upon request** — Step 29. Verify the two-layer divider and an edited connection.

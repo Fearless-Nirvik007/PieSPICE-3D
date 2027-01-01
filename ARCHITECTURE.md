@@ -42,6 +42,14 @@ The editor uses right-handed schematic coordinates. X and Y span the horizontal 
 
 The editor owns a session-only stack ordered by increasing Z. Identifiers increase monotonically within the session. Names and visibility can change independently of identity and height. Isolation temporarily overrides the hidden flags. Active-layer grid inspection is independent of drawing order. The five-unit display interval carries no physical or electrical assumptions.
 
+### Session edit history
+
+The [editor history](editor/history.ts) wraps one committed drawing operation at a time. The layer stack and workspace objects register their editable fields and ordered collections. The history compares their values before and after the operation and retains changed fields and copied lists of references. Restoring those references preserves the original instances, UUIDs, terminal order and contact ownership. A junction split replaces the affected route segments. Committed bends and pins are treated as immutable. Layer deletion prunes dependent wires and contacts before the history entry closes.
+
+Undo and redo restore the edit's active layer and selection. The editor drops previews, refreshes the layer controls, rebuilds connectivity and updates visible checks. Navigation, visibility and isolation are outside drawing history. The active layer can be revealed to show the edit. Display counters continue increasing after undo. No history is written into the schema 1 circuit or browser storage.
+
+The last 100 edits are retained. A new change clears the redo stack. Empty changes create no entry. Comparing fields and lists takes time proportional to drawing size per commit. Measure the memory cost of retained lists before scaling to large generated arrays.
+
 ### Same-layer wires
 
 Each committed wire has a UUID and a pair of ordered terminal references. The editor accepts two distinct pins of committed components on the active layer, rejects repeat pairs in either order and permits multiple wires to share a pin. Moving or rotating a part reprojects the same pins. Deleting a part or layer removes its wires in the same update.

@@ -12,6 +12,7 @@ import { installViaForm } from "./via-form";
 import { wireEditor } from "./wire-editor";
 import { drawJunction } from "./junctions";
 import { chooseJunctionWires } from "./junction-form";
+import { EditHistory } from "./history";
 import { extractNodes } from "./connectivity";
 import { installChecks } from "./check-panel";
 import { installNetPanel } from "./net-panel";
@@ -21,6 +22,7 @@ type Tool = "junction" | "wire" | "select" | "place" | "move" | "component";
 export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: () => void,
   moveCursor: (point: GridPoint) => void, cursor: () => GridPoint) {
   const items = new WorkspaceObjects(stack);
+  const history = new EditHistory(stack, items);
   const nets = installNetPanel(items, redraw);
   const checks = installChecks();
   const openForm = installComponentForm(items);
@@ -40,10 +42,9 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   let ghost: SVGGElement | undefined;
   let preview: GridPoint | undefined;
   let error = "";
-  let selectedWire: Wire | undefined;
   const wireButtons = [button("place-wire"), button("explorer-wire")];
   const projection = document.querySelector<SVGSVGElement>("#projection")!;
-  const wiring = wireEditor(items, () => setTool("wire"), wire => select(undefined, wire));
+  const wiring = wireEditor(items, history, () => setTool("wire"), wire => select(undefined, wire));
 
   function cursorChanged() {
     ghost?.remove();
@@ -77,11 +78,11 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     for (const wire of wires) {
       connected.add(terminal(wire.start).id);
       connected.add(terminal(wire.end).id);
-      if (wire !== selectedWire) {
+      if (wire !== items.selectedWire) {
         drawWire(svg, view, wire, wire.start.part.layer === stack.active ? "" : "context", items.selected, preview);
       }
     }
-    if (selectedWire) drawWire(svg, view, selectedWire, "selected");
+    if (items.selectedWire) drawWire(svg, view, items.selectedWire, "selected");
     items.draw(svg, view, visible, preview);
     for (const pin of svg.querySelectorAll<SVGCircleElement>(".component circle, .via .landing")) {
       if (connected.has(pin.dataset.id!)) pin.classList.add("wired");
@@ -100,7 +101,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     }
     if (error) hint.textContent = error;
     else if (view.edgeOn) return;
-    else if (selectedWire) hint.textContent = selectedWire.name + " · " + wireLabel(selectedWire) + " · Delete to remove";
+    else if (items.selectedWire) hint.textContent = items.selectedWire.name + " · " + wireLabel(items.selectedWire) + " · Delete to remove";
     else if (preview) hint.textContent = "Release to move " + name + " · Esc to cancel";
     else if (tool === "place") hint.textContent = "Pick a point for a direction marker · Enter to place · Esc to cancel";
     else if (tool === "move") hint.textContent = "Choose a destination for " + name + " · Enter to move · Esc to cancel";
@@ -113,7 +114,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   function refresh() {
     const snapshot = items.snapshot();
     const context = { snapshot, nodes: extractNodes(snapshot), labels: items.endpointLabels() };
-    nets.refresh(context, selectedWire);
+    nets.refresh(context, items.selectedWire);
     checks.refresh(context);
     const selected = items.selected;
     const active = items.active;
@@ -125,7 +126,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     }
     const wires = items.activeWires;
     for (const wire of wires) list.add(new Option(wire.name + " · " + wireLabel(wire), wire.name));
-    list.value = selected?.name ?? selectedWire?.name ?? "";
+    list.value = selected?.name ?? items.selectedWire?.name ?? "";
     list.disabled = !active.length;
     const editButton = button("edit-component");
     editButton.hidden = !selected || selected.type === "marker" || selected.type === "junction";
@@ -136,8 +137,8 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     details.textContent = selected ? "X " + selected.x + "   Y " + selected.y + "   Z " +
       selected.layer.z + "   ·   " + selected.angle + "°" : "";
     const note = document.getElementById("object-note")!;
-    if (selectedWire) {
-      details.textContent = selectedWire.name + " · " + wireLabel(selectedWire);
+    if (items.selectedWire) {
+      details.textContent = items.selectedWire.name + " · " + wireLabel(items.selectedWire);
       note.textContent = "Same-layer wire · Trace its net below.";
     } else if (selected?.type === "via") {
       const via = selected.via;
@@ -173,7 +174,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     button("place-junction").setAttribute("aria-pressed", String(tool === "junction"));
     surface.classList.toggle("wiring", tool === "wire");
     button("move-object").disabled = !selected;
-    button("delete-object").disabled = !selected && !selectedWire;
+    button("delete-object").disabled = !selected && !items.selectedWire;
     button("rotate-object").disabled = !wiring.started && cannotRotate();
     button("rotate-object").title = wiring.started ? "Flip next wire bend (R)" : "Rotate 90° (R)";
     button("select-object").setAttribute("aria-pressed", String(tool === "select"));
@@ -184,7 +185,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   function setTool(next: Tool, focus = true) {
     if (next !== "wire") wiring.reset();
-    if (next !== "select") selectedWire = undefined;
+    if (next !== "select") items.selectedWire = undefined;
     if (next !== "component") pending = undefined;
     candidate = preview = undefined;
     error = "";
@@ -195,7 +196,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   }
 
   function select(item?: WorkspaceItem, wire?: Wire) {
-    selectedWire = wire;
+    items.selectedWire = wire;
     items.selected = item;
     if (item) moveCursor(position(item));
     setTool("select");
@@ -209,7 +210,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       if (items.junctionProblem(point)) return redraw();
       const wires = items.crossing(point);
       const insert = (chosen: Wire[]) => {
-        error = items.insertJunction(point, chosen);
+        error = history.edit("insert junction", () => items.insertJunction(point, chosen));
         if (error) redraw();
         else select(items.selected);
       };
@@ -217,7 +218,8 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       else insert([]);
       return;
     }
-    error = items.put(point, moving, pending);
+    const label = moving ? "move " + moving.name : "place " + (pending?.name ?? "marker");
+    error = history.edit(label, () => items.put(point, moving, pending));
     if (error) redraw();
     else select(items.selected);
   }
@@ -239,7 +241,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     }
     error = items.problem(position(item), item, angle);
     if (error) return redraw();
-    item.angle = angle;
+    history.edit("rotate " + item.name, () => { item.angle = angle; });
     select(item);
   }
 
@@ -258,14 +260,14 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       if (!item || item.type === "marker" || item.type === "junction") return;
       if (item.type === "via") {
         openVia(layers => {
-          const problem = items.editVia(item, layers);
+          const problem = history.edit("edit " + item.name, () => items.editVia(item, layers));
           if (!problem) select(item);
           return problem;
         }, item);
         return;
       }
       openForm(item.type, values => {
-        Object.assign(item, values);
+        history.edit("edit " + item.name, () => Object.assign(item, values));
         select(item);
       }, item);
     },
@@ -274,23 +276,26 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   function requestDelete() {
     const item = items.selected;
-    if (!item && !selectedWire) return;
+    if (!item && !items.selectedWire) return;
     setTool("select");
     const label = !item ? "wire" : item.type === "marker" || item.type === "via" || item.type === "junction" ?
       item.type : definitions[item.type].name.toLowerCase();
     const attached = item?.type === "via" ? items.viaWires(item.via).length : item ? items.attached(item).length : 0;
-    const target = item ? item.name : selectedWire!.name + " (" + wireLabel(selectedWire!) + ")";
+    const target = item ? item.name : items.selectedWire!.name + " (" + wireLabel(items.selectedWire!) + ")";
     const extra = attached ? " and " + attached + " attached wire" + (attached === 1 ? "" : "s") : "";
     document.getElementById("object-title")!.textContent = "Delete " + label + "?";
     document.getElementById("object-warning")!.textContent =
       "Delete " + target + extra + (item?.type === "via" ? " across " + item.via.label :
-        " from “" + stack.active.name + "”") + "? This cannot be undone.";
+        " from “" + stack.active.name + "”") + "?";
     dialog.showModal();
   }
   button("confirm-object").onclick = () => {
-    if (selectedWire) items.removeWire(selectedWire);
-    else items.remove();
-    selectedWire = undefined;
+    const target = items.selectedWire ?? items.selected;
+    if (!target) return;
+    history.edit("delete " + target.name, () => {
+      if (items.selectedWire) items.removeWire(items.selectedWire);
+      else items.remove();
+    });
     setTool("select", false);
   };
 
@@ -335,7 +340,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     { label: "Select", run: () => setTool("select") },
     move,
     { label: "Rotate 90°", key: "R", disabled: cannotRotate, run: () => rotate() },
-    { label: "Delete", key: "Del", disabled: () => disabled() && !selectedWire, run: requestDelete },
+    { label: "Delete", key: "Del", disabled: () => disabled() && !items.selectedWire, run: requestDelete },
     editComponent,
   ];
   button("place-marker").onclick = place.run;
@@ -345,9 +350,9 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   function key(event: KeyboardEvent) {
     const k = event.key.toLowerCase();
-    if (k === "escape" && (candidate || tool !== "select" || items.selected || selectedWire || error)) {
+    if (k === "escape" && (candidate || tool !== "select" || items.selected || items.selectedWire || error)) {
       if (!candidate && tool === "select" && !error) items.selected = undefined;
-      selectedWire = undefined;
+      items.selectedWire = undefined;
       setTool("select");
     } else if (candidate) return true;
     else if (k === "j" && !event.repeat) junction.run();
@@ -359,7 +364,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       } else if (k === "r") wiring.flip();
       else if (k === "backspace") wiring.back();
       else return false;
-    } else if (k === "delete" && selectedWire) requestDelete();
+    } else if (k === "delete" && items.selectedWire) requestDelete();
     else if (k === "enter") {
       if (event.repeat) return true;
       if (tool === "select") select(items.at(cursor()));
@@ -398,7 +403,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     if (!candidate) return;
     const at = pointAt(event);
     const point = at && { x: at.x + offset.x, y: at.y + offset.y, z: at.z };
-    selectedWire = undefined;
+    items.selectedWire = undefined;
     items.selected = candidate;
     if (point && !items.problem(point, candidate)) moveCursor(point);
     if (final) {
@@ -433,7 +438,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
-    checks,
+    checks, history,
     locate(id: string) {
       const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
       if (!item) return;
@@ -456,10 +461,10 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       if (loss.remote) counts.push(loss.remote + (loss.remote === 1 ? " attached wire" : " attached wires") + " on other layers");
       return counts.filter(Boolean).join(" and ");
     },
-    layersChanged() {
+    layersChanged(restored = false) {
       items.syncLayers();
-      if (selectedWire?.start.part.layer !== stack.active) selectedWire = undefined;
       setTool("select", false);
+      if (restored && items.selected) moveCursor(position(items.selected));
     },
   };
 }

@@ -184,6 +184,19 @@ test("wire selection, confirmed removal and shared pin cleanup preserve unrelate
   await button(page, "Delete").click();
   await expect(page.locator(".wire, .wired")).toHaveCount(0);
   await expect(page.locator(".component")).toHaveCount(2);
+  await button(page, "Undo").click();
+  await expect(page.locator(".wire")).toHaveCount(1);
+  await expect(page.locator("#object-list")).toHaveValue("R1");
+  await button(page, "Undo").click();
+  await expect(page.locator(".wire")).toHaveCount(2);
+  await expect(page.locator("#object-list")).toHaveValue("W2");
+  await button(page, "Undo").click();
+  await expect(page.locator(".wire")).toHaveCount(1);
+  await button(page, "Redo").click();
+  await expect(page.locator("#object-list")).toHaveValue("W2");
+  await button(page, "Redo").click();
+  await expect(page.locator(".wire.selected")).toHaveCount(0);
+  await expect(page.locator(".wire")).toHaveCount(1);
 });
 
 test("layer operations discard unfinished routes and remove only wires on the deleted layer", async ({ page }) => {

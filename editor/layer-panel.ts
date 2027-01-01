@@ -1,7 +1,8 @@
 import { renderIcons } from "./icons";
+import type { EditHistory } from "./history";
 import type { LayerStack } from "./layers";
 
-export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => void,
+export function installLayerPanel(stack: LayerStack, history: EditHistory, changed: (fit: boolean) => void,
   layerContents: () => string, reveal: () => void) {
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.getElementById("layer-list")!;
@@ -101,7 +102,7 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
 
   const add = { label: "Add layer", run() {
     reveal();
-    stack.add();
+    history.edit("add layer", () => stack.add());
     render();
     changed(true);
   } };
@@ -132,7 +133,7 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
     warning.hidden = !deleting;
     const contents = layerContents();
     warning.textContent = "Delete “" + stack.active.name + "”" +
-      (contents ? " and " + contents : "") + "? This cannot be undone.";
+      (contents ? " and " + contents : "") + "?";
     button("confirm-layer").textContent = deleting ? "Delete" : "Rename";
     button("confirm-layer").classList.toggle("danger", deleting);
     dialog.showModal();
@@ -142,9 +143,9 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
   button("cancel-layer").onclick = () => dialog.close();
   document.getElementById("layer-form")!.onsubmit = event => {
     event.preventDefault();
-    if (deleting) stack.removeActive();
+    if (deleting) history.edit("delete L" + stack.active.id, () => stack.removeActive());
     else {
-      const issue = stack.rename(input.value);
+      const issue = history.edit("rename L" + stack.active.id, () => stack.rename(input.value));
       if (issue) {
         error.textContent = issue;
         input.setAttribute("aria-invalid", "true");
@@ -154,7 +155,7 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
     }
     dialog.close();
     render();
-    if (deleting) changed(true);
+    changed(deleting);
     focusActive();
   };
   current.onclick = manage.run;
@@ -164,5 +165,5 @@ export function installLayerPanel(stack: LayerStack, changed: (fit: boolean) => 
   button("rename-layer").onclick = () => edit(false);
   remove.onclick = () => edit(true);
   render();
-  return { add, manage, isolate, showAll, selectLayer };
+  return { add, manage, isolate, showAll, selectLayer, render };
 }

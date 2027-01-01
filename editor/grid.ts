@@ -219,10 +219,10 @@ export function installGrid(stack: LayerStack) {
   document.getElementById("origin")!.onclick = goHome.run;
   return {
     lines, objects, fit: navigation.fit, origin: goHome, modes: navigation.modes, camera: navigation.commands,
-    layersChanged(refit: boolean) {
+    layersChanged(refit: boolean, restored = false) {
       if (refit && !navigation.planar) navigation.fit();
       move(point);
-      objects.layersChanged();
+      objects.layersChanged(restored);
     },
     reset() { showLines(true); move(origin); navigation.resetLayout(); },
   };

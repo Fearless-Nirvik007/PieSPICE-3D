@@ -47,6 +47,10 @@ test("one annotation follows both views, snapped drag, rotation and camera chang
   await page.mouse.up();
   await expect(details(page)).toHaveText("X -4 Y 6 Z 0 · 0°");
   await expect(page.locator("#camera-view")).toHaveValue("Default");
+  await page.keyboard.press("Control+z");
+  await expect(details(page)).toHaveText("X 2 Y -3 Z 0 · 0°");
+  await page.keyboard.press("Control+y");
+  await expect(details(page)).toHaveText("X -4 Y 6 Z 0 · 0°");
   await button(page, "Rotate").click();
   await button(page, "2D layer").click();
   await expect(page.locator(".ruler")).toHaveCount(42);
@@ -147,6 +151,8 @@ test("occupied points, cancelled drags and out-of-grid drops preserve coordinate
     await expect(details(page)).toHaveText("X 3 Y 1 Z 0 · 0°");
   }
   await expect(page.locator(".direction")).toHaveCount(2);
+  await button(page, "Undo").click();
+  await expect(page.locator(".direction")).toHaveCount(1);
 });
 
 test("edge-on views block ambiguous pointer edits and allow inspector selection", async ({ page }) => {

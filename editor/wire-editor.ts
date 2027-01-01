@@ -1,9 +1,11 @@
 import type { GridPoint, gridProjection } from "./coordinates";
+import type { EditHistory } from "./history";
 import type { WorkspaceObjects } from "./objects";
 import { pinLabel, routePoints, type Pin, type Route, type Wire } from "./wires";
 import { drawRoute, pinsAt, snapPin } from "./wire-view";
 
-export function wireEditor(items: WorkspaceObjects, refresh: () => void, finish: (wire: Wire) => void) {
+export function wireEditor(items: WorkspaceObjects, history: EditHistory,
+  refresh: () => void, finish: (wire: Wire) => void) {
   const dialog = document.querySelector<HTMLDialogElement>("#pin-dialog")!;
   const options = document.getElementById("pin-options")!;
   const hint = document.getElementById("grid-help")!;
@@ -15,7 +17,12 @@ export function wireEditor(items: WorkspaceObjects, refresh: () => void, finish:
     if (!route) {
       route = { start: pin, bends: [], xFirst: pin.part.angle % 180 === 0 };
     } else {
-      const result = items.connect(route, pin);
+      const draft = route;
+      const result = history.edit("draw wire", () => {
+        const wire = items.connect(draft, pin);
+        if (typeof wire !== "string") items.selectedWire = wire;
+        return wire;
+      });
       if (typeof result !== "string") return finish(result);
       issue = { point, message: result };
     }

@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 20 of 80.** Check now reports DC wiring errors and warnings across all layers and links findings to the net inspector.
+**Step 21 of 80.** Undo and redo now cover up to 100 committed edits across the 3D stack and 2D view.
 
 | Step | Completed work |
 | --- | --- |
@@ -24,6 +24,7 @@
 | 18 | Added via placement, explicit contact layers, same-layer wiring to pads, shared movement, editing, deletion and junction exchange with Python. |
 | 19 | Added node extraction in TypeScript and Python, stack-wide net tracing, a shared ground node and explicit junctions with selective wire splitting. |
 | 20 | Added read-only wiring checks, a live output tab, layer and pin navigation, independent Python checks and fault-and-repair tests. |
+| 21 | Added session undo and redo with toolbar, menu and keyboard controls. Restored drawing identities, routes, via contacts, layer contents and selection across both views. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -65,4 +66,6 @@ Step 19 passed lint, strict TypeScript, 70 Python model tests, two independent s
 
 Step 20 passed lint, strict TypeScript, 82 Python model checks, two standalone ngspice references and 78 tests each in Chrome and Edge. The first narrow-layout test looked up Run by accessible name while that disabled control was hidden. The corrected test inspects the disabled toolbar control directly. The first manual repair attempt targeted the layer selected by the fault link. Returning to L1 before wiring cleared the report. The browser regression now explicitly navigates to the L1 via contact. A complete two-layer divider passed, and cutting the return restored warnings. These checks cannot verify intended wiring, predicted currents or physical behavior. Solver references still run independently of the drawing.
 
-**Next step upon request** — Step 21. Support undo and redo.
+Step 21 passed lint, strict TypeScript, 82 model tests, two standalone ngspice references and 83 tests each in Chrome and Edge. Every snapshot and wire path in a multilayer edit sequence matched after undo and redo. Python revisions matched the originals on undo. In the offline two-layer divider, deleting L1 produced a missing-ground error and two warnings. Undo restored both vias and cleared the report. Redo reproduced the findings. The first implementation cleared wire selection on restoration. Selection now returns with the wire and has a regression check. No test failures were observed. Touch was emulated. History resets on reload, and memory usage for large arrays remains unmeasured.
+
+**Next step upon request** — Step 22. Save and load complete projects.

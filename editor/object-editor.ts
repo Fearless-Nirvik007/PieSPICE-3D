@@ -438,7 +438,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
-    checks, history,
+    checks, history, items,
     locate(id: string) {
       const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
       if (!item) return;

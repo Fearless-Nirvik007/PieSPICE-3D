@@ -1,6 +1,25 @@
 # Using the PieSPICE 3D workspace
 
-**Step 21** adds a shared edit history for both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires, junctions and vias.** Project saving and simulation are pending.
+**Step 22** adds offline project files. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. Solver integration is pending.
+
+## Save and open projects
+
+| Action | Shortcut | Behavior |
+| --- | --- | --- |
+| File → Save | Ctrl+S | Name the first copy. Later saves request another download with the current project name. |
+| File → Save as | Ctrl+Shift+S | Choose another name for the copy and the active project. |
+| File → Open project | Ctrl+O | Select a local `.piespice.json` file. |
+| File → New project | File menu | Start a new circuit with one layer and fresh identifiers. |
+
+On macOS use Cmd in place of Ctrl. You can also select the project name beside the save icon. Use up to 80 characters and omit the extension.
+
+The header shows **Unsaved** or a dot when the committed drawing has changed since opening or requesting a copy. The browser handles the download and may append a number. **Verify that the copy exists before closing or replacing your work.** If the download was blocked or cancelled, use Save again. The editor cannot confirm completion or overwrite the original directly. There is no autosave.
+
+A copy contains all layers, components, SI values, wires and bends, junctions, vias, markers, both camera views and grid visibility. Changing only the view does not mark a drawing as edited. Use Save to keep a new view. Selection, traces, undo history and unfinished placement or wire previews stay out of the file. Finish the edit before saving.
+
+Open checks the file before replacing the active drawing. Cancel the replacement prompt to keep editing or save a copy. A failed import leaves the existing project and history in place. A successful Open or New clears undo and redo. Electrically incomplete projects can be saved and reopened. Choose **Check** to review them.
+
+Try the [two-layer divider](../examples/two-layer-divider.piespice.json). Expect two layers, two vias, six wires and three nets. The [file format](project-format.md) describes the 10 MiB size limit and how to inspect the circuit data.
 
 ## Undo and redo
 
@@ -164,7 +183,7 @@ Use the selector above the grid to choose Default, Isometric, Top, Bottom, Front
 | Fit at the current angle | Click Fit on the toolbar | F |
 | Restore the initial camera | Click the circular arrow beside + | 0 |
 
-Zoom ranges from 25% to 800% of the last fitted scale. Fit recenters the grid at 100% and retains the orientation. Reset camera also restores the default angle and leaves pan mode. Neither command changes grid coordinates. Camera settings last until the page closes or reloads.
+Zoom ranges from 25% to 800% of the last fitted scale. Fit recenters the grid at 100% and retains the orientation. Reset camera also restores the default angle and leaves pan mode. Neither command changes grid coordinates. Save a project copy to restore both cameras later.
 
 When XY is seen edge-on, several points coincide on screen. Pointer lookup pauses and the visible axes show the orientation. Choose Top or rotate above or below the plane to resume inspection. Top retains all visible layers and allows rotation. The 2D view locks the camera above the active plane.
 

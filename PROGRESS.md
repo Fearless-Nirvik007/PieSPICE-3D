@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 21 of 80.** Undo and redo now cover up to 100 committed edits across the 3D stack and 2D view.
+**Step 22 of 80.** Local project files now preserve 3D and 2D drawings, stable circuit IDs and both camera views.
 
 | Step | Completed work |
 | --- | --- |
@@ -25,6 +25,7 @@
 | 19 | Added node extraction in TypeScript and Python, stack-wide net tracing, a shared ground node and explicit junctions with selective wire splitting. |
 | 20 | Added read-only wiring checks, a live output tab, layer and pin navigation, independent Python checks and fault-and-repair tests. |
 | 21 | Added session undo and redo with toolbar, menu and keyboard controls. Restored drawing identities, routes, via contacts, layer contents and selection across both views. |
+| 22 | Added File commands, versioned JSON project copies, import validation, unsaved-edit warnings and a reusable two-layer divider. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -68,4 +69,8 @@ Step 20 passed lint, strict TypeScript, 82 Python model checks, two standalone n
 
 Step 21 passed lint, strict TypeScript, 82 model tests, two standalone ngspice references and 83 tests each in Chrome and Edge. Every snapshot and wire path in a multilayer edit sequence matched after undo and redo. Python revisions matched the originals on undo. In the offline two-layer divider, deleting L1 produced a missing-ground error and two warnings. Undo restored both vias and cleared the report. Redo reproduced the findings. The first implementation cleared wire selection on restoration. Selection now returns with the wire and has a regression check. No test failures were observed. Touch was emulated. History resets on reload, and memory usage for large arrays remains unmeasured.
 
-**Next step upon request** — Step 22. Save and load complete projects.
+Step 22 passed lint, strict TypeScript, 82 Python model tests, two standalone ngspice references and 89 tests each in Chrome and Edge. The two-layer example reopened with the same circuit revision, six wires, two vias, three nets and no wiring findings. An initial numerical rejection test used a comma that did not follow the example voltage, leaving its test input unchanged. The corrected test targets the actual field and verifies each mutation. Invalid and cancelled imports preserved the current drawing and history. The editor can request a download but cannot confirm that the user kept the file. Version 1 limits project files to 10 MiB. Simulation of saved drawings is still pending.
+
+The initial Step 22 Ubuntu PR run passed 88 of 89 browser tests. The existing narrow touch test measured a detached plane after a redraw. A forced redraw at 320 pixels reproduced the missing parent while the persistent SVG still had all four current corners. The test now reads both geometries together from that SVG. The same touch test passed ten repeated Chrome runs. Its coordinate expectations and application code are unchanged.
+
+**Next step upon request** — Step 23. Integrate the ngspice executable.

@@ -1,6 +1,6 @@
 import type { WorkspaceObjects } from "./objects";
 import {
-  definitions, parseResistance, parseVoltage,
+  definitions, parseResistance, parseVoltage, validReference,
   type Component, type ComponentType, type ComponentValues,
 } from "./components";
 
@@ -52,8 +52,7 @@ export function installComponentForm(items: WorkspaceObjects) {
     form.onsubmit = event => {
       event.preventDefault();
       const reference = name.value.trim();
-      const suffix = reference.slice(prefix.length);
-      if (!reference.toUpperCase().startsWith(prefix) || !/^[a-z0-9_]+$/i.test(suffix) || reference.length > 24) {
+      if (!validReference(reference, prefix)) {
         return reject(name, "Start with " + prefix + " followed by letters, digits or underscores. Use up to 24 characters.");
       }
       if (items.referenceTaken(reference, original)) return reject(name, "This reference is already in use.");

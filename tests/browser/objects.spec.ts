@@ -8,9 +8,12 @@ const details = (page: Page) => page.locator("#object-details");
 
 // Interpolate independently from the corners of the displayed 20 × 20 plane.
 async function point(page: Page, x: number, y: number) {
-  return page.locator(".plane").evaluate((plane, [x, y]) => {
-    const rect = plane.closest("svg")!.getBoundingClientRect();
-    const [a, b, , d] = Array.from((plane as SVGPolygonElement).points);
+  // A redraw replaces the plane. Read the current corners and viewport together.
+  const viewport = page.locator("#projection");
+  await viewport.locator(".plane").waitFor({ state: "attached" });
+  return viewport.evaluate((svg, [x, y]) => {
+    const rect = svg.getBoundingClientRect();
+    const [a, b, , d] = Array.from(svg.querySelector<SVGPolygonElement>(".plane")!.points);
     return {
       x: rect.left + a.x + ((x + 10) * (b.x - a.x) + (y + 10) * (d.x - a.x)) / 20,
       y: rect.top + a.y + ((x + 10) * (b.y - a.y) + (y + 10) * (d.y - a.y)) / 20,

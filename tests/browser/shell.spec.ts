@@ -34,9 +34,12 @@ test("keyboard menus, unavailable commands and dialogs return focus", async ({ p
   await file.press("ArrowDown");
   const first = page.getByRole("menuitem", { name: "New project" });
   await expect(first).toBeFocused();
-  await expect(first).toBeDisabled();
+  await expect(first).toBeEnabled();
+  await page.keyboard.press("End");
+  const unavailable = page.getByRole("menuitem", { name: "Export netlist" });
+  await expect(unavailable).toBeDisabled();
   await page.keyboard.press("Enter");
-  await expect(first).toBeFocused();
+  await expect(unavailable).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("menu", { name: "Help" })).toBeVisible();
   await page.keyboard.press("ArrowDown");

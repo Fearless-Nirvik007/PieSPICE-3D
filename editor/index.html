@@ -18,6 +18,9 @@
       PieSPICE <span>3D</span>
     </div>
     <nav aria-label="Application menus"></nav>
+    <button id="project" data-icon="save" aria-label="Save project" aria-keyshortcuts="Control+S Meta+S">
+      <span id="project-name">Untitled</span><span id="unsaved" hidden>Unsaved</span>
+    </button>
     <div id="layout" role="group" aria-label="Panel visibility">
       <button data-icon="left" data-panel="explorer" aria-label="Explorer"></button>
       <button data-icon="bottom" data-panel="output" aria-label="Output"></button>
@@ -135,7 +138,7 @@
         <p class="layer-caption" id="layer-caption">Active layer</p>
         <strong id="layer-name" aria-live="polite"></strong>
         <p id="layer-details"></p>
-        <p class="session-note">All objects reset on reload.</p>
+        <p class="session-note">Save a project copy before reloading.</p>
       </section>
       <section>
         <h2 data-icon="direction">Objects</h2>
@@ -173,6 +176,8 @@
       <button data-icon="close" aria-label="Close" autofocus></button>
     </form>
     <div id="guide">
+      <h3>Local projects</h3>
+      <p>Choose File → Save or press Ctrl+S to download a project copy. Save as lets you change the name. Check your downloads before closing. Choose File → Open project or press Ctrl+O to reopen a .piespice.json file. Only placed objects and finished wires are included. A new or opened project starts with empty undo history.</p>
       <h3>Browse components</h3>
       <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, terminal order and inputs. Press Enter in the search box to inspect the first match.</p>
       <h3>Place and edit components</h3>
@@ -199,7 +204,7 @@
       <p>Select a marker on the active layer or choose it in the inspector. Drag it, or choose Move and pick an empty point. Press Esc to cancel. Use Delete to review removal. Removing a layer also removes its markers. Reloading clears all markers.</p>
       <h3>Manage layers</h3>
       <p>Add a layer in the explorer or Circuit menu. Select a name to inspect that plane. Use the eye to show or hide it. Isolate temporarily shows one layer. Choose Restore to return to prior visibility or Show all to reveal every layer.</p>
-      <p>Rename and delete apply to the active layer. Layers exist only in this session. Reloading starts over with one layer.</p>
+      <p>Rename and delete apply to the active layer. Project copies include all layers. Reloading starts over with one layer.</p>
       <h3>Navigate in 3D</h3>
       <p>Drag empty space to rotate. Shift-drag, middle-drag or use the hand button to pan. Scroll to zoom around the pointer. On touchscreens, use two fingers to pan or pinch. Choose a standard view above the grid. Fit keeps the angle and recenters the grid. Reset camera restores the starting view.</p>
       <h3>Inspect coordinates</h3>
@@ -319,6 +324,22 @@
     <form method="dialog">
       <button autofocus>Cancel</button>
       <button id="confirm-object" class="danger">Delete</button>
+    </form>
+  </dialog>
+  <input type="file" id="open-project" accept=".json,application/json" hidden>
+  <dialog id="project-dialog" aria-labelledby="project-heading" aria-describedby="project-info">
+    <form id="project-form">
+      <h2 id="project-heading"></h2>
+      <p id="project-info"></p>
+      <div id="project-fields">
+        <label for="project-title">Project name</label>
+        <input id="project-title" maxlength="80" autocomplete="off" aria-describedby="project-error">
+        <p id="project-error" role="alert"></p>
+      </div>
+      <div class="project-actions">
+        <button id="project-cancel" type="button">Cancel</button>
+        <button id="project-confirm" type="submit" class="primary"></button>
+      </div>
     </form>
   </dialog>
   <script type="module" src="./main.ts"></script>

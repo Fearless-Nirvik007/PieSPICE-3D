@@ -1,5 +1,7 @@
 # Tests
 
+- `browser/projects.spec.ts` opens the published example, checks browser downloads and fresh sessions, compares the circuit with the Python core and checks malformed input, cancellation and unsaved-edit behavior.
+
 - `browser/history.spec.ts` verifies undo and redo against full circuit records, routed paths and Python revisions. The connectivity, diagnostics, objects, vias and wires suites also check recovery in the running editor.
 
 - `test_diagnostics.py` checks ideal DC topology against explicit expectations. `browser/diagnostics.spec.ts` exercises the live report, cross-layer navigation, source edits, repair and agreement with the core.

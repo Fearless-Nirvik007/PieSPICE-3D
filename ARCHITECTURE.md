@@ -15,6 +15,12 @@ The [Python circuit core](core/README.md) holds immutable, versioned snapshots. 
 
 The core checks record structure and reference integrity when a snapshot is constructed or exchanged in memory. Its content revision includes component orientation, ordered terminals and SI values. Camera and marker state remain outside the model. Each editor layer has a UUID alongside its short numeric label. Components and ordered terminals receive stable UUIDs on creation. The editor can assemble a schema 1 snapshot of committed components and all layers, including hidden ones. Source terminal order stays fixed as + then − through rotation and signed voltage changes. Ground has one pin named 0 and no numeric parameters. A test checks the snapshot against the Python library. The standalone editor has no running Python service.
 
+## Local project files
+
+[Project format 1](docs/project-format.md) embeds a schema 1 circuit snapshot and separate drawing, stack and view data. The editor downloads a local JSON copy. The [file reader](editor/project-format.ts) rejects invalid record shapes and ambiguous numeric or duplicate-field inputs. The [project loader](editor/project.ts) builds a detached graph, resolving device terminals and via contacts by ID. It checks layer membership, placement, counters, drawing order, routes, parameter units and the built-in catalog before installation.
+
+The [File commands](editor/project-panel.ts) request confirmation before replacing a changed drawing. A successful load replaces the existing stack and object collections, clears history, selection, previews and trace, recomputes connections and restores both projections. UI layout preferences remain browser-local. The change indicator compares committed circuit and drawing content with the last opened or downloaded snapshot, excluding counters and view changes. Download completion is outside the editor’s control.
+
 ## Component library
 
 The [built-in catalog](models/components.json) is the only source of component kind keys, terminal order, parameter rules and preview text. The editor bundles this data into the offline HTML and supplies symbol geometry. The Python [library](core/library.py) reads the same file relative to the source package. The browser can inspect the catalog without running Python.
@@ -40,7 +46,7 @@ The editor uses right-handed schematic coordinates. X and Y span the horizontal 
 
 ### Layers
 
-The editor owns a session-only stack ordered by increasing Z. Identifiers increase monotonically within the session. Names and visibility can change independently of identity and height. Isolation temporarily overrides the hidden flags. Active-layer grid inspection is independent of drawing order. The five-unit display interval carries no physical or electrical assumptions.
+The editor owns a project stack ordered by increasing Z. Identifiers increase monotonically within the session. Names and visibility can change independently of identity and height. Isolation temporarily overrides the hidden flags. Active-layer grid inspection is independent of drawing order. The five-unit display interval carries no physical or electrical assumptions.
 
 ### Session edit history
 
@@ -54,7 +60,7 @@ The last 100 edits are retained. A new change clears the redo stack. Empty chang
 
 Each committed wire has a UUID and a pair of ordered terminal references. The editor accepts two distinct pins of committed components on the active layer, rejects repeat pairs in either order and permits multiple wires to share a pin. Moving or rotating a part reprojects the same pins. Deleting a part or layer removes its wires in the same update.
 
-Grid waypoints and bend direction belong to the session drawing. Only the wire UUID and the two endpoint UUIDs enter the schema 1 snapshot. Drafts, crossings and bends alone never add contacts. An explicit junction command uses the active layer and snapped route points to offer wires to split. Confirmation replaces the selected paths with sections sharing a new junction UUID. Other paths remain independent.
+Grid waypoints and bend direction belong to the project drawing. Only the wire UUID and the two endpoint UUIDs enter the schema 1 snapshot. Drafts, crossings and bends alone never add contacts. An explicit junction command uses the active layer and snapped route points to offer wires to split. Confirmation replaces the selected paths with sections sharing a new junction UUID. Other paths remain independent.
 
 ### Electrical connectivity
 
@@ -76,7 +82,7 @@ Moving the via changes the shared XY. Editing membership retains existing contac
 
 ### Direction markers
 
-Both cameras project a single collection of session annotations. Each marker belongs to a layer by reference and has integer XY coordinates and an angle in quarter turns expressed in degrees. Its Z comes from that layer. The active layer limits picking and occupancy checks. A drag preview changes only the display until a valid drop. Changing active layers clears selection and removing a layer discards its markers. Session marker labels have no role in circuit identity, connectivity or solver input.
+Both cameras project a single collection of project annotations. Each marker belongs to a layer by reference and has integer XY coordinates and an angle in quarter turns expressed in degrees. Its Z comes from that layer. The active layer limits picking and occupancy checks. A drag preview changes only the display until a valid drop. Changing active layers clears selection and removing a layer discards its markers. Session marker labels have no role in circuit identity, connectivity or solver input.
 
 ### Camera navigation
 

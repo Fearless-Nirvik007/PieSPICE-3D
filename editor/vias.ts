@@ -3,15 +3,15 @@ import type { GridPoint } from "./coordinates";
 
 // One position for the whole column. Each landing is a separate wire endpoint.
 export class Via {
-  readonly id = crypto.randomUUID();
   contacts: ViaContact[];
   x: number;
   y: number;
 
-  constructor(readonly name: string, layers: readonly Layer[], point: GridPoint) {
+  constructor(readonly name: string, layers: readonly Layer[], point: GridPoint,
+    readonly id: string = crypto.randomUUID(), contacts?: readonly string[]) {
     this.x = point.x;
     this.y = point.y;
-    this.contacts = layers.map(layer => new ViaContact(this, layer));
+    this.contacts = layers.map((layer, i) => new ViaContact(this, layer, contacts?.[i]));
   }
 
   get label() {
@@ -25,11 +25,10 @@ export class Via {
 
 export class ViaContact {
   readonly type = "via";
-  readonly id = crypto.randomUUID();
   readonly angle = 0;
   readonly terminals;
 
-  constructor(readonly via: Via, readonly layer: Layer) {
+  constructor(readonly via: Via, readonly layer: Layer, readonly id: string = crypto.randomUUID()) {
     this.terminals = [{ id: this.id, name: "L" + layer.id }] as const;
   }
 

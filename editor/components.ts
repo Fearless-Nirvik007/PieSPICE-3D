@@ -23,6 +23,11 @@ export type Component = ComponentValues & {
   angle: number;
 };
 
+export function validReference(name: string, prefix: string) {
+  return name.length <= 24 && name.toUpperCase().startsWith(prefix) &&
+    /^[a-z0-9_]+$/i.test(name.slice(prefix.length));
+}
+
 export function createComponent(values: ComponentValues, layer: Layer, point: GridPoint, angle = 0): Component {
   return {
     ...values, layer, x: point.x, y: point.y, angle,

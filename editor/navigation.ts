@@ -203,6 +203,16 @@ export function installNavigation(
     get view() { return view; },
     get planar() { return view === plan; },
     fit, modes,
+    cameras() {
+      return { planar: view === plan, preset: selector.value, spatial: { ...spatial }, plan: { ...plan } };
+    },
+    restore(cameras: { planar: boolean; preset: string; spatial: typeof spatial; plan: typeof plan }) {
+      switchView(cameras.planar);
+      Object.assign(spatial, cameras.spatial);
+      Object.assign(plan, cameras.plan);
+      selector.value = cameras.preset;
+      panMode(false);
+    },
     resetLayout() {
       switchView(false);
       Object.assign(plan, viewFor("Top"));

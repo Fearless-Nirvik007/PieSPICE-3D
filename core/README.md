@@ -1,6 +1,6 @@
 # Circuit core
 
-The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. Project files, editor integration and solver jobs are separate roadmap steps.
+The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. Solver jobs are a separate roadmap step.
 
 ## Build and revise a circuit
 
@@ -76,7 +76,7 @@ Call `check_circuit(circuit)` from `core.diagnostics`. It validates the built-in
 
 ## Exchange and revisions
 
-`to_json()` and `from_json()` exchange circuit records in memory. All schema fields are mandatory on input, including IDs and empty collections. Unexpected fields, duplicate keys and unknown versions fail validation. Application project files will also need workspace data.
+`to_json()` and `from_json()` exchange circuit records in memory. All schema fields are mandatory on input, including IDs and empty collections. Unexpected fields, duplicate keys and unknown versions fail validation. Read the nested `circuit` record when exchanging data with a complete project. The editor validates workspace metadata separately.
 
 `revision` is the SHA-256 digest of the Python model's normalized JSON representation including schema version and IDs. Collections are sorted by ID, parameters by name and via contacts by junction ID for this calculation. Terminal order is preserved. Renames, moves and value changes produce a new revision. Restoring identical content restores its revision. Electrically equivalent circuits can have different revisions. Future result mapping must also account for analysis settings and solver inputs.
 

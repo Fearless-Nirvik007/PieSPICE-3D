@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 17 of 80.** The offline editor supports wiring resistors, independent DC voltage sources and ground on the active layer in both views.
+**Step 18 of 80.** Vias connect explicitly selected layers in the offline editor. Wire each contact separately on its layer.
 
 | Step | Completed work |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 15 | Added resistor placement and editing, explicit resistance conversion, stable pin IDs and shared 3D and 2D state. Added category search and the library expansion plan. |
 | 16 | Added placement and editing for signed DC voltage sources and ground with stable ordered pins across layers and projections. |
 | 17 | Added same-layer pin-to-pin wiring, orthogonal routes with optional bends, wire inspection, deletion and snapshot exchange. |
+| 18 | Added via placement, explicit contact layers, same-layer wiring to pads, shared movement, editing, deletion and junction exchange with Python. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -56,4 +57,6 @@ Step 17 passed lint, strict TypeScript, 66 Python model and library tests, two i
 
 The initial Step 17 Ubuntu run reported a 262.2 pixel discrepancy after hiding a layer. A forced refit reproduced the same offset when the test held a detached SVG wire. Sampling the current wire and its pin together from the persistent viewport measured less than 0.0001 pixel locally. The regression check now uses that viewport and keeps the original 0.01 pixel limit. No drawing code changed for this correction.
 
-**Next step upon request** — Step 18. Connect layers with vias.
+Step 18 passed strict TypeScript, lint, 66 Python circuit and library tests, two independent ngspice references and 67 browser tests each in Chrome and Edge. Type checking initially caught assignments to read-only via contact geometry. Moves now update the shared column and rotation is disabled for vias. The first hidden-layer check used the visible caption instead of the accessible button name. The corrected check passed. A three-layer snapshot with the middle layer skipped round-tripped through Python. A two-layer drawing with two vias was inspected in both views. Touch was emulated. These checks do not validate a simulation of the drawing.
+
+**Next step upon request** — Step 19. Detect electrical connectivity and junctions.

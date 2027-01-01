@@ -1,11 +1,12 @@
 # Known limitations
 
 - Placement covers resistors, independent DC voltage sources and ground. Pins, polarity signs and labels can overlap at low zoom or shallow viewing angles. Use 2D to inspect them. Coincident points alone create no connection.
-- Layers, components, wires and non-electrical markers reset on reload. Project files and undo are future steps. Each session starts with one layer.
+- Layers, components, wires, vias and non-electrical markers reset on reload. Project files and undo are future steps. Each session starts with one layer.
 - Markers and their labels can overlap at low magnification or shallow angles. Choose a marker in the inspector or zoom in. An arrow pointing along the viewing ray appears as a square inside the marker.
 - Inspection targets only the active plane and pauses when it is edge-on. Near edge-on angles can make individual grid points difficult to distinguish. Choose 2D layer to inspect a single plane. Labels can be omitted to avoid overlap.
 - Camera navigation is session-only. Extreme zoom or pan can move the grid out of view. Fit restores the frame at the current angle.
-- Wires join pins on a single layer. Routes can overlap parts or other wires. Use bends to avoid obstacles and the Objects list to distinguish overlapping wires. Redraw a wire to change a finished route. No automatic junctions, vias or circuit error checks yet.
+- Wires join pins on a single layer. Routes can overlap parts or other wires. Use bends to avoid obstacles and the Objects list to distinguish overlapping wires. Redraw a wire to change a finished route. No automatic junctions or circuit error checks yet.
+- Via pads are explicit. Only visible contacts are drawn. A via can appear as a single pad in an isolated or planar view. Select it to inspect all contact layers. The editor blocks overlapping vertical spans at the same XY and requires a free object center at every landing. These are schematic placement rules.
 - The offline workspace has no solver integration or validated results. Disabled commands indicate future features.
 - Local layout preferences depend on browser storage. Moving the file, switching browsers or restricting local storage may reset them. Narrow displays stack secondary panels and can require scrolling.
 - The CI job targets Ubuntu. Testing on one Windows workstation and a hosted runner cannot establish support for every operating system or graphics driver.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added interlayer via placement, layer selection, editing and movement in both views. Same-layer wires can now terminate at via contacts. The inspector shows wires per layer and deletion warnings include affected wires on other layers.
+
 - Measure wire endpoints and pins together after a camera redraw to avoid stale SVG coordinates in browser checks.
 
 - Enabled same-layer pin-to-pin wires in the 3D and 2D editors. Added bend previews, overlapping pin selection, endpoint inspection and confirmed wire removal. Checked wire snapshots against the Python core.

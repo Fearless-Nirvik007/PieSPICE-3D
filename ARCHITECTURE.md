@@ -46,7 +46,13 @@ The editor owns a session-only stack ordered by increasing Z. Identifiers increa
 
 Each committed wire has a UUID and a pair of ordered terminal references. The editor accepts two distinct pins of committed components on the active layer, rejects repeat pairs in either order and permits multiple wires to share a pin. Moving or rotating a part reprojects the same pins. Deleting a part or layer removes its wires in the same update.
 
-Grid waypoints and bend direction belong to the session drawing. Only the wire UUID and the two terminal UUIDs enter the schema 1 snapshot. Drafts, crossings and bends never add contacts. The editor has no net extraction or via placement yet.
+Grid waypoints and bend direction belong to the session drawing. Only the wire UUID and the two endpoint UUIDs enter the schema 1 snapshot. Drafts, crossings and bends never add contacts. Net extraction remains pending.
+
+### Interlayer vias
+
+A via owns one XY position and one contact per selected layer, sorted by height. Each contact is a selectable wire endpoint on its own layer. The model snapshot represents the contact as a junction and the via as an explicit list of those junction IDs. No synthetic components or wires are created. Intervening layers have no contact unless selected. Visibility does not change the snapshot.
+
+Moving the via changes the shared XY. Editing membership retains existing contact IDs and refuses to drop a wired contact. Deletion removes the via, its junctions and all incident wires together. A layer deletion keeps a reduced via when at least two contacts survive. Otherwise the whole via and its remaining wires are removed after the layer warning.
 
 ### Direction markers
 

@@ -1,11 +1,32 @@
 # Using the PieSPICE 3D workspace
 
-**Step 17** supports placing, editing and wiring resistors, independent DC voltage sources and ground in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components and wires.** Project saving, vias and simulation are pending.
+**Step 18** adds vias to connect selected layers in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires and vias.** Project saving, net extraction and simulation are pending.
+
+## Connect layers with vias
+
+1. Choose **Add layer** to create at least two layers. Start on a layer that needs a contact. Choose **Via** on the toolbar, in **Connections** or under **Place**. With the grid focused, press **B**.
+2. Check each layer to join. The active layer stays checked. With two layers both start checked. With more layers, choose at least one additional layer. A via from L1 to L3 can pass through L2 without touching it. Include L2 explicitly if it should participate.
+3. Choose **Choose position**. Click or tap a grid point, or use arrows and **Enter**. **Esc** discards the preview. Choose a position free of object centers on every contacted layer. Overlapping via spans at the same XY are blocked.
+4. Use **Wire** on each contacted layer to join a pin to the circular pad. A wire can also join two via pads on the same layer. Matching coordinates alone never create a connection. If a component pin and via pad coincide, use the pin chooser to identify each endpoint.
+5. Select a pad, the column in the 3D view, or the via in **Objects** on a contacted layer. The inspector lists all contact layers and their wires, including hidden ones. The 2D view shows only the active pad and identifies its via. In 3D, the shaft joins the visible pads. Use **Show all** to see the full span.
+6. Drag a pad or use **M** to move the entire via. **E** changes its contact layers. Remove any wires from a contact before unchecking it. To drop the active contact, first switch to another retained contact layer and reselect the via.
+7. **Delete** removes a via and all its attached wires after confirmation. Deleting a layer removes its contacts and local wires. A via with at least two remaining contacts survives. Otherwise the confirmation lists the via and any attached wires that would be lost on other layers.
+
+### Try a two-layer drawing
+
+On L1 place V1 (200 mV) at (−6, 0) and GND1 at (−6, −5). On L2 place R1 (10 kΩ) at (4, 3) and R2 (30 kΩ) at (4, −3). Use **Shift+R** once for each two-pin component so its first pin faces up. Create two vias spanning L1 and L2 at (−2, 5) and (−2, −5), respectively.
+
+| Layer | First wire | Second wire | Third wire |
+| --- | --- | --- | --- |
+| L1 | V1.+ to Via 1 | V1.- to GND1.0 | GND1.0 to Via 2 |
+| L2 | Via 1 to R1.1 | R1.2 to R2.1 | R2.2 to Via 2 |
+
+Inspect each via in both views. Each should have one attached wire on each layer. This exercise checks the drawing only.
 
 ## Wire two pins on a layer
 
 1. Place components on the same layer. Once it contains two or more pins, choose **Wire** in the toolbar, **Connections** or **Place**, or press **L** with the grid focused.
-2. Click or tap the first pin. The status line identifies it by component and terminal. For example, `V1.+` is the positive terminal of V1. If pins coincide, choose the intended pin in the dialog.
+2. Click or tap the first component pin or via contact. The status line identifies it by component and terminal. For example, `V1.+` is the positive terminal of V1. If pins coincide, choose the intended pin in the dialog.
 3. Follow the dashed preview to a second pin and click it to finish. For a custom route, click empty grid points along the way. **R** or **Rotate** swaps the order of the next horizontal and vertical segments. **Backspace** takes back the last point. Press **Esc** or select another tool to discard the draft.
 4. For precise keyboard wiring, move with arrow keys and press **Enter** at each pin or bend. Zoom in or switch to 2D if targets are close. A layer change cancels the preview.
 5. Select a wire on the grid or choose its W number under **Objects**. The inspector identifies both endpoints. **Delete** asks for confirmation. To reroute a finished wire, delete and redraw it. Moving or rotating a component keeps its wires attached. Deleting a component removes its attached wires after confirmation.

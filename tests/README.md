@@ -1,5 +1,7 @@
 # Tests
 
+- `browser/vias.spec.ts` checks explicit via contacts, hidden and skipped planes, moves, edits, deletion, emulated touch and Python model exchange.
+
 - `browser/wires.spec.ts` checks same-layer routing, terminal identity, wire lifecycle, a four-wire divider drawing and explicit wire exchange with Python.
 
 - `browser/sources.spec.ts` checks signed DC inputs, pin identity and polarity, ground references and mixed-component snapshots across layers.

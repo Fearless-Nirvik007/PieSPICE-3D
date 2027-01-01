@@ -13,7 +13,11 @@ These are analytical examples from Ohm’s law. No memory-device parameters or e
 
 ## Schematic wires
 
-A wire records a pair of explicitly chosen terminals on a single layer. The drawing supplies no physical length, resistance, capacitance or delay. Crossing lines and coincident positions alone have no electrical effect. Wire routing does not calculate currents or node voltages.
+A wire records a pair of explicitly chosen component terminals or via contacts on a single layer. The drawing supplies no physical length, resistance, capacitance or delay. Crossing lines and coincident positions alone have no electrical effect. Wire routing does not calculate currents or node voltages.
+
+## Ideal vias
+
+The ideal via convention is equal potential at all explicitly listed contacts. A skipped layer has no contact. The schematic XY position, displayed pad diameter and vertical layer spacing specify no physical dimensions, material properties or parasitics. Step 18 stores the intended contacts. The editor does not yet solve for voltages or via currents.
 
 ## Built-in component assumptions
 

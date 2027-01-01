@@ -1,3 +1,4 @@
+import type { ChangeSet } from "./history";
 import { limit, type GridPoint, type gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { componentRecord, pinOffset, type Component } from "./components";
@@ -31,8 +32,36 @@ export class WorkspaceObjects {
   private nextWire = 1;
   private wires: Wire[] = [];
   selected?: WorkspaceItem;
+  selectedWire?: Wire;
 
   constructor(private stack: LayerStack) {}
+
+  track(changes: ChangeSet) {
+    changes.list(() => this.items, items => this.items = items);
+    changes.list(() => this.vias, vias => this.vias = vias);
+    changes.list(() => this.wires, wires => this.wires = wires);
+    for (const item of this.items) {
+      changes.field(item, "x");
+      changes.field(item, "y");
+      changes.field(item, "angle");
+      if (item.type === "marker" || item.type === "junction") continue;
+      changes.field(item, "name");
+      if (item.type === "resistor") changes.field(item, "ohms");
+      if (item.type === "source") changes.field(item, "volts");
+    }
+    for (const via of this.vias) {
+      changes.field(via, "x");
+      changes.field(via, "y");
+      changes.list(() => via.contacts, contacts => via.contacts = contacts);
+    }
+    // Splitting replaces whole routes. Committed bends and pins are immutable.
+    for (const wire of this.wires) {
+      changes.field(wire, "start");
+      changes.field(wire, "end");
+      changes.field(wire, "bends");
+      changes.field(wire, "xFirst");
+    }
+  }
 
   get active() {
     const contacts = this.vias.flatMap(via => via.contacts.filter(c => c.layer === this.stack.active));
@@ -70,6 +99,7 @@ export class WorkspaceObjects {
 
   removeWire(wire: Wire) {
     this.wires = this.wires.filter(other => other !== wire);
+    if (this.selectedWire === wire) this.selectedWire = undefined;
   }
 
   attached(item: WorkspaceItem) {
@@ -205,6 +235,7 @@ export class WorkspaceObjects {
     const exists = (pin: Pin) => pin.part.type !== "via" || contacts.has(pin.part);
     this.wires = this.visibleWires(this.stack.layers).filter(w => exists(w.start) && exists(w.end));
     if (this.selected && !this.active.includes(this.selected)) this.selected = undefined;
+    if (this.selectedWire && !this.activeWires.includes(this.selectedWire)) this.selectedWire = undefined;
   }
 
   at(point: GridPoint) {

@@ -144,6 +144,16 @@ test("crossings stay separate until confirmed, trace splits on deletion and foll
   await expect(summary(page)).toHaveText("1 net · 1 branch point");
   await expect(page.locator(".junction.selected .branch")).toHaveCount(1);
   await expect(members(page)).toContainText("J5 · Branch");
+  const ids = () => page.locator(".wire, .junction circle").evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute("data-id")).sort());
+  const split = await ids();
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".wire.traced")).toHaveCount(1);
+  await expect(summary(page)).toHaveText("2 nets · 0 branch points");
+  await expect(page.locator(".junction")).toHaveCount(4);
+  await page.keyboard.press("Control+y");
+  await expect(page.locator(".wire.traced")).toHaveCount(4);
+  expect(await ids()).toEqual(split);
   await page.keyboard.press("3");
   await expect(page.locator(".ruler")).toHaveCount(0);
   await page.locator("#object-list").selectOption("W1");

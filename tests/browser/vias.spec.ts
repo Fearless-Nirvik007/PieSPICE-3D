@@ -127,6 +127,12 @@ test("three-layer picking, cancellation, 2D visibility and editing preserve expl
   await button(page, "Apply changes").click();
   await keys(page, "3");
   await expect(pads(page)).toHaveCount(3);
+  const middle = page.locator('.landing[data-layer="2"]');
+  const middleId = await middle.getAttribute("data-id");
+  await button(page, "Undo").click();
+  await expect(middle).toHaveCount(0);
+  await button(page, "Redo").click();
+  await expect(middle).toHaveAttribute("data-id", middleId!);
   await expect(page.locator(".via")).toHaveAttribute("data-id", id);
   await expect(page.locator('.landing[data-layer="3"]')).toHaveAttribute("data-id", ids[1]!);
   await button(page, "Isolate").click();
@@ -190,6 +196,16 @@ test("moving a via keeps wires on both planes aligned and deletion warns about r
   await expect(page.locator(".via, .wire, .wired")).toHaveCount(0);
   await expect(page.locator(".resistor")).toHaveCount(1);
   await expect(page.locator("#place-via")).toBeDisabled();
+  await button(page, "Undo").click();
+  await expect(page.locator(".landing.wired")).toHaveCount(2);
+  await expect(page.locator(".resistor")).toHaveCount(2);
+  expect(await page.locator(".wire").evaluateAll(nodes => nodes.map(n => n.getAttribute("data-id")))).toEqual(before);
+  await expect(page.locator("#object-details")).toContainText("Y 5");
+  await button(page, "Undo").click();
+  await expect(page.locator("#object-details")).toContainText("Y 0");
+  await button(page, "Redo").click();
+  await button(page, "Redo").click();
+  await expect(page.locator(".via, .wire, .wired")).toHaveCount(0);
 });
 
 test("deleting one of three contacts retains the other two and their wires", async ({ page }) => {
@@ -220,6 +236,11 @@ test("deleting one of three contacts retains the other two and their wires", asy
   await button(page, "Delete").click();
   await expect(page.locator(".wire, .via")).toHaveCount(0);
   await expect(page.locator(".resistor")).toHaveCount(1);
+  await button(page, "Undo").click();
+  await expect(pads(page)).toHaveCount(2);
+  await button(page, "Undo").click();
+  await expect(pads(page)).toHaveCount(3);
+  await expect(page.locator(".wire")).toHaveCount(1);
 });
 
 test("touch placement and selection fit a narrow viewport", async ({ browser }) => {
@@ -239,6 +260,10 @@ test("touch placement and selection fit a narrow viewport", async ({ browser }) 
   await button(page, "3D stack").tap();
   await expect(pads(page)).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await button(page, "Undo").tap();
+  await expect(pads(page)).toHaveCount(0);
+  await button(page, "Redo").tap();
+  await expect(pads(page)).toHaveCount(2);
   await page.reload();
   await expect(page.locator(".via")).toHaveCount(0);
   await page.close();

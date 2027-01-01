@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+History tests traverse a multilayer edit sequence in both directions, comparing every circuit snapshot and routed path exactly. The Python core independently reads the original and undone snapshots and compares their revisions. Browser tests cover one-step drags and wire splits, layer deletion with remote wires, via contact edits, diagnostics and trace refresh, text editing, selection, menus, emulated touch, the 100-edit limit, branching, rejected edits and reload. These checks verify editing and identity preservation. They do not run the drawing through a solver.
+
 DC diagnostic tests cover missing devices and ground, floating groups, open pins, unused contacts, bypasses and loops of ideal sources. Equal and conflicting parallel sources must both fail. A parallel resistor control must pass. Compare exact severity, rule code and target IDs between Python and TypeScript. The browser tests also repair and reopen the [two-layer divider](docs/workspace.md#try-a-two-layer-drawing), locate a hidden fault, edit a shorted source to zero and check that previews and solver output remain separate. A pass establishes behavior on these drawings only.
 
 Connectivity tests compare the Python graph traversal with the TypeScript disjoint sets for a divider, a split, a skipped plane, via branches and a junction split at a bend. Independent expectations cover empty circuits, shared ground, isolated pins, cyclic wiring, named anchors and reordered contacts. Browser checks exercise tracing, edits, cancellation, partial and full junctions, hidden contacts and emulated touch. No simulator consumes these groups yet.

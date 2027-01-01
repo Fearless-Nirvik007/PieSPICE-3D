@@ -2,6 +2,8 @@
 
 `library.ts` imports the [component catalog](../models/components.json) at build time. It searches names, categories, prefixes and units. Each enabled preview and its Place menu entry use the same command.
 
+`history.ts` records reversible drawing changes. Wrap a new committed operation in `history.edit` and register new mutable fields or ordered collections in the relevant `track` method. Nested mutable records need their own tracking or replacement as a whole. Keep previews outside the operation. See [session edit history](../ARCHITECTURE.md#session-edit-history).
+
 `objects.ts` stores markers, components, wires and vias and builds circuit snapshots. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
 
 `diagnostics.ts` checks the DC topology of a committed drawing. `check-panel.ts` displays findings, keeps the visible report current and links a representative endpoint to layer selection and net tracing. No Python service is required by the offline editor.

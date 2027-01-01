@@ -1,3 +1,5 @@
+import type { ChangeSet } from "./history";
+
 // Schematic positions only. No conductor or device is implied by a plane.
 export type Layer = { readonly id: number; readonly uuid: string; readonly z: number; name: string; hidden: boolean };
 const spacing = 5;
@@ -14,6 +16,14 @@ export class LayerStack {
   get isolated() { return this.solo; }
   get visible() {
     return this.solo ? [this.current] : this.rows.filter(layer => !layer.hidden);
+  }
+
+  track(changes: ChangeSet) {
+    changes.list(() => this.rows, rows => {
+      this.rows = rows;
+      if (rows.length === 1) this.solo = false;
+    });
+    for (const layer of this.rows) changes.field(layer, "name");
   }
 
   add() {

@@ -25,8 +25,8 @@
     </div>
   </header>
   <div class="tools" role="group" aria-label="Circuit tools">
-    <button data-icon="undo" aria-label="Undo" disabled></button>
-    <button data-icon="redo" aria-label="Redo" disabled></button>
+    <button id="undo" data-icon="undo" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled></button>
+    <button id="redo" data-icon="redo" aria-label="Redo" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" disabled></button>
     <i></i>
     <button data-icon="pointer" id="select-object" title="Select or drag an object">Select</button>
     <button data-icon="direction" id="place-marker" title="Place a non-electrical direction marker">Marker</button>
@@ -181,6 +181,8 @@
       <h3>Connect layers with a via</h3>
       <p>Add a second layer. Choose Via or press B on the grid. Check the layers to join, choose a position and click or press Enter. Only checked layers get contacts. Use Wire on each layer to join the contact to a pin.</p>
       <p>Select a via contact to see all its layers. Press E to edit the contacts or M to move the whole via. Deleting a via removes its attached wires on every layer.</p>
+      <h3>Undo and redo</h3>
+      <p>Use the toolbar arrows or Edit menu to undo or redo the last 100 drawing edits in this session. A layer deletion and its attached wires count as one edit. Undo and redo leave the current tool and discard unfinished previews. A new edit clears redo. Reloading clears the drawing and its history.</p>
       <h3>Check wiring</h3>
       <p>Choose Check to inspect every layer, including hidden ones. Errors flag missing devices or DC constraints. Warnings can be intentional. Choose a layer and pin in the report to leave the current tool, select the object and trace its net. The report updates as you edit. These checks cannot verify your intended circuit or predict its behavior.</p>
       <h3>Trace nets and join wires</h3>
@@ -213,6 +215,7 @@
       <p>Netlist will show the input to ngspice. Results will hold measurements and plots. Log will show solver messages. This build cannot generate a netlist or run a circuit.</p>
     </div>
     <div id="shortcuts">
+      <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>
       <dl></dl>
       <p>On the grid, J places a junction and T opens net tracing.</p>
       <p>Press B on the grid to place a via. Press E on a selected via to change its contact layers.</p>

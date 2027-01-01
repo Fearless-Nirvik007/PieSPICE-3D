@@ -98,6 +98,11 @@ test("two-layer divider flags a hidden island and clears after both via wires ar
   await page.locator("#grid").press("Delete");
   await page.locator("#confirm-object").click();
   await expect(report(page)).toHaveText("0 errors · 2 warnings");
+  await button(page, "Undo").click();
+  await expect(report(page)).toHaveText("No wiring issues found");
+  await expect(button(page, "Restore")).toBeVisible();
+  await button(page, "Redo").click();
+  await expect(report(page)).toHaveText("0 errors · 2 warnings");
 });
 
 test("a grounded single-layer source changes from shorted to redundant when edited", async ({ page }) => {
@@ -114,6 +119,10 @@ test("a grounded single-layer source changes from shorted to redundant when edit
   await page.locator("#component-value").fill("0");
   await button(page, "Apply changes").click();
   await expect(issue(page, "shorted_source")).toHaveCount(0);
+  await expect(issue(page, "redundant_source")).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(issue(page, "shorted_source")).toHaveCount(1);
+  await page.keyboard.press("Control+y");
   await expect(issue(page, "redundant_source")).toHaveCount(1);
 });
 

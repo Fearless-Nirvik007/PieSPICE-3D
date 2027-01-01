@@ -1,6 +1,22 @@
 # Using the PieSPICE 3D workspace
 
-**Step 20** adds wiring checks for the entire stack in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires, junctions and vias.** Project saving and simulation are pending.
+**Step 21** adds a shared edit history for both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires, junctions and vias.** Project saving and simulation are pending.
+
+## Undo and redo
+
+Use the arrows at the start of the toolbar or choose **Edit → Undo** or **Edit → Redo**. Hover over an arrow to see the next action. The footer confirms the action after it runs.
+
+| Action | Windows and Linux | macOS |
+| --- | --- | --- |
+| Undo | Ctrl+Z | Cmd+Z |
+| Redo | Ctrl+Y or Ctrl+Shift+Z | Cmd+Shift+Z |
+
+- The last 100 committed drawing edits are available in this session. A drag, a complete wire with bends, a junction split or a deletion with attached wires each count as one edit. Layer creation, renaming, device parameters, markers and via contacts also participate.
+- The editor returns to the layer of the edit. It can reveal that layer and refit the visible stack. You can undo a 3D edit in 2D. Camera adjustments, layer visibility, selection and checks do not consume history.
+- **Esc** cancels a preview. **Backspace** steps back along an unfinished wire. Using an available Undo or Redo command drops any preview and applies the history action. Text fields keep browser editing shortcuts.
+- A new committed edit clears Redo. Failed, cancelled or unchanged edits leave Redo available. Reloading clears the history. Layer and object numbers can have gaps after undo.
+
+To try it, complete the [two-layer divider](#try-a-two-layer-drawing), choose **Check** and delete L1. The remaining resistors have no ground. Undo once to restore the source, ground, both vias and the affected wires. The report should clear. Redo should bring back the same missing-ground error.
 
 ## Check connections
 
@@ -109,7 +125,7 @@ Use a marker to record a location and orientation on one layer. The arrow has no
 2. Click a marker, press **Enter** at its grid point or choose it under **Objects** in the inspector. Check the layer, XYZ and angle there. Other visible layers appear dimmed. Switch the active layer to edit their markers.
 3. Drag the marker to a new point and release. Alternatively choose **Move** or press **M**, then click a destination or use the arrows and **Enter**. The position snaps to whole schematic units. An occupied destination or a drop outside the grid preserves the original position.
 4. Choose **Rotate** or press **R** for a quarter turn from +X toward +Y. **Shift+R** reverses the turn. The orientation belongs to the layer and stays fixed as the camera rotates.
-5. **Esc** cancels an edit or clears the selection. **Delete** opens a confirmation with Cancel focused. Deleting a layer removes all its markers after confirmation. There is no undo yet.
+5. **Esc** cancels an edit or clears the selection. **Delete** opens a confirmation with Cancel focused. Deleting a layer removes all its markers after confirmation. Undo restores the layer and its contents in one action.
 
 With the grid focused, shortcuts act on the selected marker. Drag empty space to navigate. When markers overlap on screen, zoom in or use the inspector. The inspector works even when the plane is edge-on and pointer editing pauses.
 

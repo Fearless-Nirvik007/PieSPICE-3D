@@ -1,5 +1,7 @@
 # Tests
 
+- `browser/history.spec.ts` verifies undo and redo against full circuit records, routed paths and Python revisions. The connectivity, diagnostics, objects, vias and wires suites also check recovery in the running editor.
+
 - `test_diagnostics.py` checks ideal DC topology against explicit expectations. `browser/diagnostics.spec.ts` exercises the live report, cross-layer navigation, source edits, repair and agreement with the core.
 
 - `test_connectivity.py` checks conductor groups, ground, aliases, splits, cyclic paths and via ordering. `browser/connectivity.spec.ts` compares independent Python and TypeScript results and checks junction placement, crossings and net tracing in both views.

@@ -1,4 +1,6 @@
-import catalog from "../models/components.json";
+import catalog from "../models/components.json" with { type: "json" };
+import { resistor } from "./resistors";
+import type { Command } from "./menus";
 
 type Part = typeof catalog.components[number];
 type SymbolDrawing = { path: string; pins: [number, number][] };
@@ -40,7 +42,10 @@ function drawSymbol(part: Part) {
 }
 
 function showDetails(part: Part) {
+  byId("place-resistor").hidden = part !== resistor;
+  byId("preview-only").hidden = part === resistor;
   byId("part-title").textContent = part.name;
+  byId("part-category").textContent = part.category;
   drawSymbol(part);
   byId("part-equation").textContent = part.equation;
   byId("part-description").textContent = part.description;
@@ -53,7 +58,11 @@ function showDetails(part: Part) {
   document.querySelector<HTMLDialogElement>("#part-dialog")!.showModal();
 }
 
-export function installLibrary(reveal: () => void) {
+export function installLibrary(reveal: () => void, placeResistor: Command) {
+  byId("place-resistor").onclick = () => {
+    document.querySelector<HTMLDialogElement>("#part-dialog")!.close();
+    placeResistor.run();
+  };
   const search = document.querySelector<HTMLInputElement>("#part-search")!;
   const list = byId("part-list");
   const entries = catalog.components.map(part => {
@@ -69,7 +78,7 @@ export function installLibrary(reveal: () => void) {
     button.onclick = () => showDetails(part);
     list.append(button);
 
-    const terms = [part.name, part.prefix, ...part.parameters.flatMap(p =>
+    const terms = [part.name, part.prefix, part.category, ...part.parameters.flatMap(p =>
       [p.name, p.label, p.unit, unitLabel(p.unit)])].join(" ").toLowerCase();
     return { button, terms, prefix: part.prefix.toLowerCase() };
   });
@@ -98,7 +107,7 @@ export function installLibrary(reveal: () => void) {
   filter();
 
   return {
-    names: catalog.components.map(part => part.name),
+    commands: catalog.components.map(part => part === resistor ? placeResistor : part.name),
     browse: { label: "Component library", run() {
       reveal();
       search.focus();

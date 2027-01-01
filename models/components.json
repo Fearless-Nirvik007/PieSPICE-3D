@@ -4,6 +4,7 @@
     {
       "kind": "builtin.resistor.v1",
       "name": "Resistor",
+      "category": "Passive components",
       "prefix": "R",
       "symbol": "resistor",
       "terminals": ["1", "2"],
@@ -16,6 +17,7 @@
     {
       "kind": "builtin.dc_voltage.v1",
       "name": "Voltage source",
+      "category": "Independent sources",
       "prefix": "V",
       "symbol": "source",
       "terminals": ["+", "-"],
@@ -28,6 +30,7 @@
     {
       "kind": "builtin.ground.v1",
       "name": "Ground",
+      "category": "References",
       "prefix": "GND",
       "symbol": "ground",
       "terminals": ["0"],

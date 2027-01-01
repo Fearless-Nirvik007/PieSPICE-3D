@@ -171,6 +171,7 @@ export function installGrid(stack: LayerStack) {
     if (point.x === next.x && point.y === next.y && point.z === stack.active.z) return;
     point = { ...next, z: stack.active.z };
     mark?.(point);
+    objects.cursorChanged();
     values[0].textContent = String(point.x);
     values[1].textContent = String(point.y);
     values[2].textContent = String(point.z);

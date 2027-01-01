@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 14 of 80.** The offline workspace and Python core share a searchable component catalog. The editor previews definitions. Placement is pending.
+**Step 15 of 80.** The offline editor places and edits resistors on the active layer in both views. Voltage source and ground are available for preview.
 
 | Step | Completed work |
 | --- | --- |
@@ -18,6 +18,7 @@
 | 12 | Added selection, grid-snapped movement, quarter turns and confirmed deletion for non-electrical markers in both views. |
 | 13 | Added immutable circuit snapshots, UUIDs, SI parameters, explicit references, revision tracking and checked in-memory JSON exchange. |
 | 14 | Added a shared, read-only library for an ideal resistor, a DC voltage source and ground, with searchable symbol previews and validation of built-in instances. |
+| 15 | Added resistor placement and editing, explicit resistance conversion, stable pin IDs and shared 3D and 2D state. Added category search and the library expansion plan. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -45,4 +46,6 @@ Step 14 passed 38 circuit model tests, 28 library tests, two standalone solver r
 
 The first Step 14 run on main failed the existing camera resize test on Ubuntu. Delaying the resize callback locally reproduced the stale marker measurement and the unexpected origin reading. The test now waits for the plane to redraw and verifies both keyboard coordinates before checking the original pointer target. No production behavior or tolerances changed.
 
-**Next step upon request** — Step 15. Place and edit resistors.
+Step 15 passed 66 Python circuit and library checks, both standalone solver references, lint, strict type checking and 46 tests each in Chrome and Edge. A two-layer editor snapshot round-tripped through the Python core and library. Browser tests include cancelled and invalid edits, pin order, boundary checks and emulated touch. The editor still has no wiring or simulation. Labels can overlap, and reloading clears the session.
+
+**Next step upon request** — Step 16. Add voltage sources and ground.

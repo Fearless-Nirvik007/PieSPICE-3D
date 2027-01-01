@@ -136,6 +136,18 @@ aside .session-note { margin-top: 10px; font-size: 12px; color: var(--dim); }
 #object-list:disabled { color: var(--soft); }
 #object-details { margin-top: 10px; color: var(--accent); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
 #object-details:empty { display: none; }
+#edit-resistor { color: var(--accent); }
+#resistor-dialog form { display: block; }
+#resistor-dialog label { display: block; background: none; border: 0; padding: 0; margin: 16px 0 6px; color: var(--soft); }
+#resistor-dialog input { padding: 10px; background: #0f1824; border: 1px solid #3c536c; border-radius: 6px; }
+#resistor-dialog input[aria-invalid] { border-color: #ffb6ae; }
+#resistance-help, #resistor-error { font-size: 13px; margin-top: 7px; }
+#resistor-error { color: #ffb6ae; }
+#ohms { display: block; color: var(--accent); min-height: 22px; margin-top: 10px; }
+#resistor-dialog form div { display: flex; gap: 8px; justify-content: end; margin-top: 12px; }
+dialog button.primary { background: var(--accent); color: #06201e; font-weight: 600; padding-inline: 14px; }
+dialog button.primary:focus-visible { outline-color: white; outline-offset: 3px; }
+#place-resistor { width: 100%; justify-content: center; }
 #confirm-layer:focus-visible { outline-color: white; outline-offset: 3px; }
 label { width: 100%; padding: 6px 9px; background: #0f1824; color: var(--dim); }
 input { min-width: 0; width: 100%; border: 0; background: transparent; padding: 0; }
@@ -256,6 +268,19 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .direction.selected path { fill: #09322f; }
 .direction.selected .ring { fill: none; stroke-width: 1; }
 #projection .direction text { fill: currentColor; font-weight: bold; text-anchor: start; }
+.resistor { color: #c1d6ff; }
+.resistor.context { opacity: .5; }
+.resistor.selected, .resistor.pending { color: var(--accent); }
+.resistor.pending, .resistor.invalid { opacity: .78; }
+.resistor.invalid { color: #ff9d91; }
+.resistor path, .resistor circle {
+  stroke: currentColor; stroke-width: 2.3; fill: none; stroke-linejoin: round; stroke-linecap: round;
+}
+.resistor .outline { stroke: #0c141f; stroke-width: 5; }
+.resistor circle { fill: #101f2b; }
+.resistor.selected circle { fill: var(--accent); stroke: #0c141f; }
+#projection .resistor text { fill: currentColor; }
+#projection .resistor .value { font-weight: bold; }
 #grid.editing { cursor: crosshair; }
 #grid-help.error { color: #ffb6ae; }
 .tick { fill: #c4d4e5; }

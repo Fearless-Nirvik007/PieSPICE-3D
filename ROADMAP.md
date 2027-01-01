@@ -22,6 +22,8 @@ Each number is a separately authorized step. Follow [progress](PROGRESS.md) for 
 
 ## Phase 3. Circuit design
 
+The long-term library goal is broad coverage of general circuit design and memory research. Keep categories searchable as the catalog grows. Distinguish preview, placement and simulation support for each family. See the [library expansion plan](models/README.md#library-expansion-plan).
+
 13. Define the circuit data model and stable identifiers.
 14. Establish the component library.
 15. Place and edit resistors.

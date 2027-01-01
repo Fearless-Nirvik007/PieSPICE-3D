@@ -24,8 +24,7 @@ test("offline library displays pin order, symbols, equations and required SI inp
     await expect(dialog.locator("#part-prefix")).toHaveText(prefix);
     await expect(dialog.locator("#part-input")).toHaveText(input);
     await expect(dialog.locator("#part-equation")).toHaveText(equation);
-    if (name === "Resistor") await expect(button(page, "Place resistor")).toBeVisible();
-    else await expect(dialog.locator("#preview-only")).toBeVisible();
+    await expect(button(page, "Place " + name.toLowerCase())).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(entry).toBeFocused();
   }
@@ -73,8 +72,10 @@ test("browsing leaves the active layer, marker, results and placement controls u
   await expect(page.getByRole("tabpanel")).toHaveText("No simulation results");
   await expect(button(page, "Run")).toBeDisabled();
   await button(page, "Place").click();
-  await expect(page.getByRole("menuitem", { name: "Resistor", exact: true })).toBeEnabled();
-  for (const name of ["Voltage source", "Ground", "Wire", "Via"]) {
+  for (const name of ["Resistor", "Voltage source", "Ground"]) {
+    await expect(page.getByRole("menuitem", { name, exact: true })).toBeEnabled();
+  }
+  for (const name of ["Wire", "Via"]) {
     await expect(page.getByRole("menuitem", { name, exact: true })).toBeDisabled();
   }
 });

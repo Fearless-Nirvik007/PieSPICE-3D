@@ -1,7 +1,7 @@
 import { limit, type GridPoint, type gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
-import { componentRecord, pinOffset, type Resistor } from "./resistors";
-import { drawResistor, resistorDistance } from "./resistor-view";
+import { componentRecord, pinOffset, type Component } from "./components";
+import { drawComponent, componentDistance } from "./component-view";
 
 // Session annotations. Layer membership is independent of names and display heights.
 type Marker = {
@@ -14,7 +14,7 @@ type Marker = {
 };
 
 type Projection = ReturnType<typeof gridProjection>;
-export type WorkspaceItem = Marker | Resistor;
+export type WorkspaceItem = Marker | Component;
 export const position = (item: WorkspaceItem) => ({ x: item.x, y: item.y, z: item.layer.z });
 
 export class WorkspaceObjects {
@@ -34,19 +34,19 @@ export class WorkspaceObjects {
     return {
       id: this.circuitId, schema_version: 1,
       layers: this.stack.layers.map(({ uuid, name, z }) => ({ id: uuid, name, z })),
-      components: this.items.flatMap(item => item.type === "resistor" ? [componentRecord(item)] : []),
+      components: this.items.flatMap(item => item.type !== "marker" ? [componentRecord(item)] : []),
       junctions: [], wires: [], vias: [], nets: [],
     };
   }
 
-  referenceTaken(name: string, except?: Resistor) {
+  referenceTaken(name: string, except?: Component) {
     return this.items.some(item => item !== except && item.name.toLowerCase() === name.toLowerCase());
   }
 
-  nextReference() {
+  nextReference(prefix: string) {
     let n = 1;
-    while (this.referenceTaken("R" + n)) n++;
-    return "R" + n;
+    while (this.referenceTaken(prefix + n)) n++;
+    return prefix + n;
   }
 
   syncLayers() {
@@ -65,7 +65,7 @@ export class WorkspaceObjects {
     let distance = 12;
     for (const item of this.active) {
       const center = view.project(item.x, item.y);
-      const d = item.type === "resistor" ? resistorDistance(item, view, x, y) :
+      const d = item.type !== "marker" ? componentDistance(item, view, x, y) :
         Math.hypot(center.x - x, center.y - y);
       if (d <= distance) {
         distance = d;
@@ -80,10 +80,10 @@ export class WorkspaceObjects {
     if (!point || point.z !== layer.z || Math.max(Math.abs(point.x), Math.abs(point.y)) > limit ||
         !Number.isInteger(point.x) || !Number.isInteger(point.y)) return "Choose a point inside the grid.";
     if (item && item.layer !== layer) return "Select an object on this layer.";
-    if (item?.type === "resistor") {
+    if (item && item.type !== "marker" && item.type !== "ground") {
       const [dx, dy] = pinOffset(angle);
       if (Math.abs(point.x) + Math.abs(dx) > limit || Math.abs(point.y) + Math.abs(dy) > limit) {
-        return "Both resistor terminals must fit inside the grid.";
+        return "Both " + item.type + " terminals must fit inside the grid.";
       }
     }
     const occupied = this.at(point);
@@ -91,7 +91,7 @@ export class WorkspaceObjects {
     return "";
   }
 
-  put(point: GridPoint | null, moving?: WorkspaceItem, pending?: Resistor) {
+  put(point: GridPoint | null, moving?: WorkspaceItem, pending?: Component) {
     const issue = this.problem(point, moving ?? pending);
     if (issue || !point) return issue;
     const { x, y } = point;
@@ -121,8 +121,8 @@ export class WorkspaceObjects {
     for (const item of ordered) {
       const selected = item === this.selected;
       const { x, y, z } = selected && preview ? preview : position(item);
-      if (item.type === "resistor") {
-        drawResistor(svg, view, item, { x, y, z }, item.layer !== active ? "context" : selected ? "selected" : "");
+      if (item.type !== "marker") {
+        drawComponent(svg, view, item, { x, y, z }, item.layer !== active ? "context" : selected ? "selected" : "");
         continue;
       }
       const center = view.project(x, y, z);

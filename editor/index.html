@@ -132,7 +132,7 @@
         <h2 data-icon="direction">Objects</h2>
         <select id="object-list" aria-label="Select object"></select>
         <p id="object-details" aria-live="polite"></p>
-        <button id="edit-resistor" data-icon="rename" hidden>Edit resistor</button>
+        <button id="edit-component" data-icon="rename" hidden><span>Edit component</span></button>
         <p class="session-note" id="object-note">Direction markers are non-electrical.</p>
       </section>
       <section>
@@ -156,9 +156,9 @@
     <div id="guide">
       <h3>Browse components</h3>
       <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, terminal order and inputs. Press Enter in the search box to inspect the first match.</p>
-      <h3>Place and edit resistors</h3>
-      <p>Choose Place → Resistor or open the resistor in Components. Enter a unique reference and resistance. Choose position, then click the center on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
-      <p>Select a resistor and choose Edit resistor or press E to change its reference or resistance. Drag to move it. Both pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
+      <h3>Place and edit components</h3>
+      <p>Choose a resistor, voltage source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
+      <p>Press E to edit the selected part. The source sets V(+) − V(−). Ground has one pin, labeled 0, at the placement point. Drag to move it. All pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
       <h3>Switch between 3D and 2D</h3>
       <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
       <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer.</p>
@@ -184,7 +184,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
-      <p>With an object selected on the grid, use M then arrows and Enter to move, R or Shift+R to turn ±90°, E to edit a resistor, and Delete to review removal. Esc cancels an edit or clears selection.</p>
+      <p>With an object selected on the grid, use M then arrows and Enter to move, R or Shift+R to turn ±90°, E to edit a component, and Delete to review removal. Esc cancels an edit or clears selection.</p>
       <p>With the grid focused, press 2 for the active layer or 3 for the stack. W, A, S and D pan in 2D and rotate in 3D. Hold Shift with those keys to pan in 3D. Use + and − to zoom, F to fit and 0 to reset the current camera.</p>
       <p>On the grid, use the arrow keys for one unit, Shift with an arrow for five units, and Home to return to the origin.</p>
       <p>Use arrow keys within menus and output tabs. Press Enter to choose a command and Esc to close a menu or dialog.</p>
@@ -214,21 +214,21 @@
       <dt>Required input</dt><dd id="part-input"></dd>
     </dl>
     <p class="part-note" id="preview-only">Library preview only. Placement is unavailable in this build.</p>
-    <button id="place-resistor" class="primary" data-icon="plus" hidden>Place resistor</button>
+    <button id="place-component" class="primary" data-icon="plus" hidden><span></span></button>
   </dialog>
-  <dialog id="resistor-dialog" aria-labelledby="resistor-title">
+  <dialog id="component-dialog" aria-labelledby="component-title">
     <form novalidate>
-      <h2 id="resistor-title"></h2>
-      <label for="resistor-name">Reference</label>
-      <input id="resistor-name" autocomplete="off" aria-describedby="resistor-error">
-      <label for="resistance">Resistance</label>
-      <input id="resistance" autofocus placeholder="e.g. 4.7k" autocomplete="off" aria-describedby="resistance-help resistor-error">
-      <p id="resistance-help">Enter ohms or a multiplier. Use m for milli, k for kilo and Meg or MΩ for mega.</p>
-      <output id="ohms" for="resistance" aria-label="Resistance in ohms"></output>
-      <p role="alert" id="resistor-error"></p>
+      <h2 id="component-title"></h2>
+      <label for="component-name">Reference</label>
+      <input id="component-name" autocomplete="off" aria-describedby="component-error">
+      <label for="component-value">Resistance</label>
+      <input id="component-value" autofocus placeholder="e.g. 4.7k" autocomplete="off" aria-describedby="value-help component-error">
+      <p id="value-help"></p>
+      <output id="si-value" for="component-value" aria-label="Converted SI value"></output>
+      <p role="alert" id="component-error"></p>
       <div>
-        <button type="button" id="cancel-resistor">Cancel</button>
-        <button type="submit" class="primary" id="confirm-resistor"></button>
+        <button type="button" id="cancel-component">Cancel</button>
+        <button type="submit" class="primary" id="confirm-component"></button>
       </div>
     </form>
   </dialog>

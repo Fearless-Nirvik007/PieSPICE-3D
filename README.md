@@ -2,7 +2,7 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The first planned workflow is a two-layer voltage divider with a vertical connection. The same editor will support single-layer circuits. Memory crossbars are the first specialized application.
 
-**Status — offline resistor placement and editing in 3D and 2D.** Choose **Place → Resistor**, enter a resistance such as `4.7k`, choose a position and click the grid. Select a resistor and press **E** to edit it. Voltage source and ground have previews. Reloading clears the entire circuit. Wiring, project files, simulation and scientific validation are future milestones.
+**Status — offline component placement and editing in 3D and 2D.** Use **Place** to add resistors, independent DC voltage sources or ground. Enter explicit values such as `4.7k` for resistance or `200 mV` for voltage. Select a part and press **E** to edit it. Reloading clears the entire circuit. Wiring, project files, simulation and scientific validation are future milestones.
 
 The [Python circuit model](core/README.md) now supports versioned circuit records, stable object IDs and explicit connections. It runs independently of the editor.
 

@@ -1,5 +1,5 @@
 import catalog from "../models/components.json" with { type: "json" };
-import { resistor } from "./resistors";
+import { definitions, type ComponentType } from "./components";
 import type { Command } from "./menus";
 
 type Part = typeof catalog.components[number];
@@ -41,9 +41,15 @@ function drawSymbol(part: Part) {
   });
 }
 
-function showDetails(part: Part) {
-  byId("place-resistor").hidden = part !== resistor;
-  byId("preview-only").hidden = part === resistor;
+function showDetails(part: Part, command?: Command) {
+  const place = byId("place-component");
+  place.hidden = !command;
+  byId("preview-only").hidden = !!command;
+  place.querySelector("span")!.textContent = "Place " + part.name.toLowerCase();
+  place.onclick = () => {
+    document.querySelector<HTMLDialogElement>("#part-dialog")!.close();
+    command?.run();
+  };
   byId("part-title").textContent = part.name;
   byId("part-category").textContent = part.category;
   drawSymbol(part);
@@ -58,11 +64,12 @@ function showDetails(part: Part) {
   document.querySelector<HTMLDialogElement>("#part-dialog")!.showModal();
 }
 
-export function installLibrary(reveal: () => void, placeResistor: Command) {
-  byId("place-resistor").onclick = () => {
-    document.querySelector<HTMLDialogElement>("#part-dialog")!.close();
-    placeResistor.run();
-  };
+export function installLibrary(reveal: () => void, place: (type: ComponentType) => void) {
+  const commands = new Map<string, Command>();
+  for (const type of Object.keys(definitions) as ComponentType[]) {
+    const part = definitions[type];
+    commands.set(part.kind, { label: part.name, run: () => place(type) });
+  }
   const search = document.querySelector<HTMLInputElement>("#part-search")!;
   const list = byId("part-list");
   const entries = catalog.components.map(part => {
@@ -75,7 +82,7 @@ export function installLibrary(reveal: () => void, placeResistor: Command) {
     prefix.textContent = part.prefix;
     prefix.setAttribute("aria-hidden", "true");
     button.append(prefix);
-    button.onclick = () => showDetails(part);
+    button.onclick = () => showDetails(part, commands.get(part.kind));
     list.append(button);
 
     const terms = [part.name, part.prefix, part.category, ...part.parameters.flatMap(p =>
@@ -107,7 +114,7 @@ export function installLibrary(reveal: () => void, placeResistor: Command) {
   filter();
 
   return {
-    commands: catalog.components.map(part => part === resistor ? placeResistor : part.name),
+    commands: catalog.components.map(part => commands.get(part.kind) ?? part.name),
     browse: { label: "Component library", run() {
       reveal();
       search.focus();

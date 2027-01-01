@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enabled independent DC voltage sources and ground in the 3D and 2D editors. Added signed SI input, polarity indicators, rotation around the ground pin and mixed-component snapshot tests.
+
 - Added resistor placement, value and reference editing, snapped movement, rotation and confirmed deletion across both workspaces. Added library category search and checked resistor snapshots against the Python core.
 
 - Synchronized the camera resize test with the grid redraw before sampling the cursor position.

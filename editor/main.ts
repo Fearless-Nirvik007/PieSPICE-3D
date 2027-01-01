@@ -133,7 +133,7 @@ function revealExplorer() {
 
 const stack = new LayerStack();
 const grid = installGrid(stack);
-const library = installLibrary(revealExplorer, grid.objects.placeResistor);
+const library = installLibrary(revealExplorer, grid.objects.placeComponent);
 const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.contents, revealExplorer);
 const closeMenu = installMenus({
   File: ["New project", "Open project", "Save", "Save as", "Export netlist"],

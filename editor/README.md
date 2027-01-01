@@ -1,10 +1,10 @@
 # Editor
 
-`library.ts` imports the [component catalog](../models/components.json) at build time. It searches names, categories, prefixes and units. The resistor preview and Place menu use the same command. Other parts remain previews.
+`library.ts` imports the [component catalog](../models/components.json) at build time. It searches names, categories, prefixes and units. Each enabled preview and its Place menu entry use the same command.
 
-`objects.ts` stores markers and resistors and builds circuit snapshots. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
+`objects.ts` stores markers and components and builds circuit snapshots. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
 
-`resistors.ts` handles resistance conversion, component IDs and ordered terminal data. `resistor-form.ts` collects explicit values. `resistor-view.ts` projects pins two schematic divisions to either side of the center. This drawing convention has no physical length or electrical effect.
+`components.ts` handles resistance and DC voltage conversion, component IDs and ordered terminal data. `component-form.ts` collects references and required values. `component-view.ts` projects two-pin parts two divisions to either side of the center and places the single ground pin at the anchor. Source polarity follows the projected pins. These drawing conventions have no physical length or electrical effect.
 
 `layers.ts` owns session layer state. `layer-panel.ts` binds the explorer, planar layer picker, inspector and layer dialogs to this state. The grid uses visible heights for 3D framing and the active height for inspection in both modes. Navigation keeps separate 3D and locked top-down 2D cameras.
 

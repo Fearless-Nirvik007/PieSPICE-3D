@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { LayerStack } from "../../editor/layers";
 import { WorkspaceObjects } from "../../editor/objects";
-import { createResistor, parseResistance, resistanceLabel } from "../../editor/resistors";
+import { createComponent, parseResistance, resistanceLabel } from "../../editor/components";
 
 const app = pathToFileURL("dist/PieSPICE-3D.html").href;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -12,7 +12,7 @@ const selected = (page: Page) => page.locator(".resistor.selected");
 async function start(page: Page, value: string) {
   await button(page, "Place").click();
   await page.getByRole("menuitem", { name: "Resistor", exact: true }).click();
-  await page.locator("#resistance").fill(value);
+  await page.locator("#component-value").fill(value);
   await button(page, "Choose position").click();
 }
 
@@ -51,7 +51,7 @@ test("editor snapshots round-trip through the actual Python circuit model and li
   const layers = new LayerStack();
   const objects = new WorkspaceObjects(layers);
   const first = { x: 1, y: -3, z: 0 };
-  const part = createResistor({ name: "R1", ohms: 4700 }, layers.active, first, 90);
+  const part = createComponent({ type: "resistor", name: "R1", ohms: 4700 }, layers.active, first, 90);
   expect(objects.put(first, undefined, part)).toBe("");
   const before = objects.snapshot();
   expect(objects.put({ ...first, x: 4 }, objects.selected)).toBe("");
@@ -60,7 +60,7 @@ test("editor snapshots round-trip through the actual Python circuit model and li
   objects.syncLayers();
   const second = { ...first, z: 5 };
   expect(objects.put(second)).toBe("");
-  const other = createResistor({ name: "R2", ohms: 0.002 }, layers.active, second, 0);
+  const other = createComponent({ type: "resistor", name: "R2", ohms: 0.002 }, layers.active, second, 0);
   expect(objects.put({ ...second, x: -3 }, undefined, other)).toBe("");
   layers.toggleIsolation();
   const after = objects.snapshot();
@@ -84,10 +84,10 @@ test("library placement, drag, rotation and edits preserve the component and bot
   await page.goto(app);
   await button(page, "Resistor").click();
   await button(page, "Place resistor").click();
-  await expect(page.locator("#resistor-name")).toHaveValue("R1");
-  await expect(page.locator("#resistance")).toHaveValue("");
-  await page.locator("#resistance").fill("4.7k");
-  await expect(page.locator("#ohms")).toHaveText("4700 Ω");
+  await expect(page.locator("#component-name")).toHaveValue("R1");
+  await expect(page.locator("#component-value")).toHaveValue("");
+  await page.locator("#component-value").fill("4.7k");
+  await expect(page.locator("#si-value")).toHaveText("4700 Ω");
   await button(page, "Choose position").click();
   const a = await point(page, -4, 3);
   await page.mouse.move(a.x, a.y);
@@ -108,8 +108,8 @@ test("library placement, drag, rotation and edits preserve the component and bot
   expect(Number(await pins.first().getAttribute("cy"))).toBeGreaterThan(0);
   expect(Number(await pins.last().getAttribute("cy"))).toBeLessThan(0);
   await button(page, "Edit resistor").click();
-  await page.locator("#resistor-name").fill("Rload");
-  await page.locator("#resistance").fill("2Meg");
+  await page.locator("#component-name").fill("Rload");
+  await page.locator("#component-value").fill("2Meg");
   await button(page, "Apply changes").click();
   await button(page, "3D stack").click();
   await expect(page.locator(".ruler")).toHaveCount(0);
@@ -127,11 +127,11 @@ test("invalid and canceled edits preserve the prior reference and resistance", a
   await page.keyboard.press("Enter");
   const original = await identities(page);
   await page.keyboard.press("e");
-  await page.locator("#resistor-name").fill("R3");
+  await page.locator("#component-name").fill("R3");
   for (const value of ["", "0", "-2", "2M", "3mV", "1e-900"]) {
-    await page.locator("#resistance").fill(value);
+    await page.locator("#component-value").fill(value);
     await button(page, "Apply changes").click();
-    await expect(page.locator("#resistor-error")).not.toBeEmpty();
+    await expect(page.locator("#component-error")).not.toBeEmpty();
     await expect(selected(page).locator(".value")).toHaveText("R1 · 10 kΩ");
   }
   await button(page, "Cancel").click();
@@ -154,14 +154,14 @@ test("a narrow touch workspace allows preview rotation, placement and value edit
   await button(page, "2D layer").tap();
   await button(page, "Resistor").tap();
   await button(page, "Place resistor").tap();
-  await page.locator("#resistance").fill("33k");
+  await page.locator("#component-value").fill("33k");
   await button(page, "Choose position").tap();
   await button(page, "Rotate").tap();
   const p = await point(page, 2, -2);
   await page.touchscreen.tap(p.x, p.y);
   await expect(page.locator("#object-details")).toHaveText("X 2 Y -2 Z 0 · 90°");
   await button(page, "Edit resistor").tap();
-  await page.locator("#resistance").fill("120");
+  await page.locator("#component-value").fill("120");
   await button(page, "Apply changes").tap();
   await expect(selected(page).locator(".value")).toHaveText("R1 · 120 Ω");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -205,9 +205,9 @@ test("references are unique across layers and confirmed layer removal preserves 
   await expect(page.locator(".resistor.context .value")).toHaveText("R1 · 1 mΩ");
   await expect(selected(page).locator(".value")).toHaveText("R2 · 1 kΩ");
   await page.keyboard.press("e");
-  await page.locator("#resistor-name").fill("r1");
+  await page.locator("#component-name").fill("r1");
   await button(page, "Apply changes").click();
-  await expect(page.locator("#resistor-error")).toContainText("already in use");
+  await expect(page.locator("#component-error")).toContainText("already in use");
   await button(page, "Cancel").click();
   await button(page, "Delete layer").click();
   await expect(page.getByRole("dialog")).toContainText("and 1 resistor");

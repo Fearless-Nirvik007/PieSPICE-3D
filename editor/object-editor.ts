@@ -1,16 +1,16 @@
 import type { GridPoint, gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { WorkspaceObjects, position, type WorkspaceItem } from "./objects";
-import { createResistor, resistanceLabel, type Resistor } from "./resistors";
-import { installResistorForm } from "./resistor-form";
-import { drawResistor } from "./resistor-view";
+import { createComponent, componentLabel, definitions, type Component, type ComponentType } from "./components";
+import { installComponentForm } from "./component-form";
+import { drawComponent } from "./component-view";
 
-type Tool = "select" | "place" | "move" | "resistor";
+type Tool = "select" | "place" | "move" | "component";
 
 export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: () => void,
   moveCursor: (point: GridPoint) => void, cursor: () => GridPoint) {
   const items = new WorkspaceObjects(stack);
-  const openForm = installResistorForm(items);
+  const openForm = installComponentForm(items);
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.querySelector<HTMLSelectElement>("#object-list")!;
   const dialog = document.querySelector<HTMLDialogElement>("#object-dialog")!;
@@ -20,7 +20,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   let view: ReturnType<typeof gridProjection>;
   let candidate: WorkspaceItem | undefined;
   let offset = { x: 0, y: 0 };
-  let pending: Resistor | undefined;
+  let pending: Component | undefined;
   let ghost: SVGGElement | undefined;
   let preview: GridPoint | undefined;
   let error = "";
@@ -30,7 +30,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     ghost = undefined;
     if (!pending || !view) return;
     const problem = items.problem(cursor(), pending);
-    ghost = drawResistor(document.querySelector<SVGSVGElement>("#projection")!, view, pending, cursor(),
+    ghost = drawComponent(document.querySelector<SVGSVGElement>("#projection")!, view, pending, cursor(),
       problem ? "invalid" : "pending");
     if (view.edgeOn) return;
     hint.classList.toggle("error", !!problem);
@@ -56,7 +56,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     else if (tool === "place") hint.textContent = "Pick a point for a direction marker · Enter to place · Esc to cancel";
     else if (tool === "move") hint.textContent = "Choose a destination for " + name + " · Enter to move · Esc to cancel";
     else if (name) hint.textContent = name + " selected · Drag or M to move · R to rotate · " +
-      (items.selected?.type === "resistor" ? "E to edit" : "Esc to clear");
+      (items.selected?.type !== "marker" ? "E to edit" : "Esc to clear");
   }
 
   function refresh() {
@@ -64,14 +64,20 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     const active = items.active;
     list.replaceChildren(new Option(active.length ? "Select an object" : "No objects on layer", ""));
     for (const item of active) {
-      const label = item.type === "resistor" ? resistanceLabel(item.ohms) : "Direction marker";
+      const label = item.type === "marker" ? "Direction marker" : componentLabel(item);
       list.add(new Option(item.name + " · " + label, item.name));
     }
     list.value = selected?.name ?? "";
     list.disabled = !active.length;
-    button("edit-resistor").hidden = selected?.type !== "resistor";
-    document.getElementById("object-note")!.textContent = selected?.type === "resistor"
-      ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
+    const editButton = button("edit-component");
+    editButton.hidden = !selected || selected.type === "marker";
+    if (selected && selected.type !== "marker") {
+      editButton.querySelector("span")!.textContent = "Edit " + definitions[selected.type].name.toLowerCase();
+    }
+    document.getElementById("object-note")!.textContent =
+      selected?.type === "source" ? "V(+) − V(−) sets the DC voltage. Both pins are unconnected." :
+      selected?.type === "ground" ? "Pin 0 · Reference potential 0 V. Unconnected." :
+      selected?.type === "resistor" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
     details.textContent = selected ? "X " + selected.x + "   Y " + selected.y + "   Z " +
       selected.layer.z + "   ·   " + selected.angle + "°" : "";
     button("move-object").disabled = button("delete-object").disabled = !selected;
@@ -83,7 +89,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   }
 
   function setTool(next: Tool, focus = true) {
-    if (next !== "resistor") pending = undefined;
+    if (next !== "component") pending = undefined;
     candidate = preview = undefined;
     error = "";
     tool = next;
@@ -111,7 +117,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     const angle = (item.angle + (reverse ? 270 : 90)) % 360;
     if (pending) {
       pending.angle = angle;
-      setTool("resistor");
+      setTool("component");
       return;
     }
     error = items.problem(position(item), item, angle);
@@ -120,32 +126,33 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     select(item);
   }
 
-  const placeResistor = { label: "Resistor", run() {
-    openForm(values => {
+  function placeComponent(type: ComponentType) {
+    openForm(type, values => {
       items.selected = undefined;
-      pending = createResistor(values, stack.active, cursor(), 0);
-      setTool("resistor");
+      pending = createComponent(values, stack.active, cursor());
+      setTool("component");
       surface.scrollIntoView({ block: "nearest" });
     });
-  } };
-  const editResistor = {
-    label: "Edit resistor", key: "E", disabled: () => items.selected?.type !== "resistor",
+  }
+  const editComponent = {
+    label: "Edit component", key: "E", disabled: () => !items.selected || items.selected.type === "marker",
     run() {
       const item = items.selected;
-      if (item?.type !== "resistor") return;
-      openForm(values => {
+      if (!item || item.type === "marker") return;
+      openForm(item.type, values => {
         Object.assign(item, values);
         select(item);
       }, item);
     },
   };
-  button("edit-resistor").onclick = editResistor.run;
+  button("edit-component").onclick = editComponent.run;
 
   function requestDelete() {
     const item = items.selected;
     if (!item) return;
     setTool("select");
-    document.getElementById("object-title")!.textContent = "Delete " + item.type + "?";
+    const label = item.type === "marker" ? "marker" : definitions[item.type].name.toLowerCase();
+    document.getElementById("object-title")!.textContent = "Delete " + label + "?";
     document.getElementById("object-warning")!.textContent =
       "Delete " + item.name + " from “" + item.layer.name + "”? This cannot be undone.";
     dialog.showModal();
@@ -170,7 +177,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     move,
     { label: "Rotate 90°", key: "R", disabled: () => !pending && disabled(), run: () => rotate() },
     { label: "Delete", key: "Del", disabled, run: requestDelete },
-    editResistor,
+    editComponent,
   ];
   button("place-marker").onclick = place.run;
   ["select-object", "move-object", "rotate-object", "delete-object"].forEach((id, i) => {
@@ -189,7 +196,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       else commit(cursor(), items.selected);
     } else if (k === "r" && pending) rotate(event.shiftKey);
     else if (!items.selected) return false;
-    else if (k === "e") editResistor.run();
+    else if (k === "e") editComponent.run();
     else if (k === "m") move.run();
     else if (k === "r") rotate(event.shiftKey);
     else if (k === "delete") requestDelete();
@@ -212,7 +219,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   function begin(event: PointerEvent) {
     candidate = tool === "select" ? hit(event) : undefined;
     const start = pointAt(event);
-    offset = candidate?.type === "resistor" && start ?
+    offset = candidate && candidate.type !== "marker" && start ?
       { x: candidate.x - start.x, y: candidate.y - start.y } : { x: 0, y: 0 };
     return !!candidate;
   }
@@ -248,12 +255,13 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   refresh();
   return {
-    draw, edit, place, placeResistor, key, begin, drag, cancelDrag, click, cursorChanged,
+    draw, edit, place, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged,
     contents() {
       const active = items.active;
-      const counts = ["marker", "resistor"].map(type => {
+      const counts = ["marker", "resistor", "source", "ground"].map(type => {
         const n = active.filter(item => item.type === type).length;
-        return n ? n + " " + type + (n === 1 ? "" : "s") : "";
+        const label = type === "ground" ? "ground reference" : type === "source" ? "voltage source" : type;
+        return n ? n + " " + label + (n === 1 ? "" : "s") : "";
       });
       return counts.filter(Boolean).join(" and ");
     },

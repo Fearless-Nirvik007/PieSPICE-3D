@@ -1,6 +1,18 @@
 # Using the PieSPICE 3D workspace
 
-**Step 15** supports placing and editing resistors in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears layers, markers and resistors.** Project saving, wiring and simulation are pending.
+**Step 16** supports placing and editing resistors, independent DC voltage sources and ground in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers and components.** Project saving, wiring and simulation are pending.
+
+## Place a DC voltage source and ground
+
+1. Select the active layer and choose **Place → Voltage source**. Keep the proposed reference such as `V1` or enter another unique V-prefixed name.
+2. Enter the signed DC voltage. For example, `200 mV` displays as `0.2 V`. The source sets V(+) − V(−). A negative value reverses the voltage difference while the terminal labels stay fixed. Zero is valid and an empty field is rejected.
+3. Click **Choose position**, then click or tap the center. Alternatively use the arrow keys and **Enter**. Press **R** to rotate the preview or selected source by a quarter turn. **Shift+R** rotates in reverse. Both pins must stay on the grid.
+4. Choose **Place → Ground**. Keep the proposed reference such as `GND1` or enter a unique GND-prefixed name. There is no numerical input. Set the location of the single reference pin, labeled 0 in the model. Rotation turns the symbol around this pin.
+5. Select a part and press **E** to edit, **M** to move or **Delete** to review removal. Press **Esc** to cancel. References are case-insensitive and unique across layers. Use up to 24 characters including the prefix, followed by letters, digits or underscores.
+
+The voltage field accepts V, scientific notation and multipliers such as µ, m, k, Meg and G. Use `mV` for millivolts or `MV` for megavolts. A bare uppercase M is rejected. Inputs must be finite with magnitude at most 9007199254740991 V. Values that silently round to zero are rejected.
+
+These are component settings. Placing ground records a reference pin without creating a wire, joining layers or calculating a result. Use the 2D view when signs or pins overlap in a shallow 3D view.
 
 ## Place and edit a resistor
 
@@ -10,7 +22,7 @@
 4. Click or tap to set the center, or use arrow keys and **Enter**. **Esc** cancels. Both terminals must fit on the grid. An object center must be free on the active layer.
 5. Select the resistor on the grid or in **Objects**. Press **E** or choose **Edit resistor** to change the reference or value. Drag to move, or press **M**, use arrows and press **Enter**. Use **Shift+R** to turn in reverse. **Delete** asks for confirmation.
 
-The 3D and 2D views show the same resistor. The two circles are terminals 1 and 2. Overlapping symbols or pins create no electrical connections. The delete-layer dialog counts the resistors and annotations that would be lost.
+The 3D and 2D views show the same resistor. The two circles are terminals 1 and 2. Overlapping symbols or pins create no electrical connections. The delete-layer dialog counts the components and annotations that would be lost.
 
 | Resistance input | Ohms |
 | --- | --- |
@@ -26,7 +38,7 @@ This field accepts decimal and scientific notation, optional units (Ω, ohm or o
 
 Choose **Place → Component library** to focus the search box in the explorer. Search by name, prefix or unit. Try **Ω** for the resistor, **DC** for the voltage source or **GND** for ground. Press **Enter** to open the first match or select a row. **Esc** closes the details. In the search box, **Esc** clears the filter.
 
-Search categories such as **passive**, **independent sources** or **references**. Check the symbol, terminal order, equation and required input in the preview. Resistor placement is available. Voltage source and ground are preview-only. Wire and Via are listed separately under Connections.
+Search categories such as **passive**, **independent sources** or **references**. Check the symbol, terminal order, equation and required input in the preview. Use its placement button to add the part. Wire and Via are listed separately under Connections.
 
 ## Edit direction markers
 

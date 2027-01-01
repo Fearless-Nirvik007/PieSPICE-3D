@@ -66,6 +66,7 @@
         <h2 data-icon="connection">Connections</h2>
         <div class="parts">
           <button id="explorer-wire" data-icon="wire">Wire</button>
+          <button id="place-junction" data-icon="junction" title="Insert a junction (J)">Junction</button>
           <button id="explorer-via" data-icon="via">Via</button>
         </div>
         <p id="wire-count">Place two pins to wire this layer.</p>
@@ -135,6 +136,16 @@
         <button id="edit-component" data-icon="rename" hidden><span>Edit component</span></button>
         <p class="session-note" id="object-note">Direction markers are non-electrical.</p>
       </section>
+      <section id="connectivity" hidden>
+        <div class="layer-heading">
+          <h2 data-icon="connection">Connectivity</h2>
+          <button id="clear-net" hidden>Clear trace</button>
+        </div>
+        <p id="net-summary"></p>
+        <div id="net-pins"></div>
+        <select id="net-picker" aria-label="Trace net"></select>
+        <div id="net-members" aria-live="polite" hidden></div>
+      </section>
       <section>
         <h2 data-icon="wave">Analysis</h2>
         <p>No analysis configured</p>
@@ -162,9 +173,12 @@
       <h3>Connect layers with a via</h3>
       <p>Add a second layer. Choose Via or press B on the grid. Check the layers to join, choose a position and click or press Enter. Only checked layers get contacts. Use Wire on each layer to join the contact to a pin.</p>
       <p>Select a via contact to see all its layers. Press E to edit the contacts or M to move the whole via. Deleting a via removes its attached wires on every layer.</p>
+      <h3>Trace nets and join wires</h3>
+      <p>Choose Circuit → Trace net. In Connectivity, select a net or a terminal button to highlight all its visible connections. The list includes hidden layers. Ground symbols share node 0. Branch points have a ring. Clear trace ends highlighting.</p>
+      <p>Use Place → Junction or J on the grid. Choose an empty point to create a new wire endpoint, or click a wire and confirm which wires to split and join. To branch from an existing pin, wire to it directly. Crossings alone stay separate.</p>
       <h3>Wire a layer</h3>
       <p>Choose Wire or press L on the grid. Pick two pins or via contacts on the same layer. Click empty points along the way to add bends. Rotate or R changes the next bend. Backspace steps back and Esc cancels. Use arrows and Enter for precise placement.</p>
-      <p>Only the two chosen endpoints are joined. Crossings and bends never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
+      <p>Only the two chosen endpoints are joined. Crossings and bends alone never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
       <h3>Switch between 3D and 2D</h3>
       <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
       <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer.</p>
@@ -190,6 +204,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
+      <p>On the grid, J places a junction and T opens net tracing.</p>
       <p>Press B on the grid to place a via. Press E on a selected via to change its contact layers.</p>
       <p>On the grid, press L to wire. Choose pins or bends with arrows and Enter. R flips the next bend, Backspace goes back and Esc cancels.</p>
       <p>With an object selected on the grid, use M then arrows and Enter to move, R or Shift+R to turn ±90°, E to edit a component, and Delete to review removal. Esc cancels an edit or clears selection.</p>
@@ -250,6 +265,17 @@
       <div>
         <button type="button" id="cancel-layer">Cancel</button>
         <button id="confirm-layer" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="junction-dialog" aria-labelledby="junction-title">
+    <form>
+      <h2 id="junction-title">Insert junction</h2>
+      <p>Select the wires to split and join here. Unchecked wires stay separate.</p>
+      <div id="junction-wires" role="group" aria-label="Wires to join"></div>
+      <div class="via-actions">
+        <button type="button" id="cancel-junction">Cancel</button>
+        <button type="submit" id="join-wires" class="primary">Insert junction</button>
       </div>
     </form>
   </dialog>

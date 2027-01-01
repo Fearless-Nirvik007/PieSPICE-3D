@@ -41,7 +41,7 @@ export function wireEditor(items: WorkspaceObjects, refresh: () => void, finish:
       dialog.showModal();
       return;
     }
-    if (!route) issue = { point, message: "Choose a component pin or via contact on the active layer." };
+    if (!route) issue = { point, message: "Choose a component pin, junction or via contact on the active layer." };
     else route.bends.push({ point, xFirst: route.xFirst });
     refresh();
   }

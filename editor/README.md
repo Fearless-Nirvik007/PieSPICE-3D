@@ -4,6 +4,8 @@
 
 `objects.ts` stores markers, components, wires and vias and builds circuit snapshots. `object-editor.ts` connects selection, preview, confirmation and keyboard actions to the toolbar, menus and inspector. `navigation.ts` routes drags to the editor and cancels a drag when a second pointer takes over. The two views share one collection.
 
+`junctions.ts` holds explicit dots and splits chosen wire paths at grid points. `junction-form.ts` collects the wire selection. `connectivity.ts` extracts ideal electrical nodes from committed records. `net-panel.ts` tracks one endpoint for highlighting and lists stack-wide membership in the inspector.
+
 `wires.ts` maps ordered pins to schematic positions and snapshot endpoint IDs. `wire-editor.ts` manages draft points and overlapping pin choices. `wire-view.ts` draws and picks projected routes. `WorkspaceObjects` commits and removes wires alongside their owners. No bend or screen position enters the electrical model.
 
 `vias.ts` holds a shared via position and one endpoint per contacted layer. `via-form.ts` collects explicit layer choices. `via-view.ts` projects the visible contacts and handles shaft selection. `objects.ts` checks the entire span, edits layer membership, removes dangling wires on deletion and exports junction and via records.

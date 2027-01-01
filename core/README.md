@@ -40,7 +40,7 @@ Records are frozen. Use tuples for collections and `dataclasses.replace` to edit
 | Junction | Explicit contact point on one layer. |
 | Wire | References two distinct terminal or junction IDs on one layer. |
 | Via | References at least two junctions at equal XY, each on a different layer. An intervening layer needs its own listed contact to participate. |
-| Net | A unique name and a terminal or junction anchor. Determining the full set of connected endpoints is deferred to connectivity analysis. |
+| Net | A unique name and a terminal or junction anchor. The connectivity module derives membership from the anchor. |
 
 All records except parameters have canonical UUIDv4 identifiers unique within a circuit, including nested terminals. Names are compared with Unicode normalization and case folding. Parameters are keyed by name within a component. Schematic coordinates have no physical scale.
 
@@ -65,6 +65,10 @@ assert tuple(pin.name for pin in resistor.terminals) == ("1", "2")
 ```
 
 Each call to `create` assigns fresh IDs. Use `replace` to preserve IDs during edits. Constructing a circuit checks the pin order, parameter names, units and domains of built-ins. Use `validate_library` when all kinds must resolve. Unknown custom kinds may be stored in generic structural fixtures.
+
+## Inspect electrical nodes
+
+Use `from core.connectivity import extract_nodes` and call `extract_nodes(circuit)` on a validated snapshot. Each immutable result contains sorted endpoint, wire, via and branch UUIDs, a ground flag and any net names anchored in that group. The groups include isolated pins and junctions. The function leaves the circuit and revision unchanged. See [electrical conventions](../PHYSICS.md#connectivity-conventions).
 
 ## Exchange and revisions
 

@@ -1,6 +1,21 @@
 # Using the PieSPICE 3D workspace
 
-**Step 18** adds vias to connect selected layers in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires and vias.** Project saving, net extraction and simulation are pending.
+**Step 19** adds electrical net tracing, explicit junctions and branch detection in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components, wires, junctions and vias.** Project saving, circuit diagnostics and simulation are pending.
+
+## Trace an electrical net
+
+A net groups endpoints that share one ideal electrical node. The **Connectivity** section of the inspector updates after each edit. It includes isolated endpoints, so a new resistor by itself has two nets. All built-in ground symbols share node **0**, including across layers.
+
+1. Select a wire, junction, via or component. Choose **Circuit → Trace net** or press **T** with the grid focused. For a two-pin device, choose the terminal button you want. You can also select any net from the inspector list.
+2. Follow the cyan highlight. The member list includes contacts on hidden layers and layers outside the 2D view. A gold ring and **Branch** mark endpoints with three or more local connections, counting the component lead and each adjoining via segment.
+3. Choose **Clear trace** to remove the highlight. A trace follows an endpoint through edits. Removing that endpoint clears the trace. Labels such as N1 may change when the circuit changes.
+
+## Add a junction
+
+- Choose **Place → Junction**, use **Connections → Junction** or press **J** on the grid. Click a point or move with the arrow keys and press **Enter**.
+- On empty grid space, this places an unwired dot. Use **Wire** to connect pins or via pads to it. To branch from a pin or pad directly, attach another wire there.
+- On a wire, confirm the split. At a crossing choose the wires to join, then choose **Insert junction**. Unchecked wires stay separate. The first section keeps the existing wire ID and the second receives a new ID.
+- Moving a junction keeps its attached wires. Moving it over an unrelated wire does not connect that wire. **Delete** removes the junction and its attached sections after confirmation. It does not splice the wires back together.
 
 ## Connect layers with vias
 
@@ -21,17 +36,17 @@ On L1 place V1 (200 mV) at (−6, 0) and GND1 at (−6, −5). On L2 place R1 (1
 | L1 | V1.+ to Via 1 | V1.- to GND1.0 | GND1.0 to Via 2 |
 | L2 | Via 1 to R1.1 | R1.2 to R2.1 | R2.2 to Via 2 |
 
-Inspect each via in both views. Each should have one attached wire on each layer. This exercise checks the drawing only.
+Expect three nets. Trace Via 1 to see V1.+ and R1.1 along with both via contacts. The midpoint joins R1.2 and R2.1. Node 0 includes V1.-, GND1.0, both Via 2 contacts and R2.2. The ground pin is marked as a branch because two wires meet its lead. This exercise checks connectivity only.
 
 ## Wire two pins on a layer
 
 1. Place components on the same layer. Once it contains two or more pins, choose **Wire** in the toolbar, **Connections** or **Place**, or press **L** with the grid focused.
-2. Click or tap the first component pin or via contact. The status line identifies it by component and terminal. For example, `V1.+` is the positive terminal of V1. If pins coincide, choose the intended pin in the dialog.
+2. Click or tap the first component pin, junction or via contact. The status line identifies it by component and terminal. For example, `V1.+` is the positive terminal of V1. If pins coincide, choose the intended pin in the dialog.
 3. Follow the dashed preview to a second pin and click it to finish. For a custom route, click empty grid points along the way. **R** or **Rotate** swaps the order of the next horizontal and vertical segments. **Backspace** takes back the last point. Press **Esc** or select another tool to discard the draft.
 4. For precise keyboard wiring, move with arrow keys and press **Enter** at each pin or bend. Zoom in or switch to 2D if targets are close. A layer change cancels the preview.
 5. Select a wire on the grid or choose its W number under **Objects**. The inspector identifies both endpoints. **Delete** asks for confirmation. To reroute a finished wire, delete and redraw it. Moving or rotating a component keeps its wires attached. Deleting a component removes its attached wires after confirmation.
 
-Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. This editor does not yet detect shorts or resolve nets.
+Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. This editor does not yet flag shorts.
 
 ### Try a one-layer divider
 
@@ -49,7 +64,7 @@ Choose **Wire** for each pair in turn. Join V1.+ to R1.1, R1.2 to R2.1, R2.2 to 
 
 The voltage field accepts V, scientific notation and multipliers such as µ, m, k, Meg and G. Use `mV` for millivolts or `MV` for megavolts. A bare uppercase M is rejected. Inputs must be finite with magnitude at most 9007199254740991 V. Values that silently round to zero are rejected.
 
-These are component settings. Placing ground records a reference pin without creating a wire, joining layers or calculating a result. Use the 2D view when signs or pins overlap in a shallow 3D view.
+These are component settings. Placing ground assigns its pin to the common reference node 0. It creates no wire or via. Use the 2D view when signs or pins overlap in a shallow 3D view.
 
 ## Place and edit a resistor
 
@@ -75,7 +90,7 @@ This field accepts decimal and scientific notation, optional units (Ω, ohm or o
 
 Choose **Place → Component library** to focus the search box in the explorer. Search by name, prefix or unit. Try **Ω** for the resistor, **DC** for the voltage source or **GND** for ground. Press **Enter** to open the first match or select a row. **Esc** closes the details. In the search box, **Esc** clears the filter.
 
-Search categories such as **passive**, **independent sources** or **references**. Check the symbol, terminal order, equation and required input in the preview. Use its placement button to add the part. Wire and Via are listed separately under Connections.
+Search categories such as **passive**, **independent sources** or **references**. Check the symbol, terminal order, equation and required input in the preview. Use its placement button to add the part. Wire, Junction and Via are listed separately under Connections.
 
 ## Edit direction markers
 

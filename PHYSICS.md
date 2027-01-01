@@ -13,7 +13,15 @@ These are analytical examples from Ohm’s law. No memory-device parameters or e
 
 ## Schematic wires
 
-A wire records a pair of explicitly chosen component terminals or via contacts on a single layer. The drawing supplies no physical length, resistance, capacitance or delay. Crossing lines and coincident positions alone have no electrical effect. Wire routing does not calculate currents or node voltages.
+A wire records a pair of explicitly chosen component terminals, junctions or via contacts on a single layer. The drawing supplies no physical length, resistance, capacitance or delay. Crossing lines and coincident positions alone have no electrical effect. Wire routing does not calculate currents or node voltages.
+
+## Connectivity conventions
+
+Each ideal wire joins its two endpoint IDs. A via joins only its listed contacts. The [workspace design](docs/workspace-design.md) assigns every built-in ground symbol to a single reference node 0. A pin merely named 0 on another component does not acquire this role. A resistor and an independent voltage source each retain distinct terminals, even at zero source voltage. Only external connections can put both terminals on one node.
+
+An isolated endpoint forms a one-member group. Named anchors annotate groups. They add no conductor. Crossings, bends, coincident locations and layer visibility have no effect on membership. A local branch point has at least three incident arms. Each wire end, each device lead and each adjacent segment of a via between listed contacts counts once. Global ground membership adds no extra arms. A placed junction can have fewer than three arms.
+
+These are ideal schematic rules. Tracing does not compute voltage, current, resistance or a sneak path.
 
 ## Ideal vias
 

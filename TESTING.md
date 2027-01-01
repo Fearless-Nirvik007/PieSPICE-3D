@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Connectivity tests compare the Python graph traversal with the TypeScript disjoint sets for a divider, a split, a skipped plane, via branches and a junction split at a bend. Independent expectations cover empty circuits, shared ground, isolated pins, cyclic wiring, named anchors and reordered contacts. Browser checks exercise tracing, edits, cancellation, partial and full junctions, hidden contacts and emulated touch. No simulator consumes these groups yet.
+
 Via tests check explicit layer membership, rejected spans and occupied positions, coincident XY on a skipped plane, contact identity across edits, endpoint alignment after a move, deletion warnings, narrow touch and exchange with Python. The [two-layer drawing](docs/workspace.md#try-a-two-layer-drawing) can also be inspected manually. These checks cover structure and editing only.
 
 Same-layer wiring checks exercise both views, signed terminal identity, bends, cancellation, deletion, layer visibility, shared pins, explicit selection at coincident points and emulated touch. A four-wire divider test compares the displayed endpoints with the chosen pins. A separate snapshot with crossing wires on one layer and another wire on an isolated upper layer round-trips through Python without inferred junctions. These checks do not run the drawn circuit.
@@ -51,7 +53,7 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | --- | --- |
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
-| `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units and parameter domains without a solver or browser. |
+| `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units, parameter domains and electrical connectivity without a solver or browser. |
 | `npm run test:solver` | pytest runs the console solver twice in fresh temporary directories. It checks the midpoint and signed source current against the [analytical values](PHYSICS.md). |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 

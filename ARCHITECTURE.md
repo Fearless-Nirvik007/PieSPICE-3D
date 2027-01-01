@@ -46,7 +46,13 @@ The editor owns a session-only stack ordered by increasing Z. Identifiers increa
 
 Each committed wire has a UUID and a pair of ordered terminal references. The editor accepts two distinct pins of committed components on the active layer, rejects repeat pairs in either order and permits multiple wires to share a pin. Moving or rotating a part reprojects the same pins. Deleting a part or layer removes its wires in the same update.
 
-Grid waypoints and bend direction belong to the session drawing. Only the wire UUID and the two endpoint UUIDs enter the schema 1 snapshot. Drafts, crossings and bends never add contacts. Net extraction remains pending.
+Grid waypoints and bend direction belong to the session drawing. Only the wire UUID and the two endpoint UUIDs enter the schema 1 snapshot. Drafts, crossings and bends alone never add contacts. An explicit junction command uses the active layer and snapped route points to offer wires to split. Confirmation replaces the selected paths with sections sharing a new junction UUID. Other paths remain independent.
+
+### Electrical connectivity
+
+The [editor](editor/connectivity.ts) groups endpoints with disjoint sets. The [Python core](core/connectivity.py) independently traverses an adjacency graph. Both consume the same schema and return endpoint, branch, wire and via IDs, ground status and anchored names per node. Results are sorted by endpoint UUID for cross-checks. No derived node is written into the snapshot or assigned a stored net name.
+
+The [inspector](editor/net-panel.ts) recomputes groups from committed data on object refresh, including hidden layers. It holds an endpoint UUID for the active trace. Display numbers follow first occurrence in the editor and can change. Projection and camera changes only repaint highlights. See [electrical conventions](PHYSICS.md) for the ground and branch rules.
 
 ### Interlayer vias
 

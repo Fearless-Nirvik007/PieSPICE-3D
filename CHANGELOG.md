@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added net tracing and automatic branch detection across layers, a shared reference node 0, explicit junction insertion and selective splitting at wire crossings. Cross-checked the editor with a separate Python connectivity implementation.
+
 - Added interlayer via placement, layer selection, editing and movement in both views. Same-layer wires can now terminate at via contacts. The inspector shows wires per layer and deletion warnings include affected wires on other layers.
 
 - Measure wire endpoints and pins together after a camera redraw to avoid stale SVG coordinates in browser checks.

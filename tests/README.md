@@ -1,5 +1,7 @@
 # Tests
 
+- `test_connectivity.py` checks conductor groups, ground, aliases, splits, cyclic paths and via ordering. `browser/connectivity.spec.ts` compares independent Python and TypeScript results and checks junction placement, crossings and net tracing in both views.
+
 - `browser/vias.spec.ts` checks explicit via contacts, hidden and skipped planes, moves, edits, deletion, emulated touch and Python model exchange.
 
 - `browser/wires.spec.ts` checks same-layer routing, terminal identity, wire lifecycle, a four-wire divider drawing and explicit wire exchange with Python.

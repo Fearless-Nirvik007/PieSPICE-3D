@@ -17,6 +17,7 @@ const icons: Record<string, string> = {
   redo: "M20 5v7h-7M20 12C16 4 4 4 4 17",
   pointer: "M4 3l16 9-8 1-3 8z",
   move: "M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M19 9l3 3-3 3M9 19l3 3 3-3",
+  junction: "M3 12h6m6 0h6M12 3v6m0 6v6M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   wire: "M2 16h4v4H2zM18 4h4v4h-4zM6 18h6V6h6",
   via: "M12 5v14M6 5a6 2.5 0 1 0 12 0 6 2.5 0 1 0-12 0M6 19a6 2.5 0 1 0 12 0 6 2.5 0 1 0-12 0",
   probe: "M3 21l6-6M7 13l9-9 4 4-9 9zM6 12l6 6M18 6l4-4",

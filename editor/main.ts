@@ -133,6 +133,15 @@ function revealExplorer() {
 
 const stack = new LayerStack();
 const grid = installGrid(stack);
+const trace = {
+  label: "Trace net",
+  disabled: grid.objects.nets.disabled,
+  run() {
+    if (trace.disabled()) return;
+    if (byId("inspector").hidden) panelCommands.find(command => command.label === "Inspector")!.run();
+    grid.objects.nets.open();
+  },
+};
 const library = installLibrary(revealExplorer, grid.objects.placeComponent);
 const layers = installLayerPanel(stack, grid.layersChanged, grid.objects.contents, revealExplorer);
 const closeMenu = installMenus({
@@ -147,8 +156,8 @@ const closeMenu = installMenus({
       selectTab(tabs[0]);
     },
   }, ...grid.camera, layers.isolate, layers.showAll],
-  Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.via],
-  Circuit: [layers.add, layers.manage, "Check connections", "Trace net", netlist],
+  Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.junction, grid.objects.via],
+  Circuit: [layers.add, layers.manage, "Check connections", trace, netlist],
   Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],
@@ -169,7 +178,9 @@ document.addEventListener("keydown", event => {
   const target = event.target as HTMLElement;
   if (document.querySelector("dialog[open]") || event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
       target.isContentEditable || target.matches("input, textarea, select")) return;
-  if (event.key === "?") {
+  if (target.id === "grid" && event.key.toLowerCase() === "t") {
+    trace.run();
+  } else if (event.key === "?") {
     closeMenu(true);
     help.shortcuts.run();
   } else if ((event.shiftKey && event.key.toLowerCase() === "f") ||

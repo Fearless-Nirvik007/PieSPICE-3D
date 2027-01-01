@@ -146,7 +146,7 @@ class Via(Entity):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Net(Entity):
-    """A name anchored to one endpoint. Net membership is derived in a later step."""
+    """A name anchored to one endpoint. Membership is derived by connectivity.extract_nodes."""
 
     name: str
     anchor_id: str

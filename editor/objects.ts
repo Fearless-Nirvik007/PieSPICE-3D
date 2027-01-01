@@ -1,7 +1,8 @@
 import { limit, type GridPoint, type gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { componentRecord, pinOffset, type Component } from "./components";
-import { terminal, wireRecord, type Pin, type Route, type Wire } from "./wires";
+import { Junction, drawJunction, cutAt, segment } from "./junctions";
+import { pinPoint, terminal, wireRecord, type Pin, type Route, type Wire } from "./wires";
 import { Via, ViaContact } from "./vias";
 import { drawVia } from "./via-view";
 import { drawComponent, componentDistance } from "./component-view";
@@ -17,11 +18,12 @@ type Marker = {
 };
 
 type Projection = ReturnType<typeof gridProjection>;
-export type WorkspaceItem = Marker | Component | ViaContact;
+export type WorkspaceItem = Marker | Component | ViaContact | Junction;
 export const position = (item: WorkspaceItem) => ({ x: item.x, y: item.y, z: item.layer.z });
 
 export class WorkspaceObjects {
-  private items: (Marker | Component)[] = [];
+  private items: (Marker | Component | Junction)[] = [];
+  private nextJunction = 1;
   private vias: Via[] = [];
   private nextVia = 1;
   private readonly circuitId = crypto.randomUUID();
@@ -72,6 +74,55 @@ export class WorkspaceObjects {
 
   attached(item: WorkspaceItem) {
     return this.wires.filter(wire => wire.start.part === item || wire.end.part === item);
+  }
+
+  junctionProblem(point: GridPoint | null) {
+    const issue = this.problem(point);
+    if (issue || !point) return issue;
+    if (this.pins.some(pin => {
+      const p = pinPoint(pin);
+      return p.x === point.x && p.y === point.y;
+    })) return "A pin is here. Wire to it directly or choose another point.";
+    return "";
+  }
+
+  crossing(point: GridPoint) {
+    return this.activeWires.filter(w => cutAt(w, point));
+  }
+
+  insertJunction(point: GridPoint, chosen: Wire[]) {
+    const issue = this.junctionProblem(point);
+    if (issue) return issue;
+    const crossing = new Set(this.crossing(point));
+    if (chosen.some(w => !crossing.has(w)) || new Set(chosen).size !== chosen.length ||
+        (crossing.size && !chosen.length)) return "Select wires at this point.";
+    const dot = new Junction("J" + this.nextJunction++, this.stack.active, point);
+    const pin = { part: dot, index: 0 };
+    this.items.push(dot);
+    for (const wire of chosen) {
+      const { left, right } = cutAt(wire, point)!;
+      this.wires.push({ id: crypto.randomUUID(), name: "W" + this.nextWire++,
+        start: pin, end: wire.end, ...segment(right) });
+      Object.assign(wire, segment(left), { end: pin });
+    }
+    this.selected = dot;
+    return "";
+  }
+
+  // Labels are display-only. Connectivity always uses the endpoint identifiers.
+  endpointLabels() {
+    const labels = new Map<string, { layer: number; pin: string }>();
+    for (const item of this.items) {
+      if (item.type === "marker") continue;
+      for (const pin of item.terminals) {
+        const name = item.type === "junction" ? item.name : item.name + "." + pin.name;
+        labels.set(pin.id, { layer: item.layer.id, pin: name });
+      }
+    }
+    for (const via of this.vias) {
+      for (const pad of via.contacts) labels.set(pad.id, { layer: pad.layer.id, pin: via.name });
+    }
+    return labels;
   }
 
   viaDraft(layers: readonly Layer[], point: GridPoint) {
@@ -127,8 +178,11 @@ export class WorkspaceObjects {
     return {
       id: this.circuitId, schema_version: 1,
       layers: this.stack.layers.map(({ uuid, name, z }) => ({ id: uuid, name, z })),
-      components: this.items.flatMap(item => item.type !== "marker" ? [componentRecord(item)] : []),
-      junctions: this.vias.flatMap(v => v.contacts.map(c => c.record())),
+      components: this.items.flatMap(item => item.type !== "marker" && item.type !== "junction" ? [componentRecord(item)] : []),
+      junctions: [
+        ...this.vias.flatMap(v => v.contacts.map(c => c.record())),
+        ...this.items.flatMap(item => item.type === "junction" ? [item.record()] : []),
+      ],
       wires: this.wires.map(wireRecord), vias: this.vias.map(v => v.record()), nets: [],
     };
   }
@@ -164,7 +218,7 @@ export class WorkspaceObjects {
     let distance = 12;
     for (const item of this.active) {
       const center = view.project(item.x, item.y);
-      const d = item.type !== "marker" && item.type !== "via" ? componentDistance(item, view, x, y) :
+      const d = item.type !== "marker" && item.type !== "via" && item.type !== "junction" ? componentDistance(item, view, x, y) :
         Math.hypot(center.x - x, center.y - y);
       if (d <= distance) {
         distance = d;
@@ -180,7 +234,7 @@ export class WorkspaceObjects {
         !Number.isInteger(point.x) || !Number.isInteger(point.y)) return "Choose a point inside the grid.";
     if (item && item.layer !== layer) return "Select an object on this layer.";
     if (item?.type === "via") return this.viaProblem(point, item.via.contacts.map(c => c.layer), item.via);
-    if (item && item.type !== "marker" && item.type !== "ground") {
+    if (item && item.type !== "marker" && item.type !== "junction" && item.type !== "ground") {
       const [dx, dy] = pinOffset(angle);
       if (Math.abs(point.x) + Math.abs(dx) > limit || Math.abs(point.y) + Math.abs(dy) > limit) {
         return "Both " + item.type + " terminals must fit inside the grid.";
@@ -212,7 +266,7 @@ export class WorkspaceObjects {
       target.y = y;
       this.selected = target;
     } else {
-      this.selected = target && target.type !== "marker" ? { ...target, x, y } :
+      this.selected = pending && pending.type !== "via" ? { ...pending, x, y } :
         { type: "marker", name: "M" + this.next++, layer: this.stack.active, x, y, angle: 0 };
       this.items.push(this.selected);
     }
@@ -247,6 +301,11 @@ export class WorkspaceObjects {
       if (item.type === "via") continue;
       const selected = item === this.selected;
       const { x, y, z } = selected && preview ? preview : position(item);
+      if (item.type === "junction") {
+        drawJunction(svg, view, { x, y, z }, item.name,
+          item.layer !== active ? "context" : selected ? "selected" : "", item.id);
+        continue;
+      }
       if (item.type !== "marker") {
         drawComponent(svg, view, item, { x, y, z }, item.layer !== active ? "context" : selected ? "selected" : "");
         continue;

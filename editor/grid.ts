@@ -177,8 +177,7 @@ export function installGrid(stack: LayerStack) {
     values[2].textContent = String(point.z);
   }
   function inspect(event: PointerEvent) {
-    const rect = surface.getBoundingClientRect();
-    const next = projection?.inspect(event.clientX - rect.left, event.clientY - rect.top);
+    const next = projection && objects.pointAt(event);
     if (next) move(next);
   }
   surface.onkeydown = event => {

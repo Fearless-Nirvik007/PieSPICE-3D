@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Same-layer wiring checks exercise both views, signed terminal identity, bends, cancellation, deletion, layer visibility, shared pins, explicit selection at coincident points and emulated touch. A four-wire divider test compares the displayed endpoints with the chosen pins. A separate snapshot with crossing wires on one layer and another wire on an isolated upper layer round-trips through Python without inferred junctions. These checks do not run the drawn circuit.
+
 Source and ground checks cover signed voltages, zero, invalid inputs, polarity under rotation, one-pin reference placement, layer deletion, narrow touch controls and a mixed two-layer snapshot accepted by the Python library. They verify record structure and the editor. The ngspice fixtures remain independent of the drawing.
 
 Resistor checks cover unit conversion, placement, editing, terminal identity and order, cancellation, grid limits, duplicate references, layer deletion and narrow touch controls. The Playwright suite runs a TypeScript snapshot through the Python circuit model and built-in validation. It requires Python on PATH even for the browser suite. This checks data exchange. The standalone ngspice fixtures still use separate hand-written circuits.

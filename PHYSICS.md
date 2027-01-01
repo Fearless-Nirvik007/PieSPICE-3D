@@ -11,6 +11,10 @@ For a source V driving R1 in series with R2 to ground, I = V / (R1 + R2) and Vmi
 
 These are analytical examples from Ohm’s law. No memory-device parameters or experimental results are asserted.
 
+## Schematic wires
+
+A wire records a pair of explicitly chosen terminals on a single layer. The drawing supplies no physical length, resistance, capacitance or delay. Crossing lines and coincident positions alone have no electrical effect. Wire routing does not calculate currents or node voltages.
+
 ## Built-in component assumptions
 
 The [version 1 catalog](models/README.md) uses ideal lumped elements for the planned DC divider. Its equations follow Ohm's law and the definitions of an independent voltage source and potential reference. These are project definitions with no experimental fit.

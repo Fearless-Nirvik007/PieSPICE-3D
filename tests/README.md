@@ -1,5 +1,7 @@
 # Tests
 
+- `browser/wires.spec.ts` checks same-layer routing, terminal identity, wire lifecycle, a four-wire divider drawing and explicit wire exchange with Python.
+
 - `browser/sources.spec.ts` checks signed DC inputs, pin identity and polarity, ground references and mixed-component snapshots across layers.
 
 - `browser/resistors.spec.ts` checks placement and edits in both views, SI conversion, IDs, layer scope, emulated touch and Python acceptance of the editor model.

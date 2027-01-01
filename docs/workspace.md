@@ -1,6 +1,22 @@
 # Using the PieSPICE 3D workspace
 
-**Step 16** supports placing and editing resistors, independent DC voltage sources and ground in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers and components.** Project saving, wiring and simulation are pending.
+**Step 17** supports placing, editing and wiring resistors, independent DC voltage sources and ground in the 3D stack and 2D layer view. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Reloading clears all layers, markers, components and wires.** Project saving, vias and simulation are pending.
+
+## Wire two pins on a layer
+
+1. Place components on the same layer. Once it contains two or more pins, choose **Wire** in the toolbar, **Connections** or **Place**, or press **L** with the grid focused.
+2. Click or tap the first pin. The status line identifies it by component and terminal. For example, `V1.+` is the positive terminal of V1. If pins coincide, choose the intended pin in the dialog.
+3. Follow the dashed preview to a second pin and click it to finish. For a custom route, click empty grid points along the way. **R** or **Rotate** swaps the order of the next horizontal and vertical segments. **Backspace** takes back the last point. Press **Esc** or select another tool to discard the draft.
+4. For precise keyboard wiring, move with arrow keys and press **Enter** at each pin or bend. Zoom in or switch to 2D if targets are close. A layer change cancels the preview.
+5. Select a wire on the grid or choose its W number under **Objects**. The inspector identifies both endpoints. **Delete** asks for confirmation. To reroute a finished wire, delete and redraw it. Moving or rotating a component keeps its wires attached. Deleting a component removes its attached wires after confirmation.
+
+Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. This editor does not yet detect shorts or resolve nets.
+
+### Try a one-layer divider
+
+Place V1 at (−6, 1), R1 at (3, 4), R2 at (3, −2) and GND1 at (0, −6). Use **Shift+R** once on each two-pin part before placing it so its first terminal points up. For the illustrative second case in [Electrical conventions](../PHYSICS.md), use 200 mV, 10 kΩ and 30 kΩ respectively.
+
+Choose **Wire** for each pair in turn. Join V1.+ to R1.1, R1.2 to R2.1, R2.2 to GND1.0 and V1.- to GND1.0. Check the four entries under **Objects** in both views. This exercise checks the drawing only. **Run** is still disabled.
 
 ## Place a DC voltage source and ground
 
@@ -22,7 +38,7 @@ These are component settings. Placing ground records a reference pin without cre
 4. Click or tap to set the center, or use arrow keys and **Enter**. **Esc** cancels. Both terminals must fit on the grid. An object center must be free on the active layer.
 5. Select the resistor on the grid or in **Objects**. Press **E** or choose **Edit resistor** to change the reference or value. Drag to move, or press **M**, use arrows and press **Enter**. Use **Shift+R** to turn in reverse. **Delete** asks for confirmation.
 
-The 3D and 2D views show the same resistor. The two circles are terminals 1 and 2. Overlapping symbols or pins create no electrical connections. The delete-layer dialog counts the components and annotations that would be lost.
+The 3D and 2D views show the same resistor. The two circles are terminals 1 and 2. Overlapping symbols or pins create no electrical connections. The delete-layer dialog counts the components, wires and annotations that would be lost.
 
 | Resistance input | Ohms |
 | --- | --- |

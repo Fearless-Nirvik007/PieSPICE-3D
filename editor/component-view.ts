@@ -82,14 +82,16 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
       const offset = (radius >= 12 ? radius / 2 : size + 11) / size;
       text(index === 0 ? "+" : "−", x * offset, y * offset).classList.add("polarity");
     } else if (item.type === "resistor" && state === "selected" && size > 12) {
-      text(terminal.name, vertical ? x - 12 : x, vertical ? y : y + 13);
+      // Offset diagonally from the pin to leave both orthogonal approaches clear.
+      text(terminal.name, x - 12, y + 13);
     }
   });
   const clearance = Math.min(55, Math.abs(vertical ? span.x : span.y)) + (item.type === "source" ? 27 : 18);
   const caption = item.type === "ground" ? item.name : item.name + " · " + componentLabel(item);
-  const label = text(caption, vertical ? clearance : 0, vertical ? 0 : -clearance);
+  const label = item.type === "ground" ? text(caption, 18, -16) :
+    text(caption, vertical ? clearance : 0, vertical ? 0 : -clearance);
   label.classList.add("value");
-  if (vertical) label.style.textAnchor = "start";
+  if (vertical || item.type === "ground") label.style.textAnchor = "start";
   svg.append(group);
   return group;
 }

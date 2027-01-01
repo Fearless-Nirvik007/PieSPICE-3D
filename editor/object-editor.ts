@@ -4,8 +4,11 @@ import { WorkspaceObjects, position, type WorkspaceItem } from "./objects";
 import { createComponent, componentLabel, definitions, type Component, type ComponentType } from "./components";
 import { installComponentForm } from "./component-form";
 import { drawComponent } from "./component-view";
+import { terminal, wireLabel, type Wire } from "./wires";
+import { drawWire, hitWire } from "./wire-view";
+import { wireEditor } from "./wire-editor";
 
-type Tool = "select" | "place" | "move" | "component";
+type Tool = "wire" | "select" | "place" | "move" | "component";
 
 export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: () => void,
   moveCursor: (point: GridPoint) => void, cursor: () => GridPoint) {
@@ -24,13 +27,18 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   let ghost: SVGGElement | undefined;
   let preview: GridPoint | undefined;
   let error = "";
+  let selectedWire: Wire | undefined;
+  const wireButtons = [button("place-wire"), button("explorer-wire")];
+  const projection = document.querySelector<SVGSVGElement>("#projection")!;
+  const wiring = wireEditor(items, () => setTool("wire"), wire => select(undefined, wire));
 
   function cursorChanged() {
     ghost?.remove();
     ghost = undefined;
+    if (tool === "wire" && view) return wiring.preview(projection, view, cursor());
     if (!pending || !view) return;
     const problem = items.problem(cursor(), pending);
-    ghost = drawComponent(document.querySelector<SVGSVGElement>("#projection")!, view, pending, cursor(),
+    ghost = drawComponent(projection, view, pending, cursor(),
       problem ? "invalid" : "pending");
     if (view.edgeOn) return;
     hint.classList.toggle("error", !!problem);
@@ -39,9 +47,23 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   function draw(svg: SVGSVGElement, projection: typeof view, visible: Layer[]) {
     view = projection;
+    const wires = items.visibleWires(visible);
+    const connected = new Set<string>();
+    for (const wire of wires) {
+      connected.add(terminal(wire.start).id);
+      connected.add(terminal(wire.end).id);
+      if (wire !== selectedWire) {
+        drawWire(svg, view, wire, wire.start.part.layer === stack.active ? "" : "context", items.selected, preview);
+      }
+    }
+    if (selectedWire) drawWire(svg, view, selectedWire, "selected");
     items.draw(svg, view, visible, preview);
-    const name = items.selected?.name;
+    for (const pin of svg.querySelectorAll<SVGCircleElement>(".component circle")) {
+      if (connected.has(pin.dataset.id!)) pin.classList.add("wired");
+    }
     hint.classList.toggle("error", !!error);
+    if (tool === "wire") return cursorChanged();
+    const name = items.selected?.name;
     if (pending) {
       cursorChanged();
       if (error) {
@@ -52,6 +74,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     }
     if (error) hint.textContent = error;
     else if (view.edgeOn) return;
+    else if (selectedWire) hint.textContent = selectedWire.name + " · " + wireLabel(selectedWire) + " · Delete to remove";
     else if (preview) hint.textContent = "Release to move " + name + " · Esc to cancel";
     else if (tool === "place") hint.textContent = "Pick a point for a direction marker · Enter to place · Esc to cancel";
     else if (tool === "move") hint.textContent = "Choose a destination for " + name + " · Enter to move · Esc to cancel";
@@ -67,21 +90,41 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       const label = item.type === "marker" ? "Direction marker" : componentLabel(item);
       list.add(new Option(item.name + " · " + label, item.name));
     }
-    list.value = selected?.name ?? "";
+    const wires = items.activeWires;
+    for (const wire of wires) list.add(new Option(wire.name + " · " + wireLabel(wire), wire.name));
+    list.value = selected?.name ?? selectedWire?.name ?? "";
     list.disabled = !active.length;
     const editButton = button("edit-component");
     editButton.hidden = !selected || selected.type === "marker";
     if (selected && selected.type !== "marker") {
       editButton.querySelector("span")!.textContent = "Edit " + definitions[selected.type].name.toLowerCase();
     }
-    document.getElementById("object-note")!.textContent =
-      selected?.type === "source" ? "V(+) − V(−) sets the DC voltage. Both pins are unconnected." :
-      selected?.type === "ground" ? "Pin 0 · Reference potential 0 V. Unconnected." :
-      selected?.type === "resistor" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
     details.textContent = selected ? "X " + selected.x + "   Y " + selected.y + "   Z " +
       selected.layer.z + "   ·   " + selected.angle + "°" : "";
-    button("move-object").disabled = button("delete-object").disabled = !selected;
-    button("rotate-object").disabled = !selected && !pending;
+    const note = document.getElementById("object-note")!;
+    if (selectedWire) {
+      details.textContent = selectedWire.name + " · " + wireLabel(selectedWire);
+      note.textContent = "Same layer · Only the two named pins are joined.";
+    } else if (selected) {
+      const attached = items.attached(selected);
+      note.textContent = attached.length ? attached.map(w => w.name + " · " + wireLabel(w)).join("\n") :
+        selected.type === "source" ? "V(+) − V(−) sets the DC voltage. Both pins are unconnected." :
+        selected.type === "ground" ? "Pin 0 · Reference potential 0 V. Unconnected." :
+        selected.type === "resistor" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
+    } else note.textContent = tool === "wire" ? "Pick two pins. Use empty points for bends." : "Select a part, marker or wire.";
+    const unavailable = wire.disabled();
+    for (const control of wireButtons) {
+      control.disabled = unavailable;
+      control.title = control.disabled ? "Place at least two pins on this layer" : "Wire two pins (L)";
+      control.setAttribute("aria-pressed", String(tool === "wire"));
+    }
+    document.getElementById("wire-count")!.textContent = unavailable ? "Place two pins to wire this layer." :
+      wires.length + (wires.length === 1 ? " wire" : " wires") + " on active layer";
+    surface.classList.toggle("wiring", tool === "wire");
+    button("move-object").disabled = !selected;
+    button("delete-object").disabled = !selected && !selectedWire;
+    button("rotate-object").disabled = !selected && !pending && !wiring.started;
+    button("rotate-object").title = wiring.started ? "Flip next wire bend (R)" : "Rotate 90° (R)";
     button("select-object").setAttribute("aria-pressed", String(tool === "select"));
     button("place-marker").setAttribute("aria-pressed", String(tool === "place"));
     button("move-object").setAttribute("aria-pressed", String(tool === "move"));
@@ -89,6 +132,8 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   }
 
   function setTool(next: Tool, focus = true) {
+    if (next !== "wire") wiring.reset();
+    if (next !== "select") selectedWire = undefined;
     if (next !== "component") pending = undefined;
     candidate = preview = undefined;
     error = "";
@@ -98,12 +143,14 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     if (focus) surface.focus({ preventScroll: true });
   }
 
-  function select(item?: WorkspaceItem) {
+  function select(item?: WorkspaceItem, wire?: Wire) {
+    selectedWire = wire;
     items.selected = item;
     if (item) moveCursor(position(item));
     setTool("select");
   }
-  list.onchange = () => select(items.active.find(item => item.name === list.value));
+  list.onchange = () => select(items.active.find(item => item.name === list.value),
+    items.activeWires.find(w => w.name === list.value));
 
   function commit(point: GridPoint | null, moving?: WorkspaceItem) {
     error = items.put(point, moving, pending);
@@ -112,6 +159,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   }
 
   function rotate(reverse = false) {
+    if (tool === "wire") return wiring.flip();
     const item = pending ?? items.selected;
     if (!item) return;
     const angle = (item.angle + (reverse ? 270 : 90)) % 360;
@@ -149,18 +197,31 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   function requestDelete() {
     const item = items.selected;
-    if (!item) return;
+    if (!item && !selectedWire) return;
     setTool("select");
-    const label = item.type === "marker" ? "marker" : definitions[item.type].name.toLowerCase();
+    const label = !item ? "wire" : item.type === "marker" ? "marker" : definitions[item.type].name.toLowerCase();
+    const attached = item ? items.attached(item).length : 0;
+    const target = item ? item.name : selectedWire!.name + " (" + wireLabel(selectedWire!) + ")";
+    const extra = attached ? " and " + attached + " attached wire" + (attached === 1 ? "" : "s") : "";
     document.getElementById("object-title")!.textContent = "Delete " + label + "?";
     document.getElementById("object-warning")!.textContent =
-      "Delete " + item.name + " from “" + item.layer.name + "”? This cannot be undone.";
+      "Delete " + target + extra + " from “" + stack.active.name + "”? This cannot be undone.";
     dialog.showModal();
   }
   button("confirm-object").onclick = () => {
-    items.remove();
+    if (selectedWire) items.removeWire(selectedWire);
+    else items.remove();
+    selectedWire = undefined;
     setTool("select", false);
   };
+
+  const wire = { label: "Wire", disabled: () => items.pins.length < 2, run() {
+    if (wire.disabled()) return;
+    items.selected = undefined;
+    setTool(tool === "wire" ? "select" : "wire");
+    surface.scrollIntoView({ block: "nearest" });
+  } };
+  for (const control of wireButtons) control.onclick = wire.run;
 
   const disabled = () => !items.selected;
   const place = { label: "Direction marker", run() {
@@ -176,7 +237,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     { label: "Select", run: () => setTool("select") },
     move,
     { label: "Rotate 90°", key: "R", disabled: () => !pending && disabled(), run: () => rotate() },
-    { label: "Delete", key: "Del", disabled, run: requestDelete },
+    { label: "Delete", key: "Del", disabled: () => disabled() && !selectedWire, run: requestDelete },
     editComponent,
   ];
   button("place-marker").onclick = place.run;
@@ -186,10 +247,19 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
 
   function key(event: KeyboardEvent) {
     const k = event.key.toLowerCase();
-    if (k === "escape" && (candidate || tool !== "select" || items.selected || error)) {
+    if (k === "escape" && (candidate || tool !== "select" || items.selected || selectedWire || error)) {
       if (!candidate && tool === "select" && !error) items.selected = undefined;
+      selectedWire = undefined;
       setTool("select");
     } else if (candidate) return true;
+    else if (k === "l" && !event.repeat) wire.run();
+    else if (tool === "wire") {
+      if (k === "enter") {
+        if (!event.repeat && !view.edgeOn) wiring.pick(cursor());
+      } else if (k === "r") wiring.flip();
+      else if (k === "backspace") wiring.back();
+      else return false;
+    } else if (k === "delete" && selectedWire) requestDelete();
     else if (k === "enter") {
       if (event.repeat) return true;
       if (tool === "select") select(items.at(cursor()));
@@ -213,6 +283,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
     if (x < 0 || y < 0 || x >= rect.width || y >= rect.height) return null;
+    if (tool === "wire") return wiring.snap(view, x, y, event.pointerType === "touch") ?? view.inspect(x, y);
     return view.inspect(x, y);
   }
   // Hold the original position until release, including during cancelled gestures.
@@ -227,6 +298,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     if (!candidate) return;
     const at = pointAt(event);
     const point = at && { x: at.x + offset.x, y: at.y + offset.y, z: at.z };
+    selectedWire = undefined;
     items.selected = candidate;
     if (point && !items.problem(point, candidate)) moveCursor(point);
     if (final) {
@@ -249,13 +321,18 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     if (view.edgeOn) return;
     const point = pointAt(event);
     if (point) moveCursor(point);
-    if (tool === "select") select(hit(event));
-    else commit(point, items.selected);
+    if (tool === "wire") wiring.pick(point && cursor());
+    else if (tool === "select") {
+      const item = hit(event);
+      const rect = surface.getBoundingClientRect();
+      select(item, item ? undefined : hitWire(view, items.activeWires,
+        { x: event.clientX - rect.left, y: event.clientY - rect.top }));
+    } else commit(point, items.selected);
   }
 
   refresh();
   return {
-    draw, edit, place, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged,
+    draw, edit, place, wire, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
     contents() {
       const active = items.active;
       const counts = ["marker", "resistor", "source", "ground"].map(type => {
@@ -263,10 +340,13 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
         const label = type === "ground" ? "ground reference" : type === "source" ? "voltage source" : type;
         return n ? n + " " + label + (n === 1 ? "" : "s") : "";
       });
+      const n = items.activeWires.length;
+      if (n) counts.push(n + (n === 1 ? " wire" : " wires"));
       return counts.filter(Boolean).join(" and ");
     },
     layersChanged() {
       items.syncLayers();
+      if (selectedWire?.start.part.layer !== stack.active) selectedWire = undefined;
       setTool("select", false);
     },
   };

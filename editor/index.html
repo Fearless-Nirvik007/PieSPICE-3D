@@ -33,7 +33,7 @@
     <button data-icon="move" id="move-object" title="Choose destination (M)">Move</button>
     <button data-icon="rotate" id="rotate-object" title="Rotate 90° (R)">Rotate</button>
     <button data-icon="trash" id="delete-object" aria-label="Delete object" title="Delete selected object (Delete)">Delete</button>
-    <button data-icon="wire" disabled>Wire</button>
+    <button data-icon="wire" id="place-wire">Wire</button>
     <button data-icon="via" disabled>Via</button>
     <button data-icon="probe" disabled>Probe</button>
     <i></i>
@@ -65,10 +65,10 @@
       <section>
         <h2 data-icon="connection">Connections</h2>
         <div class="parts">
-          <button disabled data-icon="wire">Wire</button>
+          <button id="explorer-wire" data-icon="wire">Wire</button>
           <button disabled data-icon="via">Via</button>
         </div>
-        <p>No interlayer connections</p>
+        <p id="wire-count">Place two pins to wire this layer.</p>
       </section>
     </aside>
     <main>
@@ -159,6 +159,9 @@
       <h3>Place and edit components</h3>
       <p>Choose a resistor, voltage source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
       <p>Press E to edit the selected part. The source sets V(+) − V(−). Ground has one pin, labeled 0, at the placement point. Drag to move it. All pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
+      <h3>Wire a layer</h3>
+      <p>Choose Wire or press L on the grid. Click a pin, then another on the same layer. Click empty points along the way to add bends. Rotate or R changes the next bend. Backspace steps back and Esc cancels. Use arrows and Enter for precise placement.</p>
+      <p>Only the two chosen pins are joined. Crossings and bends never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
       <h3>Switch between 3D and 2D</h3>
       <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
       <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer.</p>
@@ -184,6 +187,7 @@
     </div>
     <div id="shortcuts">
       <dl></dl>
+      <p>On the grid, press L to wire. Choose pins or bends with arrows and Enter. R flips the next bend, Backspace goes back and Esc cancels.</p>
       <p>With an object selected on the grid, use M then arrows and Enter to move, R or Shift+R to turn ±90°, E to edit a component, and Delete to review removal. Esc cancels an edit or clears selection.</p>
       <p>With the grid focused, press 2 for the active layer or 3 for the stack. W, A, S and D pan in 2D and rotate in 3D. Hold Shift with those keys to pan in 3D. Use + and − to zoom, F to fit and 0 to reset the current camera.</p>
       <p>On the grid, use the arrow keys for one unit, Shift with an arrow for five units, and Home to return to the origin.</p>
@@ -244,6 +248,14 @@
         <button id="confirm-layer" type="submit"></button>
       </div>
     </form>
+  </dialog>
+  <dialog id="pin-dialog" aria-labelledby="pin-title">
+    <form method="dialog">
+      <h2 id="pin-title">Choose a pin</h2>
+      <button autofocus>Cancel</button>
+    </form>
+    <p>Several pins share this point. Choose the intended terminal.</p>
+    <div class="parts" id="pin-options"></div>
   </dialog>
   <dialog id="object-dialog" aria-labelledby="object-title" aria-describedby="object-warning">
     <h2 id="object-title">Delete marker?</h2>

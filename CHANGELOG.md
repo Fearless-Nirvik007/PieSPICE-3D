@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added offline SPICE preview and .cir export for committed single-layer and stacked circuits. Trace net shares the generated node numbers. Wiring errors block export and advisories remain visible. Added independent Python generation and a real ngspice listing test.
+
 - Connected the local workspace to the ngspice console executable. Added a Windows launcher, a command-line check, fixed divider readings in Log, per-run evidence and executable failure tests.
 
 - Stabilized the narrow touch test by measuring the current layer and viewport together during redraws.

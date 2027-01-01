@@ -1,5 +1,7 @@
 # Tests
 
+- `test_netlist.py` checks circuit-only SPICE generation. `browser/netlist.spec.ts` compares actual downloads against the Python generator and hand-written lines, including edits and blocked exports. `test_ngspice.py` also reads the generated stack into the installed solver for a logical listing.
+
 - `browser/projects.spec.ts` opens the published example, checks browser downloads and fresh sessions, compares the circuit with the Python core and checks malformed input, cancellation and unsaved-edit behavior.
 
 - `browser/history.spec.ts` verifies undo and redo against full circuit records, routed paths and Python revisions. The connectivity, diagnostics, objects, vias and wires suites also check recovery in the running editor.

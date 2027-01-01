@@ -6,7 +6,7 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 
 1. The editor places devices, terminals, conductors and vias with stable identifiers. Spatial position alone never defines an electrical connection.
 2. The circuit model records named nets, explicit connections, device orientation, layers and SI quantities in versioned project data.
-3. The local Python service currently runs fixed installation checks. Future work will accept structured circuit data, validate it and produce a reviewed subset of SPICE statements. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
+3. The local Python service currently runs fixed installation checks. The editor and Python core generate circuit descriptions independently. A future execution service must validate structured circuit data and regenerate its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
 4. Match signed results to component IDs and the circuit revision. Reject missing outputs and mark results stale after electrical changes. Planar and 3D views share the same data.
 
 ## Circuit model
@@ -66,7 +66,7 @@ Grid waypoints and bend direction belong to the project drawing. Only the wire U
 
 The [editor](editor/connectivity.ts) groups endpoints with disjoint sets. The [Python core](core/connectivity.py) independently traverses an adjacency graph. Both consume the same schema and return endpoint, branch, wire and via IDs, ground status and anchored names per node. Results are sorted by endpoint UUID for cross-checks. No derived node is written into the snapshot or assigned a stored net name.
 
-The [inspector](editor/net-panel.ts) recomputes groups from committed data on object refresh, including hidden layers. It holds an endpoint UUID for the active trace. Display numbers follow first occurrence in the editor and can change. Projection and camera changes only repaint highlights. See [electrical conventions](PHYSICS.md) for the ground and branch rules.
+The [inspector](editor/net-panel.ts) recomputes groups from committed data on object refresh, including hidden layers. It holds an endpoint UUID for the active trace. Display numbers match netlist node names and can change after edits. Projection and camera changes only repaint highlights. See [electrical conventions](PHYSICS.md) for the ground and branch rules.
 
 ### Wiring diagnostics
 
@@ -89,6 +89,14 @@ Both cameras project a single collection of project annotations. Each marker bel
 The workspace starts in 3D. Both modes share the layer stack, active layer, grid visibility, coordinate cursor and output panels. Planar mode projects only the active layer through a separate orthographic camera locked to +Z looking down. The layer picker and explorer use the same selection action. Switching modes changes the projection without modifying the layer visibility flags. Each mode retains its own framing, pan and zoom for the session.
 
 The orthographic camera orbits the midpoint of the visible stack. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The fitted scale covers the projected XY footprint, visible Z span and axis tips. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
+
+## Circuit netlist
+
+The [editor generator](editor/netlist.ts) works offline. It shares node numbering with Trace net and consumes the committed snapshot and connectivity used by Checks. The [panel](editor/netlist-panel.ts) invalidates its cached output on each object refresh. Visible previews update immediately. Both export controls use the current generation and never mark the project as saved.
+
+The independent [Python generator](core/netlist.py) validates the library and wiring before returning circuit text, warnings and the input revision. Both implementations visit devices in ASCII order by uppercase reference, preserving spelling and ordered pins. Only editor-safe resistor and voltage source identifiers can enter a device line. Assign `0` to global ground and `N1`, `N2`, … to other groups on first encounter. Unused groups appear only in the inspector. Names, coordinates, angles and layer visibility never create electrical connections.
+
+Both versions emit the same ASCII title, device lines with decimal SI values and final `.end` with LF termination. Errors prevent generation. The checks and export are independent of the local service. No command entry or project execution is exposed.
 
 ## Local ngspice execution
 

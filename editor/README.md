@@ -1,5 +1,7 @@
 # Editor
 
+`netlist.ts` assigns the node labels shared by Trace net and the circuit preview. `netlist-panel.ts` renders the current committed deck and controls offline export. Keep the output identical to the Python generator, including line endings and signed numeric values. The export contains no analysis requests.
+
 `solver-panel.ts` exposes the fixed installation check through the Simulate menu and Analysis section. Only the local launcher supplies a session. The standalone editor displays startup guidance without issuing requests. The Log panel shows check status separately from drawing diagnostics and Results.
 
 `project-panel.ts` handles the File commands, download requests, unsaved edits and replacement confirmations. `project-format.ts` checks the closed JSON schema. `project.ts` maps validated records to a detached graph and installs it after confirmation. Update both directions and the [file format](../docs/project-format.md) when a persisted field changes.

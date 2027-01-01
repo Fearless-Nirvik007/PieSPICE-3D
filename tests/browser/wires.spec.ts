@@ -286,4 +286,8 @@ test("four-wire divider preserves the drawn terminal pairs across camera changes
     await expect(page.locator(".wired")).toHaveCount(7);
   }
   await expect(page.getByRole("tabpanel")).toHaveText("No simulation results");
+  await button(page, "2D layer").click();
+  await page.locator("#netlist").click();
+  expect(await page.locator("#netlist-text").textContent()).toBe(
+    "* PieSPICE 3D\nR1 N1 N2 10000\nR2 N2 0 10000\nV1 N1 0 DC 0.2\n.end\n");
 });

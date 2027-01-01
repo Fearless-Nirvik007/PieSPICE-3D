@@ -121,7 +121,15 @@
           <button role="tab" id="checks" data-icon="check">Checks</button>
         </div>
         <div role="tabpanel" tabindex="0" aria-labelledby="results">No simulation results</div>
-        <div role="tabpanel" tabindex="0" aria-labelledby="netlist" hidden>No netlist generated. This view will show the devices, connections and SPICE directives sent to ngspice.</div>
+        <div role="tabpanel" tabindex="0" aria-labelledby="netlist" hidden>
+          <div class="netlist-heading">
+            <strong id="netlist-summary" role="status"></strong>
+            <span>All layers · No analysis</span>
+            <button id="netlist-review" hidden>Review checks</button>
+            <button id="netlist-download" disabled>Export .cir</button>
+          </div>
+          <pre id="netlist-text" aria-label="SPICE circuit" tabindex="0" hidden></pre>
+        </div>
         <div role="tabpanel" tabindex="0" aria-labelledby="log" aria-live="polite" hidden>No solver messages</div>
         <div role="tabpanel" tabindex="0" aria-labelledby="checks" hidden>
           <div class="check-heading">
@@ -219,9 +227,9 @@
       <h3>Check ngspice</h3>
       <p>Open the local workspace with Start-PieSPICE.cmd or python -m core.workspace. Choose Simulate → Check ngspice to test two fixed reference circuits. See Log for the solver version, signed readings and record folder. Your drawing stays separate. Save your project before closing the workspace.</p>
       <h3>Understand a netlist</h3>
-      <p>A netlist describes the circuit in text. PieSPICE will generate it from the drawing and analysis settings. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
+      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Analysis commands are planned. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
-      <p>Netlist will show the input to ngspice. Results will hold measurements and plots. Log will show solver messages. Netlist generation and simulation of the active drawing are pending.</p>
+      <p>Checks lists wiring issues. Log shows the ngspice installation check. Results stays empty until simulation of the drawing is available.</p>
     </div>
     <div id="shortcuts">
       <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>

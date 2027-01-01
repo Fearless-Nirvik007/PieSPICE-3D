@@ -29,6 +29,8 @@ npm run check
 
 ## What a pass means
 
+Netlist tests compare the exact device lines of a planar and stacked divider against hand-written expectations. They check contact order, junctions, unused conductors, signed values, reference restrictions and blocked circuits. Browser tests compare downloaded bytes with the preview and Python, cover layer isolation, trace labels, wire cuts, undo, redo and replacement, and check that exports preserve unsaved edits. The solver suite opens the generated example in ngspice and requests `listing logical` then `quit`. Compare all three parsed device lines. This test requests no analysis.
+
 The local ngspice adapter is exercised alongside the original standalone references. Check discovery, version and run records, isolation, timeout handling, process diagnostics and both signed source currents. Tests reject missing, repeated, invalid and wrong-sign readings. Local HTTP tests check the empty request contract, session, origin, host, restricted paths and busy response. Only the launched-workspace browser tests enable network access, with page routing restricted to the local server. They verify that checking the executable leaves a loaded drawing and Results untouched, that a missing solver gives guidance and that stopping the launcher clears old readings on retry. The standalone HTML test requires zero service requests.
 
 Project tests use real browser file inputs and downloads in the offline application. Compare a complete re-exported [divider](examples/two-layer-divider.piespice.json) with its original data and independently parse both circuit records in Python. Require identical revisions and no DC wiring findings. Other cases cover one-layer unfinished circuits, bends, layer gaps, isolation, both cameras, markers, discarded previews, counters, editing after reload and fresh IDs. Malformed and cancelled imports must preserve the current drawing and undo history. File tests do not run a circuit simulation.
@@ -37,7 +39,7 @@ History tests traverse a multilayer edit sequence in both directions, comparing 
 
 DC diagnostic tests cover missing devices and ground, floating groups, open pins, unused contacts, bypasses and loops of ideal sources. Equal and conflicting parallel sources must both fail. A parallel resistor control must pass. Compare exact severity, rule code and target IDs between Python and TypeScript. The browser tests also repair and reopen the [two-layer divider](docs/workspace.md#try-a-two-layer-drawing), locate a hidden fault, edit a shorted source to zero and check that previews and solver output remain separate. A pass establishes behavior on these drawings only.
 
-Connectivity tests compare the Python graph traversal with the TypeScript disjoint sets for a divider, a split, a skipped plane, via branches and a junction split at a bend. Independent expectations cover empty circuits, shared ground, isolated pins, cyclic wiring, named anchors and reordered contacts. Browser checks exercise tracing, edits, cancellation, partial and full junctions, hidden contacts and emulated touch. No simulator consumes these groups yet.
+Connectivity tests compare the Python graph traversal with the TypeScript disjoint sets for a divider, a split, a skipped plane, via branches and a junction split at a bend. Independent expectations cover empty circuits, shared ground, isolated pins, cyclic wiring, named anchors and reordered contacts. Browser checks exercise tracing, edits, cancellation, partial and full junctions, hidden contacts and emulated touch. Netlist tests check the device lines derived from these groups.
 
 Via tests check explicit layer membership, rejected spans and occupied positions, coincident XY on a skipped plane, contact identity across edits, endpoint alignment after a move, deletion warnings, narrow touch and exchange with Python. The [two-layer drawing](docs/workspace.md#try-a-two-layer-drawing) can also be inspected manually. These checks cover structure and editing only.
 
@@ -61,8 +63,8 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | --- | --- |
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
-| `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units, parameter domains and electrical connectivity without a solver or browser. |
-| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling and local service. |
+| `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units, parameter domains electrical connectivity and circuit netlists without a solver or browser. |
+| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling, local service and generated circuit listing. |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 
 Library browser checks verify offline search, symbol and pin labels, required inputs, keyboard focus, touch layout and preservation of workspace state. The reference solver tests use independent hand-written inputs.

@@ -71,4 +71,6 @@ Step 21 passed lint, strict TypeScript, 82 model tests, two standalone ngspice r
 
 Step 22 passed lint, strict TypeScript, 82 Python model tests, two standalone ngspice references and 89 tests each in Chrome and Edge. The two-layer example reopened with the same circuit revision, six wires, two vias, three nets and no wiring findings. An initial numerical rejection test used a comma that did not follow the example voltage, leaving its test input unchanged. The corrected test targets the actual field and verifies each mutation. Invalid and cancelled imports preserved the current drawing and history. The editor can request a download but cannot confirm that the user kept the file. Version 1 limits project files to 10 MiB. Simulation of saved drawings is still pending.
 
+The initial Step 22 Ubuntu PR run passed 88 of 89 browser tests. The existing narrow touch test measured a detached plane after a redraw. A forced redraw at 320 pixels reproduced the missing parent while the persistent SVG still had all four current corners. The test now reads both geometries together from that SVG. The same touch test passed ten repeated Chrome runs. Its coordinate expectations and application code are unchanged.
+
 **Next step upon request** — Step 23. Integrate the ngspice executable.

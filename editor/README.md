@@ -1,5 +1,7 @@
 # Editor
 
+`project-panel.ts` handles the File commands, download requests, unsaved edits and replacement confirmations. `project-format.ts` checks the closed JSON schema. `project.ts` maps validated records to a detached graph and installs it after confirmation. Update both directions and the [file format](../docs/project-format.md) when a persisted field changes.
+
 `library.ts` imports the [component catalog](../models/components.json) at build time. It searches names, categories, prefixes and units. Each enabled preview and its Place menu entry use the same command.
 
 `history.ts` records reversible drawing changes. Wrap a new committed operation in `history.edit` and register new mutable fields or ordered collections in the relevant `track` method. Nested mutable records need their own tracking or replacement as a whole. Keep previews outside the operation. See [session edit history](../ARCHITECTURE.md#session-edit-history).
@@ -16,7 +18,7 @@
 
 `components.ts` handles resistance and DC voltage conversion, component IDs and ordered terminal data. `component-form.ts` collects references and required values. `component-view.ts` projects two-pin parts two divisions to either side of the center and places the single ground pin at the anchor. Source polarity follows the projected pins. These drawing conventions have no physical length or electrical effect.
 
-`layers.ts` owns session layer state. `layer-panel.ts` binds the explorer, planar layer picker, inspector and layer dialogs to this state. The grid uses visible heights for 3D framing and the active height for inspection in both modes. Navigation keeps separate 3D and locked top-down 2D cameras.
+`layers.ts` owns project layer state. `layer-panel.ts` binds the explorer, planar layer picker, inspector and layer dialogs to this state. The grid uses visible heights for 3D framing and the active height for inspection in both modes. Navigation keeps separate 3D and locked top-down 2D cameras.
 
 Run `npm run dev` from the repository root to preview changes on loopback. Run `npm run build` to package the [offline workspace](../docs/workspace.md). The build inlines the stylesheet and a single JavaScript bundle. Keep assets local and check the resulting file offline.
 

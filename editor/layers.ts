@@ -11,6 +11,15 @@ export class LayerStack {
   private current = this.rows[0];
   private solo = false;
 
+  get sequence() { return this.nextId; }
+
+  replace(rows: Layer[], active: Layer, isolated: boolean, nextId: number) {
+    this.rows = rows;
+    this.current = active;
+    this.solo = isolated;
+    this.nextId = nextId;
+  }
+
   get layers(): readonly Layer[] { return this.rows; }
   get active() { return this.current; }
   get isolated() { return this.solo; }
@@ -40,6 +49,7 @@ export class LayerStack {
   rename(name: string) {
     const cleaned = name.trim().normalize("NFC");
     if (!cleaned || cleaned.length > 48) return "Enter a layer name of 1–48 characters.";
+    if (/[\p{C}\p{Z}]/u.test(cleaned.replaceAll(" ", ""))) return "Use printable characters in the layer name.";
     if (this.rows.some(layer => layer !== this.current && key(layer.name) === key(cleaned))) {
       return "Another layer already has this name.";
     }

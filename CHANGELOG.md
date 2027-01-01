@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added local project copies, File menu commands and shortcuts, unsaved-edit warnings, validation before replacement and a [two-layer example](examples/two-layer-divider.piespice.json). Reopening restores drawing geometry, circuit identities, layers and both cameras.
+
 - Added shared undo and redo for the last 100 committed drawing edits in 3D and 2D. Restore layer contents, via contacts, wire routes, junctions, components and markers from the toolbar, Edit menu or keyboard.
 
 - Enabled **Check** in 3D and 2D. The live report distinguishes DC topology errors from advisory wiring warnings and links affected pins to the layer and net inspector.

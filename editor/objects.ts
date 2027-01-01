@@ -9,7 +9,7 @@ import { drawVia } from "./via-view";
 import { drawComponent, componentDistance } from "./component-view";
 
 // Session annotations. Layer membership is independent of names and display heights.
-type Marker = {
+export type Marker = {
   type: "marker";
   readonly name: string;
   readonly layer: Layer;
@@ -27,7 +27,7 @@ export class WorkspaceObjects {
   private nextJunction = 1;
   private vias: Via[] = [];
   private nextVia = 1;
-  private readonly circuitId = crypto.randomUUID();
+  private circuitId: string = crypto.randomUUID();
   private next = 1;
   private nextWire = 1;
   private wires: Wire[] = [];
@@ -35,6 +35,32 @@ export class WorkspaceObjects {
   selectedWire?: Wire;
 
   constructor(private stack: LayerStack) {}
+
+  drawing() {
+    return {
+      order: this.items.map(item => item.type === "marker" ? item.name : item.id),
+      markers: this.items.flatMap(item => item.type === "marker" ? [{
+        name: item.name, layer_id: item.layer.uuid, x: item.x, y: item.y, angle: item.angle,
+      }] : []),
+      junctions: this.items.flatMap(item => item.type === "junction" ? [{ id: item.id, name: item.name }] : []),
+      vias: this.vias.map(({ id, name }) => ({ id, name })),
+      routes: this.wires.map(({ id, name, bends, xFirst }) => ({ id, name, bends, xFirst })),
+      next: { marker: this.next, junction: this.nextJunction, via: this.nextVia, wire: this.nextWire },
+    };
+  }
+
+  replace(id: string, items: (Marker | Component | Junction)[], vias: Via[], wires: Wire[],
+    next: ReturnType<WorkspaceObjects["drawing"]>["next"]) {
+    this.circuitId = id;
+    this.items = items;
+    this.vias = vias;
+    this.wires = wires;
+    this.next = next.marker;
+    this.nextJunction = next.junction;
+    this.nextVia = next.via;
+    this.nextWire = next.wire;
+    this.selected = this.selectedWire = undefined;
+  }
 
   track(changes: ChangeSet) {
     changes.list(() => this.items, items => this.items = items);

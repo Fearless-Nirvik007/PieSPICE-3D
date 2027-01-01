@@ -1,3 +1,4 @@
+import { installProjects } from "./project-panel";
 import { renderIcons } from "./icons";
 import { installLibrary } from "./library";
 import { installGrid } from "./grid";
@@ -153,6 +154,12 @@ const library = installLibrary(revealExplorer, grid.objects.placeComponent);
 const edits = grid.objects.history;
 const layers = installLayerPanel(stack, edits, grid.layersChanged, grid.objects.contents, revealExplorer);
 let noticeTimer: number;
+function notify(message: string) {
+  byId("notice").textContent = message;
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(refresh, 3500);
+}
+const projects = installProjects(stack, grid, layers.render, notify);
 function historyCommand(id: "undo" | "redo", label: string, key: string) {
   const button = byId(id) as HTMLButtonElement;
   const next = () => id === "undo" ? edits.undoLabel : edits.redoLabel;
@@ -169,22 +176,19 @@ function historyCommand(id: "undo" | "redo", label: string, key: string) {
     layers.render();
     grid.layersChanged(visible.length !== updated.length || visible.some((layer, i) => layer !== updated[i]), true);
     byId("grid").focus({ preventScroll: true });
-    byId("notice").textContent = (id === "undo" ? "Undone · " : "Redone · ") +
-      action[0].toUpperCase() + action.slice(1);
-    window.clearTimeout(noticeTimer);
-    noticeTimer = window.setTimeout(refresh, 2400);
+    notify((id === "undo" ? "Undone · " : "Redone · ") + action[0].toUpperCase() + action.slice(1));
   }
   button.onclick = run;
   return { label, key, run, disabled: () => !next(), refreshButton };
 }
 const undo = historyCommand("undo", "Undo", "Ctrl+Z");
 const redo = historyCommand("redo", "Redo", "Ctrl+Y");
-edits.onChange = () => { undo.refreshButton(); redo.refreshButton(); };
+edits.onChange = () => { undo.refreshButton(); redo.refreshButton(); projects.update(); };
 edits.onChange();
 const check = { label: "Check connections", run: () => showOutput("checks") };
 byId("check").onclick = check.run;
 const closeMenu = installMenus({
-  File: ["New project", "Open project", "Save", "Save as", "Export netlist"],
+  File: [...projects.commands, "Export netlist"],
   Edit: [undo, redo, ...grid.objects.edit, "Select all"],
   View: [...grid.modes, ...panelCommands, focusMode, grid.lines, grid.origin, {
     label: "Reset layout",
@@ -204,7 +208,7 @@ const closeMenu = installMenus({
 });
 
 const shortcuts = [
-  undo, redo, focusMode, help.shortcuts, { label: "Exit focus mode", key: "Esc" },
+  projects.open, projects.save, projects.copy, undo, redo, focusMode, help.shortcuts, { label: "Exit focus mode", key: "Esc" },
 ];
 for (const command of shortcuts) {
   const term = document.createElement("dt");
@@ -219,11 +223,14 @@ document.addEventListener("keydown", event => {
       target.isContentEditable || target.matches("input, textarea")) return;
   if (event.ctrlKey || event.metaKey) {
     const key = event.key.toLowerCase();
-    if (key !== "z" && !(key === "y" && !event.shiftKey)) return;
+    const command = key === "s" ? (event.shiftKey ? projects.copy : projects.save) :
+      key === "o" && !event.shiftKey ? projects.open : key === "z" ? (event.shiftKey ? redo : undo) :
+      key === "y" && !event.shiftKey ? redo : undefined;
+    if (!command) return;
     event.preventDefault();
     if (event.repeat) return;
     closeMenu(true);
-    (key === "y" || event.shiftKey ? redo : undo).run();
+    command.run();
     return;
   }
   if (event.repeat || target.matches("select")) return;

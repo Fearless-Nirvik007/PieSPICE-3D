@@ -218,6 +218,13 @@ export function installGrid(stack: LayerStack) {
   toggle.onclick = lines.run;
   document.getElementById("origin")!.onclick = goHome.run;
   return {
+    workspace: () => ({ ...navigation.cameras(), lines: lines.checked() }),
+    restore(workspace: Parameters<typeof navigation.restore>[0] & { lines: boolean }) {
+      navigation.restore(workspace);
+      showLines(workspace.lines);
+      move(origin);
+      redraw();
+    },
     lines, objects, fit: navigation.fit, origin: goHome, modes: navigation.modes, camera: navigation.commands,
     layersChanged(refit: boolean, restored = false) {
       if (refit && !navigation.planar) navigation.fit();

@@ -1,4 +1,5 @@
 const icons: Record<string, string> = {
+  save: "M4 3h13l4 4v14H3V3h1 M7 3v6h9V3M7 21v-8h10v8",
   direction: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M7 12h10l-4-4m4 4-4 4",
   rotate: "M3 4v6h6M3 10a9 9 0 1 1 2 9",
   rename: "M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8",

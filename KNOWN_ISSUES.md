@@ -1,7 +1,8 @@
 # Known limitations
 
 - Placement covers resistors, independent DC voltage sources and ground. Pins, polarity signs and labels can overlap at low zoom or shallow viewing angles. Use 2D to inspect them. Coincident points alone create no connection.
-- Layers, components, wires, vias and non-electrical markers reset on reload. Project files are pending. Undo and redo retain up to 100 committed edits in memory. Each session starts with one layer.
+- Save downloads a local copy. The browser may rename, block or cancel it. The editor marks changes relative to a download request and cannot confirm a write to disk. Verify your file before closing. There is no autosave or direct overwrite.
+- Version 1 accepts UTF-8 project files up to 10 MiB. Only the current built-in device kinds and drawing schema are supported. Large-array performance remains unmeasured. Reload starts a blank drawing. Opening a project resets the 100-edit history.
 - Markers and their labels can overlap at low magnification or shallow angles. Choose a marker in the inspector or zoom in. An arrow pointing along the viewing ray appears as a square inside the marker.
 - Inspection targets only the active plane and pauses when it is edge-on. Near edge-on angles can make individual grid points difficult to distinguish. Choose 2D layer to inspect a single plane. Labels can be omitted to avoid overlap.
 - Camera navigation is session-only. Extreme zoom or pan can move the grid out of view. Fit restores the frame at the current angle.

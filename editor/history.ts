@@ -46,6 +46,12 @@ export class EditHistory {
 
   constructor(private stack: LayerStack, private items: WorkspaceObjects) {}
 
+  clear() {
+    this.past = [];
+    this.future = [];
+    this.onChange();
+  }
+
   get undoLabel() { return this.past.at(-1)?.label; }
   get redoLabel() { return this.future.at(-1)?.label; }
 

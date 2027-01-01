@@ -4,13 +4,14 @@ import { pinPoint, routePoints, type Wire } from "./wires";
 
 export class Junction {
   readonly type = "junction";
-  readonly id = crypto.randomUUID();
-  readonly terminals = [{ id: this.id, name: "J" }] as const;
+  readonly terminals;
   readonly angle = 0;
   x: number;
   y: number;
 
-  constructor(readonly name: string, readonly layer: Layer, point: GridPoint) {
+  constructor(readonly name: string, readonly layer: Layer, point: GridPoint,
+    readonly id: string = crypto.randomUUID()) {
+    this.terminals = [{ id, name: "J" }] as const;
     this.x = point.x;
     this.y = point.y;
   }

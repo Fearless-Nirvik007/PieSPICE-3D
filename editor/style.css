@@ -484,3 +484,25 @@ dd { text-align: center; border-radius: 5px; background: #26394b; font-family: m
   [role="tab"] .icon { display: none; }
   #checks-view { padding-inline: 10px; }
 }
+
+/* Local projects */
+#project { margin-left: auto; min-width: 0; color: var(--accent); font-size: 13px; }
+#project-name { overflow: hidden; text-overflow: ellipsis; max-width: 22vw; color: var(--light); }
+#unsaved { color: #ffcf80; font-size: 12px; }
+header #layout { margin-left: 0; }
+#project-form { display: block; }
+#project-info { margin: 12px 0 18px; overflow-wrap: anywhere; }
+#project-fields label { display: block; background: none; padding: 0; color: var(--soft); }
+#project-title { margin-top: 6px; background: #0f1824; padding: 10px; border: 1px solid #3c536c; border-radius: 6px; }
+#project-error { color: #ffb6ae; font-size: 13px; margin-top: 6px; }
+.project-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+#project-confirm { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  #unsaved { font-size: 0; }
+  #unsaved::before { content: "●"; font-size: 10px; }
+}
+@media (max-width: 780px) {
+  #project { order: 2; margin: 0; width: 100%; justify-content: center; }
+  #project-name { max-width: 64vw; }
+  header #layout { margin-left: auto; }
+}

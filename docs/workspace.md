@@ -1,6 +1,17 @@
 # Using the PieSPICE 3D workspace
 
-**Step 22** adds offline project files. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. Solver integration is pending.
+**Step 23** connects the local workspace to the ngspice console executable. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Project netlists are pending.
+
+## Check the ngspice installation
+
+1. On Windows, open **Start-PieSPICE.cmd** in the project folder. Alternatively run `npm run workspace` from the repository root after [development setup](../README.md#development-setup). This rebuilds the HTML. With an existing build, `python -m core.workspace` also works.
+2. Leave the terminal open and use the tab it launches. If your browser does not open, copy the loopback URL printed in the terminal. The port changes between launches. Opening the HTML directly keeps the editor offline and **Check ngspice** displays startup instructions.
+3. Choose **Simulate → Check ngspice** or the **Check ngspice** button in Analysis. You do not need an open project. The command sends an empty request to the local launcher. The check runs two fixed 0.2 V dividers with a 10 kΩ upper resistor.
+4. Read **Log**. The expected midpoints are 0.1 V and 0.15 V for lower resistors of 10 kΩ and 30 kΩ respectively. Expected currents into the source positive terminal are −10 µA and −5 µA. The negative sign means the source delivers current. See [electrical conventions](../PHYSICS.md).
+5. Each check produces a separate folder under `runs/`. Find the job name in Log. Review `report.json` and the version probe, then inspect `equal/` or `unequal/` for `input.cir`, `stdout.log`, `stderr.log` and `process.json`.
+6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
+
+If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Results for the active drawing remain empty.
 
 ## Save and open projects
 

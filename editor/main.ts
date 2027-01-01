@@ -1,3 +1,4 @@
+import { installSolver } from "./solver-panel";
 import { installProjects } from "./project-panel";
 import { renderIcons } from "./icons";
 import { installLibrary } from "./library";
@@ -187,6 +188,7 @@ edits.onChange = () => { undo.refreshButton(); redo.refreshButton(); projects.up
 edits.onChange();
 const check = { label: "Check connections", run: () => showOutput("checks") };
 byId("check").onclick = check.run;
+const solver = installSolver(() => showOutput("log"));
 const closeMenu = installMenus({
   File: [...projects.commands, "Export netlist"],
   Edit: [undo, redo, ...grid.objects.edit, "Select all"],
@@ -201,7 +203,7 @@ const closeMenu = installMenus({
   }, ...grid.camera, layers.isolate, layers.showAll],
   Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.junction, grid.objects.via],
   Circuit: [layers.add, layers.manage, check, trace, netlist],
-  Simulate: ["Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
+  Simulate: [solver, "Analysis settings", "SPICE directives", "Run", "Stop", "Probe",
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],
   Help: Object.values(help),

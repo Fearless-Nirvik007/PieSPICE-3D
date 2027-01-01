@@ -1,6 +1,12 @@
 # Circuit core
 
-The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. Solver jobs are a separate roadmap step.
+The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) now runs fixed installation checks.
+
+## Local solver
+
+Run `python -m core.ngspice` to print the installation report and return a nonzero status on failure. Run `python -m core.workspace --no-browser` to serve an existing bundle and print its local URL. Omit `--no-browser` to open the default browser. See [setup and expected readings](../docs/workspace.md#check-the-ngspice-installation).
+
+`run_batch` accepts only trusted application-prepared input from Python callers. Always pass a fresh job directory. A successful process exit alone cannot validate a solution. `check_installation` independently verifies the two fixed readings per case. Keep project-to-netlist conversion and general result handling in separate future modules.
 
 ## Build and revise a circuit
 

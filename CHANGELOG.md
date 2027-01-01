@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Connected the local workspace to the ngspice console executable. Added a Windows launcher, a command-line check, fixed divider readings in Log, per-run evidence and executable failure tests.
+
 - Stabilized the narrow touch test by measuring the current layer and viewport together during redraws.
 
 - Added local project copies, File menu commands and shortcuts, unsaved-edit warnings, validation before replacement and a [two-layer example](examples/two-layer-divider.piespice.json). Reopening restores drawing geometry, circuit identities, layers and both cameras.

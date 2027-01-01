@@ -84,4 +84,6 @@ The first Ubuntu Step 24 run passed all 95 browser tests. ngspice 42 listed all 
 
 Step 25 passed Ruff, strict TypeScript, 96 model tests, 36 solver and service checks and 98 browser tests each in Chrome and Edge. A Windows ngspice 47 experiment showed that generic print-all output could label a single voltage as “all” and show constants for an all-ground drawing. Run uses an ASCII raw file with explicit vector checks and requires a non-ground device node. The editor returned 150 mV and −5 µA for the example and −300 mV and +10 µA after changing the source to −0.4 V. Delayed replies, failed retries and edits left no stale readings. These are development checks on ideal circuits. No research accuracy claim is made.
 
+The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53181815909) passed the solver checks and 97 of 98 browser tests. An existing project-file test timed out waiting for the Ctrl+O file chooser after saving a fresh blank project. Its screenshot showed the new name and a closed save dialog. The same test passed 12 consecutive local runs with software rendering. The cause remains uncertain. The test and its timeout are unchanged.
+
 **Next step upon request** — Step 26. Parse results and map them to stable IDs.

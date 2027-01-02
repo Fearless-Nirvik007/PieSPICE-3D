@@ -20,6 +20,8 @@ The [Python circuit model](core/README.md) now supports versioned circuit record
 
 With Node.js and npm available, run `npm ci --ignore-scripts` once from the project root and then `npm run build`. On Windows, use `npm.cmd`. Open **dist/PieSPICE-3D.html** in Chrome or Edge. This file supports offline editing and export. Run requires the local launcher. See the [workspace guide](docs/workspace.md) for keyboard controls and the planned simulation workflow.
 
+**Verify a wiring change.** Compare the [original divider and its bypass example](examples/README.md#verify-a-layer-2-bypass). After development setup, `npm run verify:divider` checks both with hand-written ngspice references and the 3D editor. The [verification guide](TESTING.md#two-layer-divider-verification) explains how to read the local report.
+
 **Try a complete project.** Choose **File → Open project** and select [two-layer-divider.piespice.json](examples/two-layer-divider.piespice.json). Choose **Check** to inspect the wiring. Use **Ctrl+S** to download a copy of your edits. Verify the download before closing or reloading. See [saving and reopening](docs/workspace.md#save-and-open-projects).
 
 ## Development setup

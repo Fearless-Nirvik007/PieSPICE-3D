@@ -21,6 +21,16 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## Two-layer divider and bypass
+
+In the [series drawing](examples/two-layer-divider.piespice.json), V1 supplies 0.2 V from Layer 1 through Via 1. Layer 2 holds R1 = 10 kΩ and R2 = 30 kΩ. Via 2 returns to the Layer 1 reference. The current is 0.2 V / 40 kΩ = 5 µA. The drops are 50 mV and 150 mV, so the midpoint is 150 mV above ground. R1 and R2 dissipate 0.25 µW and 0.75 µW.
+
+In the [edited drawing](examples/two-layer-divider-bypass.piespice.json), W7 connects R1.2 to the Layer 2 pad of Via 2. It merges the midpoint with ground. R2 has zero drop and zero current. R1 now draws 0.2 V / 10 kΩ = 20 µA and dissipates 4 µW. The positive current reference into V1 gives −5 µA and −20 µA respectively.
+
+For each case the supply current residual is I(V1) + I(R1). The loop voltage residual is V1 − V(R1) − V(R2) using signed device drops. For the series case the separate midpoint residual is I(R1) − I(R2). After the bypass that midpoint is part of ground. Net power is the sum of each device’s voltage drop times its signed current. All applicable residuals should be zero.
+
+The [hand-written reference circuits](tests/test_ngspice.py) use 0 V sensing sources in the two ideal via paths and, in the edited case, in the bypass. These enforce equal potentials while exposing branch currents in the reference solve. The application still merges ideal conductors and reports no individual wire currents. Both workflows use ngspice and share its numerical limitations. The analytical predictions follow independently from Ohm’s law and Kirchhoff’s laws.
+
 ## Device reading conventions
 
 Using the stored terminal order, the voltage drop is the potential of the first pin minus the potential of the second. For a resistor these are pins 1 and 2. Ohm’s law gives I₁₂ = (V₁ − V₂) / R. The calculation uses unrounded solver readings in SI units. The example gives (0.2 − 0.15) / 10 000 = 5 µA for R1 and (0.15 − 0) / 30 000 = 5 µA for R2. Reversing a resistor’s terminal assignments reverses both signs.

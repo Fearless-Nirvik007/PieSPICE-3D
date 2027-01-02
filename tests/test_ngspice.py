@@ -9,27 +9,14 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.parametrize(
-    ("lower_ohms", "midpoint_v", "source_a"),
-    [(10_000, 0.1, -10e-6), (30_000, 0.15, -5e-6)],
-    ids=["equal-resistors", "unequal-resistors"],
-)
-def test_divider(tmp_path: Path, lower_ohms: int, midpoint_v: float, source_a: float):
+def run_reference(tmp_path: Path, deck: str) -> str:
+    """Exercise the console independently of the PieSPICE generator and raw parser."""
     command = os.environ.get("NGSPICE") or ("ngspice_con" if os.name == "nt" else "ngspice")
     solver = shutil.which(command)
     assert solver, f"Missing {command}. Install ngspice or set NGSPICE to its console binary."
 
     circuit = tmp_path / "divider.cir"
-    circuit.write_text(
-        f"""* Fixed DC divider for the development environment
-V1 supply 0 0.2
-R1 supply midpoint 10000
-R2 midpoint 0 {lower_ohms}
-.op
-.end
-""",
-        encoding="ascii",
-    )
+    circuit.write_text(deck, encoding="ascii")
     run = subprocess.run(
         [solver, "-n", "-b", circuit.name],
         cwd=tmp_path,
@@ -42,8 +29,11 @@ R2 midpoint 0 {lower_ohms}
     assert run.returncode == 0, output
     assert not re.search(r"(?im)^\s*(?:fatal|error|warning)\b", output), output
 
-    # SPICE reports current entering the source's positive terminal.
-    for name, expected in (("midpoint", midpoint_v), ("v1#branch", source_a)):
+    return output
+
+
+def check_printed(output: str, expected_rows: dict[str, float]):
+    for name, expected in expected_rows.items():
         values = [
             row[1]
             for line in output.splitlines()
@@ -51,6 +41,56 @@ R2 midpoint 0 {lower_ohms}
         ]
         assert len(values) == 1, f"Expected one value for {name}.\n{output}"
         assert float(values[0]) == pytest.approx(expected, rel=1e-6, abs=1e-12), name
+
+
+@pytest.mark.parametrize(
+    ("lower_ohms", "midpoint_v", "source_a"),
+    [(10_000, 0.1, -10e-6), (30_000, 0.15, -5e-6)],
+    ids=["equal-resistors", "unequal-resistors"],
+)
+def test_divider(tmp_path: Path, lower_ohms: int, midpoint_v: float, source_a: float):
+    output = run_reference(
+        tmp_path,
+        f"""* Fixed DC divider for the development environment
+V1 supply 0 0.2
+R1 supply midpoint 10000
+R2 midpoint 0 {lower_ohms}
+.op
+.end
+""",
+    )
+    # SPICE reports current entering the source's positive terminal.
+    check_printed(output, {"midpoint": midpoint_v, "v1#branch": source_a})
+
+
+@pytest.mark.parametrize("bypass", [False, True], ids=["series", "return-link"])
+def test_two_layer_reference(tmp_path: Path, bypass: bool):
+    # Explicit 0 V sense sources keep the two sides of each via separately
+    # observable. Only the reference deck has these additional branches.
+    link = "Vlink mid bottom 0\n" if bypass else ""
+    output = run_reference(
+        tmp_path,
+        "* Two-layer divider reference\n"
+        "Vbias supply 0 0.2\n"
+        "Vup supply top 0\n"
+        "Rabove top mid 10000\n"
+        "Rbelow mid bottom 30000\n"
+        "Vreturn bottom 0 0\n"
+        f"{link}.op\n.end\n",
+    )
+    current = 20e-6 if bypass else 5e-6
+    expected = {
+        "supply": 0.2,
+        "top": 0.2,
+        "mid": 0.0 if bypass else 0.15,
+        "bottom": 0.0,
+        "vbias#branch": -current,
+        "vup#branch": current,
+        "vreturn#branch": current,
+    }
+    if bypass:
+        expected["vlink#branch"] = current
+    check_printed(output, expected)
 
 
 def test_ngspice_lists_generated_stack_without_analysis(tmp_path: Path):

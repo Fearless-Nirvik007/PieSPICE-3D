@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { verifyDivider } from "./divider-verification";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -246,6 +247,15 @@ test.describe("local solver workspace", () => {
         await stop();
       }
     });
+  });
+
+  test("divider-verification checks a 3D wire edit, undo and saved projects", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await verifyDivider(page);
+    } finally {
+      await stop();
+    }
   });
 
   test("Run submits the committed circuit, computes all layers and invalidates old results", async ({ page }) => {

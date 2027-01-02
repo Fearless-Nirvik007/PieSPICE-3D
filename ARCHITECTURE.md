@@ -6,7 +6,7 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 
 1. The editor places devices, terminals, conductors and vias with stable identifiers. Spatial position alone never defines an electrical connection.
 2. The circuit model records named nets, explicit connections, device orientation, layers and SI quantities in versioned project data.
-3. The local Python service runs installation checks, DC operating points and DC source sweeps. The editor and Python core generate circuit descriptions independently. The service validates structured circuit data and regenerates its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
+3. The local Python service runs installation checks, DC operating points, DC source sweeps and transient analyses. The editor and Python core generate circuit descriptions independently. The service validates structured circuit data and regenerates its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
 4. Match signed results to component IDs and the circuit revision. Reject missing outputs and mark results stale after electrical changes. Planar and 3D views share the same data.
 
 ## Circuit model
@@ -100,7 +100,7 @@ Both versions emit the same ASCII title, device lines with decimal SI values and
 
 ## Local ngspice execution
 
-The optional [workspace launcher](core/workspace.py) serves the bundled HTML from a random port on IPv4 loopback. The standalone HTML has no service session and never probes local ports. The launcher adds a per-process token to the HTML in memory. All POST operations require the expected host, origin and session header. A shared lock rejects simultaneous jobs. The installation check at `/ngspice/check` requires an empty body. The `/ngspice/op` endpoint accepts a bounded JSON circuit snapshot only. The `/ngspice/dc` endpoint accepts the circuit and structured sweep fields. All three endpoints exclude executable paths, file paths, directive strings and netlist text.
+The optional [workspace launcher](core/workspace.py) serves the bundled HTML from a random port on IPv4 loopback. The standalone HTML has no service session and never probes local ports. The launcher adds a per-process token to the HTML in memory. All POST operations require the expected host, origin and session header. A shared lock rejects simultaneous jobs. The installation check at `/ngspice/check` requires an empty body. The `/ngspice/op` endpoint accepts a bounded JSON circuit snapshot only. The `/ngspice/dc` endpoint accepts the circuit and structured sweep fields. The `/ngspice/tran` endpoint accepts the circuit and structured timing and pulse fields. All endpoints exclude executable paths, file paths, directive strings and netlist text.
 
 The [Python adapter](core/ngspice.py) resolves the trusted console executable before changing the working directory. It records the version probe and two fixed batch runs. Each process receives an argument list, closed standard input, separate byte logs, a local temporary directory and a finite timeout. The `-n` flag skips the user startup file. A fresh directory separates records from prior attempts. The solver runs with the local user’s permissions. Only trusted internally prepared decks belong in the adapter.
 
@@ -141,6 +141,12 @@ A probe holds a temporary selection and uses the checked voltage or device mappi
 The [analysis dialog](editor/dc-sweep.ts) converts the form and single-line `.dc` entry into one specification. A source UUID survives renames. Each run binds the submitted circuit and settings to the request digest. The [core](core/dc_sweep.py) independently checks the source and range, limits the result size, and constructs a single native `.dc` request using a checked device reference. The title contains a digest of the revision and normalized command. The committed source value stays unchanged.
 
 The [raw reader](core/dc_results.py) requires a real transfer characteristic, exactly the requested grid and the expected vectors at each sequential index. Each point reuses the DC device and conductor mapping. A swept current source uses the actual scale value. A swept voltage source must reproduce the bias across its pins. The [browser](editor/dc-results.ts) independently checks the whole series before activating the table or probes. Point changes reuse those results without submitting another request. Any invalid point blocks the entire report.
+
+## Transient analysis
+
+The [transient form](editor/transient.ts) converts the graphical inputs and optional `.tran` and `PULSE` text into SI numbers. The [timing validator](core/transient.py) checks the request independently. A pulse identifies one independent source by UUID. Only the private solver deck changes. The raw title binds the circuit revision, normalized command, source reference and drive. The operating point, sweep and transient paths share the job lock, checks, diagnostics and output identity rules.
+
+Transient samples have an adaptive time axis. The [reader](core/dc_results.py) enforces the output budget and checks ordered indices, elapsed times, maximum gaps, terminal time, actual pulse and every device vector. It maps capacitor and current-source readings from saved ngspice currents. The editor verifies the series before making any sample available to a table or probe. The solver records preserve the original sample times. Project files and exported circuit netlists stay unchanged.
 
 ## Planned simulation controls
 

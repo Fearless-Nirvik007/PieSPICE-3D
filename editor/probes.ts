@@ -18,7 +18,7 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
   function update(data?: CheckedDC) {
     result = data;
     button.disabled = !data;
-    button.title = data ? "Probe DC voltage or current (P)" : "Run a DC operating point first";
+    button.title = data ? "Probe voltage or current (P)" : "Run an analysis first";
     if (!bar.hidden && data) show(target.value);
     else if (!bar.hidden) toggle(false, false);
   }
@@ -57,12 +57,12 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
       const value = document.createElement("strong");
       if (device) {
         value.textContent = measurement(device.current_a, "A");
-        reading.replaceChildren(value, " " + currentDirection(device.kind));
+        reading.replaceChildren(value, " " + currentDirection(device.kind, result.transient));
       } else {
         value.textContent = measurement(key === "0" ? 0 : result.readings[key], "V");
         reading.replaceChildren(value, key === "0" ? " Ground (0)" : " " + key.toUpperCase() + " · vs ground");
       }
-    } else reading.textContent = id ? "No DC voltage · Unsolved conductor" : message;
+    } else reading.textContent = id ? "No voltage · Unsolved conductor" : message;
     redraw();
   }
 

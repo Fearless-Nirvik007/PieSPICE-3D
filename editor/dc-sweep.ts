@@ -1,10 +1,12 @@
 import { definitions, parseSourceValue, parseVoltage } from "./components";
+import { timeline, transientForm, type Timeline } from "./transient";
 import type { WorkspaceObjects } from "./objects";
 
 type Snapshot = ReturnType<WorkspaceObjects["snapshot"]>;
 type Source = Snapshot["components"][number];
 export type Sweep = { source_id: string; start: number; stop: number; step: number };
 export type Grid = {
+  kind: "dc";
   spec: Sweep; count: number; command: string; unit: string; reference: string; tolerance: number;
 };
 
@@ -34,7 +36,7 @@ export function sweepGrid(snapshot: Snapshot, spec: Sweep): Grid | string {
   if (size * count > 150000) return "Too many results for this circuit. Reduce the number of points.";
   const command = [".dc", source.reference, start, stop, step].join(" ");
   const unit = source.kind === definitions.source.kind ? "V" : "A";
-  return { spec, count, command, unit, reference: source.reference, tolerance };
+  return { kind: "dc", spec, count, command, unit, reference: source.reference, tolerance };
 }
 
 function parseRange(source: Source, tokens: string[]): Sweep | string {
@@ -58,39 +60,42 @@ export function installAnalysis(items: WorkspaceObjects, play: HTMLButtonElement
   const submit = document.querySelector<HTMLButtonElement>("#analysis-run")!;
   const summary = document.getElementById("analysis-summary")!;
   const mode = document.getElementById("analysis-mode")!;
-  let active: Grid | undefined;
+  let active: Grid | Timeline | undefined;
   let circuitId = "";
 
   function refresh() {
     if (active) {
       const snapshot = items.snapshot();
-      const grid = sweepGrid(snapshot, active.spec);
+      const grid = active.kind === "tran" ? timeline(snapshot, active.spec) : sweepGrid(snapshot, active.spec);
       active = snapshot.id === circuitId && typeof grid !== "string" ? grid : undefined;
     }
-    mode.textContent = active ? "DC sweep · " + active.command : "DC operating point · .op";
+    const drive = active?.kind === "tran" && active.reference ? " · " + active.reference + " pulse" : "";
+    mode.textContent = active ? (active.kind === "tran" ? "Transient · " : "DC sweep · ") +
+      active.command + drive : "DC operating point · .op";
     play.title = active ? "Run " + active.command + " on all layers" : "Run DC operating point (.op) on all layers";
   }
 
-  function open(sweep = false) {
+  function open(mode?: "dc" | "tran") {
     if (button.disabled) return;
     const snapshot = items.snapshot();
     const parts = sources(snapshot);
-    kind.value = sweep || active ? "dc" : "op";
+    kind.value = mode ?? active?.kind ?? "op";
+    const dcGrid = active?.kind === "dc" ? active : undefined;
+    const readTransient = transientForm(snapshot, active?.kind === "tran" ? active : undefined);
     picker.replaceChildren();
     for (const p of parts) {
       const layer = snapshot.layers.find(l => l.id === p.layer_id)!;
       picker.add(new Option(p.reference + " · " + (p.kind === definitions.source.kind ? "Voltage" : "Current") +
         " · " + layer.name, p.id));
     }
-    if (active) picker.value = active.spec.source_id;
+    if (dcGrid) picker.value = dcGrid.spec.source_id;
     function fill(values: (string | number)[]) {
       inputs.forEach((input, i) => input.value = String(values[i]));
     }
-    fill(active ? [active.spec.start, active.spec.stop, active.spec.step] : ["", "", ""]);
+    fill(dcGrid ? [dcGrid.spec.start, dcGrid.spec.stop, dcGrid.spec.step] : ["", "", ""]);
     document.getElementById("sweep-help")!.textContent = "";
     function validate(fromCommand = false): Grid | string | undefined {
       const dc = kind.value === "dc";
-      document.getElementById("sweep-fields")!.hidden = !dc;
       submit.textContent = dc ? "Run sweep" : "Run operating point";
       if (!dc) return;
       if (!parts.length) return "Place an independent voltage or current source before sweeping.";
@@ -111,27 +116,32 @@ export function installAnalysis(items: WorkspaceObjects, play: HTMLButtonElement
       const spec = parseRange(part, inputs.map(i => i.value));
       return typeof spec === "string" ? spec : sweepGrid(snapshot, spec);
     }
-    let draft: Grid | undefined;
-    function update(fromCommand = false) {
-      const result = validate(fromCommand);
+    let draft: Grid | Timeline | undefined;
+    function update(target: EventTarget | null = null) {
+      const isTime = kind.value === "tran";
+      document.getElementById("tran-fields")!.hidden = !isTime;
+      document.getElementById("sweep-fields")!.hidden = kind.value !== "dc";
+      if (isTime) submit.textContent = "Run transient";
+      const result = isTime ? readTransient(target) : validate(target === command);
       const invalid = typeof result === "string";
       draft = invalid ? undefined : result;
-      if (!fromCommand) command.value = draft?.command ?? "";
+      if (!isTime && target !== command) command.value = draft?.command ?? "";
       submit.disabled = invalid;
       summary.classList.toggle("invalid", invalid);
-      summary.textContent = invalid ? result : draft ?
+      summary.textContent = invalid ? result : draft?.kind === "tran" ?
+        (draft.reference ? draft.reference + " pulse" : "Constant sources") + " · Adaptive time steps · All layers" : draft ?
         draft.count + " points · Both endpoints included · All layers" : "One point · All layers · Source values as drawn";
     }
     form.oninput = event => {
-      if (event.target === picker && draft && draft.spec.source_id !== picker.value) {
+      if (event.target === picker && draft?.kind === "dc" && draft.spec.source_id !== picker.value) {
         const next = parts.find(p => p.id === picker.value);
         if ((draft.unit === "V") !== (next?.kind === definitions.source.kind)) fill(["", "", ""]);
       }
-      update(event.target === command);
+      update(event.target);
     };
     form.onsubmit = event => {
       event.preventDefault();
-      if (submit.disabled || (kind.value === "dc" && !draft)) return;
+      if (submit.disabled || (kind.value !== "op" && !draft)) return;
       active = draft;
       circuitId = snapshot.id;
       refresh();
@@ -146,7 +156,8 @@ export function installAnalysis(items: WorkspaceObjects, play: HTMLButtonElement
   const disabled = () => button.disabled;
   return {
     settings: { label: "Analysis settings", run: () => open(), disabled },
-    sweep: { label: "DC sweep", run: () => open(true), disabled },
+    sweep: { label: "DC sweep", run: () => open("dc"), disabled },
+    transient: { label: "Transient", run: () => open("tran"), disabled },
     refresh, grid: () => active,
   };
 }

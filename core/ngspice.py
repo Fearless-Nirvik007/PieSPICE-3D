@@ -100,7 +100,13 @@ def solver_version(solver: Path, folder: Path) -> str:
 
 
 def run_batch(
-    solver: Path, deck: str, folder: Path, *, timeout: float = TIMEOUT, save_op: bool = False
+    solver: Path,
+    deck: str,
+    folder: Path,
+    *,
+    timeout: float = TIMEOUT,
+    save_op: bool = False,
+    transient: bool = False,
 ) -> str:
     """Run a trusted, internally prepared deck in a new directory. No user files or commands."""
     if not math.isfinite(timeout) or timeout <= 0:
@@ -108,7 +114,8 @@ def run_batch(
     folder = folder.resolve()
     folder.mkdir()
     (folder / "input.cir").write_bytes(deck.encode("ascii"))
-    args = ("-n", "-b", "-r", "op.raw", "input.cir") if save_op else BATCH_ARGS
+    raw = "tran.raw" if transient else "op.raw"
+    args = ("-n", "-b", "-r", raw, "input.cir") if save_op or transient else BATCH_ARGS
     return _execute(solver, args, folder, timeout)
 
 

@@ -584,7 +584,144 @@ test.describe("local solver workspace", () => {
     }
   });
 
-  for (const analysis of ["op", "dc"]) {
+  async function openTransient(page: Page) {
+    await button(page, "Simulate").click();
+    await page.getByRole("menuitem", { name: "Transient", exact: true }).click();
+    await expect(page.locator("#tran-fields")).toBeVisible();
+  }
+
+  test("transient RC pulse agrees through both input paths and updates probes in both views", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/two-layer-rc-pulse.piespice.json");
+      await expect(page.locator(".capacitor")).toHaveCount(1);
+      await openTransient(page);
+      await page.locator("#tran-step").fill("20 µs");
+      await page.locator("#tran-stop").fill("8 ms");
+      await expect(page.locator("#tran-command")).toHaveValue(".tran 0.00002 0.008");
+      await page.locator("#pulse-source").selectOption({ index: 1 });
+      for (const [key, value] of Object.entries({
+        initial: "0 V", level: "1 V", delay: "1 ms", rise: "100 µs", fall: "100u", width: "3 ms", period: "10m",
+      })) await page.locator("#pulse-" + key).fill(value);
+      await expect(page.locator("#pulse-command")).toHaveValue("PULSE(0 1 0.001 0.0001 0.0001 0.003 0.01)");
+      const run = async () => {
+        const response = page.waitForResponse("**/ngspice/tran");
+        await button(page, "Run transient").click();
+        const data = await (await response).json();
+        await expect(page.getByLabel("Time sample", { exact: true })).toBeVisible();
+        return data;
+      };
+      const data = await run();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(data.points.length);
+      expect(data.points.length).toBeGreaterThan(400);
+      await expect(rows.nth(0).locator("td")).toHaveText(["1", "0 s", "0 V", "0 A"]);
+      const index = data.points.findIndex((p: { time_s: number }) => p.time_s >= 0.002);
+      await button(page, "Probe").click();
+      const target = page.locator("#probe-target");
+      await target.selectOption({ label: "I · V1" });
+      await page.getByLabel("Time sample").selectOption({ index });
+      await expect(page.locator("#probe-reading strong")).toHaveText(/^-3[78].*µA/);
+      await page.locator("#probe-done").click();
+      await button(page, "2D layer").click();
+      await page.locator("#plan-layer").selectOption("2");
+      await button(page, "Probe").click();
+      await target.selectOption({ label: "I · C1" });
+      await expect(page.locator("#probe-reading")).toHaveText(/^3[78].*µA 1 → 2 · ngspice/);
+      await page.locator("#probe-done").click();
+      await button(page, "Devices").click();
+      await expect(rows.first()).toContainText("1 → 2 · ngspice");
+      await button(page, "SPICE").click();
+      await expect(rows.filter({ hasText: "@C1" })).toContainText("Into pin 1");
+      await expect(page.locator("#unsaved")).toBeHidden();
+      await button(page, "Analysis settings").click();
+      await page.locator("#tran-command").fill(".tran 20u 8m");
+      await page.locator("#pulse-command").fill("PULSE(0 1 1m 100u 100u 3m 10m)");
+      const other = await run();
+      expect(other.request_sha256).toBe(data.request_sha256);
+      const deck = (job: string) => readFileSync(join("runs", job, "tran", "input.cir"), "ascii");
+      expect(deck(other.job)).toBe(deck(data.job));
+      expect(other.points).toEqual(data.points);
+      await button(page, "Analysis settings").click();
+      await page.locator("#analysis-kind").selectOption("op");
+      await button(page, "Run operating point").click();
+      await button(page, "Devices").click();
+      await expect(rows.first().locator("td")).toHaveText(["C1", "0 V", "0 A", "1 → 2 · DC open"]);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("transient current pulse checks time settings and signed controls on a narrow screen", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/controlled-sources.piespice.json");
+      await expect(page.locator(".ccvs")).toHaveCount(1);
+      await page.setViewportSize({ width: 320, height: 760 });
+      await openTransient(page);
+      const submit = button(page, "Run transient");
+      for (const line of [".tran 0 1m", ".tran -2u 1m", ".tran 1u 1m 1m", ".tran 1u 1m 0 0",
+        ".tran 10n 1m", ".tran 1u 1m uic", ".tran 1u 1m 0 5u .op", ".op"]) {
+        await page.locator("#tran-command").fill(line);
+        await expect(submit).toBeDisabled();
+      }
+      await page.locator("#tran-command").fill(".TRAN 10u 2m 200u 20u");
+      await expect(page.locator("#tran-max")).toHaveValue("20u");
+      await page.locator("#pulse-source").selectOption({ index: 1 });
+      if ((await page.locator("#pulse-help").innerText()).includes("volts")) {
+        await page.locator("#pulse-source").selectOption({ index: 2 });
+      }
+      const pulse = page.locator("#pulse-command");
+      for (const text of ["PULSE(0 1m 0 0 1u 1u 2u)", "PULSE(0 1m 0 1u 1u 2m 1m)",
+        "PULSE(0 1V 0 1u 1u 1u 1m)", "PULSE(0 1m 0 1u 1u 1u 1m) .end"]) {
+        await pulse.fill(text);
+        await expect(submit).toBeDisabled();
+      }
+      await pulse.fill("PULSE(-1m 1m 0 100u 100u 200u 1m)");
+      expect(await page.locator("#analysis-dialog").evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
+      await submit.click();
+      await expect(page.getByLabel("Transient device")).toBeVisible();
+      await button(page, "Devices").click();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows.filter({ hasText: "F1" })).toContainText("3 mA");
+      await expect(rows.filter({ hasText: "I1" })).toContainText("1 mA");
+      await expect(rows.filter({ hasText: "I1" })).toContainText("ngspice");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("transient rejects incomplete, stale or invalid time records", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await load(page);
+      await openTransient(page);
+      await page.locator("#tran-command").fill(".tran 10u 1m");
+      const response = page.waitForResponse("**/ngspice/tran");
+      await button(page, "Run transient").click();
+      const original = await (await response).json();
+      const panel = page.locator("#results-view");
+      await expect(page.getByLabel("Time sample")).toBeVisible();
+      for (const fault of ["time", "partial", "step", "pins", "pulse"]) {
+        const data = structuredClone(original);
+        if (fault === "time") data.points[1].time_s = 0;
+        if (fault === "partial") data.points.pop();
+        if (fault === "step") data.transient.step *= 2;
+        if (fault === "pulse") data.transient.pulse = {};
+        if (fault === "pins") data.points[1].mapping.devices = {};
+        await page.route("**/ngspice/tran", route => route.fulfill({ json: data }), { times: 1 });
+        await button(page, "Run").click();
+        await expect(panel).toContainText("do not match this circuit");
+        await expect(panel.locator("table")).toHaveCount(0);
+        await expect(button(page, "Probe")).toBeDisabled();
+      }
+    } finally {
+      await stop();
+    }
+  });
+
+  for (const analysis of ["op", "dc", "tran"]) {
     test("edits during an actual solver request discard its late response · ." + analysis, async ({ page }) => {
       const stop = await start(page);
       let release!: () => void;
@@ -596,7 +733,11 @@ test.describe("local solver workspace", () => {
           await gate;
           await route.fulfill({ response });
         });
-        if (analysis === "dc") {
+        if (analysis === "tran") {
+          await openTransient(page);
+          await page.locator("#tran-command").fill(".tran 10u 1m");
+          await button(page, "Run transient").click();
+        } else if (analysis === "dc") {
           await openSweep(page);
           await page.locator("#sweep-command").fill(".dc V1 0 1 0.1");
           await button(page, "Run sweep").click();

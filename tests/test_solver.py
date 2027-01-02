@@ -219,6 +219,22 @@ def test_workspace_enforces_session_and_separate_request_formats(tmp_path):
         assert not list(tmp_path.iterdir())
         status, body = request("POST", sweep, api, upload)
         assert status == 200 and len(json.loads(body)["points"]) == 11
+        tran = "/ngspice/tran"
+        timing = {"step": 1e-5, "stop": 0.001, "start": 0, "maximum": None, "pulse": None}
+        upload = json.dumps({"circuit": model, "transient": timing}).encode()
+        assert request("POST", tran, api | {"Origin": "null"}, upload)[0] == 403
+        assert request("POST", tran, headers, upload)[0] == 415
+        for bad in (
+            payload,
+            b".tran 1u 1m",
+            b"{}",
+            upload.replace(b'"pulse": null', b'"pulse": {}'),
+            upload.replace(b'"pulse": null', b'"pulse": null, "command": ".op"'),
+            upload.replace(b'"start": 0', b'"start": 0, "start": 1'),
+        ):
+            assert request("POST", tran, api, bad)[0] == 422
+        status, body = request("POST", tran, api, upload)
+        assert status == 200 and len(json.loads(body)["points"]) > 100
         status, body = request("POST", op, api, payload)
         assert status == 200 and json.loads(body)["readings"]["v(n2)"] == pytest.approx(0.15)
         status, body = request("POST", path, headers)

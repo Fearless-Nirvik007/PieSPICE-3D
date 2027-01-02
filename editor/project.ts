@@ -1,4 +1,4 @@
-import { definitions, pinOffset, validReference, type Component } from "./components";
+import { definitions, valuedComponent, pinOffset, validReference, type Component } from "./components";
 import { limit, presets, viewFor } from "./coordinates";
 import { Junction } from "./junctions";
 import { LayerStack, type Layer } from "./layers";
@@ -65,9 +65,9 @@ function component(part: Device, layer: Layer): Component {
   const [dx, dy] = pinOffset(angle);
   check(Math.abs(x) + Math.abs(dx) <= limit && Math.abs(y) + Math.abs(dy) <= limit, name + " extends outside the grid.");
   const value = parameters[0].value_si;
-  if (type === "source") return { ...base, type, volts: value };
-  check(value > 0, "Resistance must be positive on " + name + ".");
-  return { ...base, type, ohms: value };
+  const parameter = spec.parameters[0];
+  check(parameter.domain !== "positive" || value > 0, parameter.label + " must be positive on " + name + ".");
+  return { ...base, ...valuedComponent(type, name, value) };
 }
 
 // Build a detached graph, resolving references only by UUID. No live editor

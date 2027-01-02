@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 30** compares the [one-layer and two-layer dividers](../examples/README.md#compare-one-and-two-layers) before and after adding a bypass. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 31** adds [capacitors and inductors](#place-capacitors-and-inductors) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -15,7 +15,7 @@ If the check cannot find the solver, install the console build or set `NGSPICE` 
 
 ## Run a DC operating point
 
-1. Use the launched workspace as above. The installation check is optional. Choose **File → Open project** and select the [two-layer divider](../examples/two-layer-divider.piespice.json), or draw a circuit with resistors, DC voltage sources and ground. Finish any pending edits.
+1. Use the launched workspace as above. The installation check is optional. Choose **File → Open project** and select the [two-layer divider](../examples/two-layer-divider.piespice.json), or draw a circuit with resistors, capacitors, inductors, DC voltage sources and ground. Finish any pending edits.
 2. Choose **Check**. Resolve wiring errors and review warnings. Choose **Circuit → View netlist** to inspect the device lines. **Run** adds the fixed `.op` request to its own input. Export still saves the circuit without analysis directives.
 3. Choose **Run** on the toolbar or **Simulate → Run**. This sends only the committed circuit to the local launcher. The solver includes hidden layers, even in 2D. Wiring errors reopen Checks before submission. Each job needs a non-ground device node.
 4. Read **Results**. In the example, expect V(N1) = 200 mV, V(N2) = 150 mV and I(V1) = −5 µA. Node voltages use ground as the reference. The positive current direction enters the positive terminal of a source. Negative current here means V1 supplies the divider. Compare names with **Trace net**. These labels can change with edits.
@@ -26,11 +26,11 @@ A failure clears the readings. Review the message and local logs before retrying
 
 ## Diagnose a failed run
 
-Read **Results** first. A failed solve clears previous readings and disables Probe. If **Locate** appears, use it to select and trace a pin on the reported net. For a voltage source branch, it takes you to the source’s positive pin. The indicated pin is a starting point for inspection. The cause may be elsewhere in the circuit.
+Read **Results** first. A failed solve clears previous readings and disables Probe. If **Locate** appears, use it to select and trace a pin on the reported net. For a voltage source branch, it takes you to the source’s positive pin. For an inductor branch, it selects pin 1. The indicated pin is a starting point for inspection. The cause may be elsewhere in the circuit.
 
 | Finding | What to check |
 | --- | --- |
-| Singular matrix | Follow the DC path to ground across every layer and via. Look for ideal voltage source loops or resistances that differ by many orders of magnitude. |
+| Singular matrix | Follow the DC path to ground across every layer and via. Look for loops of ideal voltage sources or inductors or resistances that differ by many orders of magnitude. |
 | DC convergence problem | Inspect polarities, connections, values and unit prefixes. Review the solver logs for failed stepping, iteration limits or a failed DC solution. |
 | Solver warning, error, interruption or unexpected exit | Compare **Inspect netlist** with the intended circuit. Check the executed input and both process logs. A warning may indicate that ngspice adjusted an input. |
 | Missing executable, launch failure or unrecognized version | Check the console executable and the NGSPICE setting, restart the launcher and use **Check ngspice**. |
@@ -47,8 +47,8 @@ Choose **Run again** for a fresh attempt with the same drawing. Editing the circ
 
 After **Run**, use the two views in **Results**. Switching views reuses the same calculation.
 
-- **SPICE** lists the original solver readings. The Device pins column shows the connections for each voltage or the two terminals of the corresponding source for a current. For the example, V(N2) is the potential shared by R1.2 and R2.1.
-- **Devices** lists the voltage drop and current for each resistor and voltage source. Hover over a component name for its permanent ID. The arrow in the last column gives the voltage subtraction order and positive current direction. Source current comes from ngspice. The editor displays resistor current calculated by the local service from the voltage drop and resistance.
+- **SPICE** lists the original solver readings. The Device pins column shows the connections for each voltage or the two terminals of the corresponding source or inductor for a current. For the example, V(N2) is the potential shared by R1.2 and R2.1.
+- **Devices** lists the voltage drop and current for each two-pin device. Hover over a component name for its permanent ID. The arrow in the last column gives the voltage subtraction order and positive current direction. Source and inductor currents come from ngspice. Ideal capacitor current is zero at DC. The editor displays resistor current calculated by the local service from the voltage drop and resistance.
 
 | Example device | Voltage drop | Current | Direction |
 | --- | ---: | ---: | --- |
@@ -104,9 +104,9 @@ To try it, complete the [two-layer divider](#try-a-two-layer-drawing), choose **
 ## Check connections
 
 1. Choose **Check** on the toolbar, **Circuit → Check connections**, or the **Checks** tab. The report includes hidden and isolated layers. It ignores unfinished placement and routing previews.
-2. Review errors first. A drawing needs a device and a ground reference. Each group of devices needs a DC path to the reference. A source with both terminals on one net or a loop of ideal voltage sources can prevent a unique solution.
+2. Review errors first. A drawing needs a device and a ground reference. Each group of devices needs a DC path to the reference. A shorted source or inductor, or a loop made of voltage sources and inductors, can prevent a unique solution.
 3. Choose a button such as **L2 · R1.1** to leave the current tool, reveal that layer, fit the view, select the object and trace its net. This can discard an unfinished preview. A group points to one example pin. Use **Clear trace** in the inspector to stop highlighting.
-4. Review warnings for open pins, bypassed resistors, unused conductors, dangling junctions and unused via contacts. Leave an intentional open end in place. The visible report updates after each edit.
+4. Review warnings for open pins, bypassed resistors or capacitors, unused conductors, dangling junctions and unused via contacts. Leave an intentional open end in place. The visible report updates after each edit.
 
 **No wiring issues found** means the supported checks found no problem. Verify intended pin connections, polarity and values separately. These checks do not run ngspice. See the [DC assumptions](../PHYSICS.md#dc-wiring-checks).
 
@@ -129,7 +129,7 @@ A net groups endpoints that share one ideal electrical node. The **Connectivity*
 
 1. Choose **Add layer** to create at least two layers. Start on a layer that needs a contact. Choose **Via** on the toolbar, in **Connections** or under **Place**. With the grid focused, press **B**.
 2. Check each layer to join. The active layer stays checked. With two layers both start checked. With more layers, choose at least one additional layer. A via from L1 to L3 can pass through L2 without touching it. Include L2 explicitly if it should participate.
-3. Choose **Choose position**. Click or tap a grid point, or use arrows and **Enter**. **Esc** discards the preview. Choose a position free of object centers on every contacted layer. Overlapping via spans at the same XY are blocked.
+3. Click **Choose position**. Click or tap a grid point, or use arrows and **Enter**. **Esc** discards the preview. Choose a position free of object centers on every contacted layer. Overlapping via spans at the same XY are blocked.
 4. Use **Wire** on each contacted layer to join a pin to the circular pad. A wire can also join two via pads on the same layer. Matching coordinates alone never create a connection. If a component pin and via pad coincide, use the pin chooser to identify each endpoint.
 5. Select a pad, the column in the 3D view, or the via in **Objects** on a contacted layer. The inspector lists all contact layers and their wires, including hidden ones. The 2D view shows only the active pad and identifies its via. In 3D, the shaft joins the visible pads. Use **Show all** to see the full span.
 6. Drag a pad or use **M** to move the entire via. **E** changes its contact layers. Remove any wires from a contact before unchecking it. To drop the active contact, first switch to another retained contact layer and reselect the via.
@@ -154,7 +154,7 @@ Expect three nets. Trace Via 1 to see V1.+ and R1.1 along with both via contacts
 4. For precise keyboard wiring, move with arrow keys and press **Enter** at each pin or bend. Zoom in or switch to 2D if targets are close. A layer change cancels the preview.
 5. Select a wire on the grid or choose its W number under **Objects**. The inspector identifies both endpoints. **Delete** asks for confirmation. To reroute a finished wire, delete and redraw it. Moving or rotating a component keeps its wires attached. Deleting a component removes its attached wires after confirmation.
 
-Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. Check flags shorted voltage sources and bypassed resistors.
+Multiple wires may share one pin. A duplicate pair in either order or a wire back to the same pin is rejected. A crossing, a bend or a line passing over a third pin creates no extra contact. Check flags shorted voltage sources or inductors and bypassed resistors or capacitors.
 
 ### Try a one-layer divider
 
@@ -177,6 +177,15 @@ To [repeat the bypass edit](../examples/README.md#compare-one-and-two-layers), j
 The voltage field accepts V, scientific notation and multipliers such as µ, m, k, Meg and G. Use `mV` for millivolts or `MV` for megavolts. A bare uppercase M is rejected. Inputs must be finite with magnitude at most 9007199254740991 V. Values that silently round to zero are rejected.
 
 These are component settings. Placing ground assigns its pin to the common reference node 0. It creates no wire or via. Use the 2D view when signs or pins overlap in a shallow 3D view.
+
+## Place capacitors and inductors
+
+1. Choose **Place → Capacitor** or **Place → Inductor**. You can also search Components for **C** or **L**. The grid shortcut **L** still starts a wire.
+2. Enter a positive value. Try `100 nF`, `1u` or `1e-6` for capacitance and `2.2 mH` or `10 µH` for inductance. A plain number uses farads or henries. The preview shows the SI value. Use uppercase `F` or `H` for units, `fF` for femtofarads and `m` for milli. Bare `f` and `M` are ambiguous and rejected.
+3. Click **Choose position**. Press **R** to rotate and click to place. Wire each pin explicitly. Select the part and press **E** to edit its value. Pin 1 stays first through rotation and determines the positive current direction.
+4. Open the [two-layer LC example](../examples/two-layer-lc-divider.piespice.json) in the local workspace. Choose **Run**, select **Devices** in Results and probe C1 or L1 on Layer 2. Expect 150 mV and 0 A for C1, and 0 V and 5 µA for L1. Zoom in or switch views to separate labels.
+
+At the DC operating point each capacitor plate needs its own DC path to ground. An inductor acts as a zero-voltage branch. Changing only C or L invalidates the run, but the ideal DC solution stays the same. Charging curves, oscillations and AC response require later analyses.
 
 ## Place and edit a resistor
 
@@ -276,7 +285,7 @@ Click or Tab into the grid to move the cursor with the keyboard. Right increases
 
 1. Choose **Circuit → View netlist**, **View netlist** in the inspector or the **Netlist** tab. The preview follows committed edits across the entire stack, including hidden layers and layers outside the planar view.
 2. Use **Review checks** if there are findings. Wiring errors clear the preview and block export. Warnings allow export because an open terminal or unused contact can be intentional. Review the affected pins before using the file.
-3. Select a device and trace its pins in the inspector. Compare the displayed nodes with the two node columns in each device line. A voltage source lists + first, then −. A resistor lists pin 1 first, then 2. Ground is always node `0`. The other node labels can change after a rename or wiring edit.
+3. Select a device and trace its pins in the inspector. Compare the displayed nodes with the two node columns in each device line. A voltage source lists + first, then −. Resistors, capacitors and inductors list pin 1 first, then 2. Ground is always node `0`. The other node labels can change after a rename or wiring edit.
 4. Choose **Export .cir** or **File → Export netlist**. Check your browser downloads. Save the editable `.piespice.json` project separately to retain geometry, layers and identifiers.
 
 The [two-layer divider](../examples/two-layer-divider.piespice.json) produces this circuit description.

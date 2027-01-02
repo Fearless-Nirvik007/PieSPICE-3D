@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added ideal capacitors and inductors to both editor views, projects, SPICE export, DC checks, operating point tables and probes. Added a two-layer LC divider example and regression tests.
+
 - Added one-layer divider and bypass projects. Extended `npm run verify:divider` to compare direct wiring with the two-layer stack and record the numerical differences.
 
 - Added a two-layer divider bypass example and a repeatable verification command. It checks hand-written ngspice inputs, a 3D wire edit, voltage and current probes, conservation laws, undo, reopening and rejection of a shorted source.

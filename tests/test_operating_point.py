@@ -308,6 +308,7 @@ def test_real_singular_deck_is_rejected_by_adapter(tmp_path):
         ("stderr", "Fatal error: simulation interrupted", 1, "solver_error", None),
         ("stderr", "  warning: value adjusted", 0, "solver_warning", None),
         ("stderr", "singular matrix: check node private/path", 0, "singular_matrix", None),
+        ("stderr", "Singular matrix: check node l1#branch", 1, "singular_matrix", "L1#BRANCH"),
         ("stderr", "Singular matrix: check node v1#branch", 1, "singular_matrix", "V1#BRANCH"),
         (
             "stderr",
@@ -369,3 +370,62 @@ def test_dc_timeout_preserves_evidence_and_clean_retry(tmp_path, monkeypatch, di
     retry = run_operating_point(divider, tmp_path)
     assert retry["passed"] and "failure" not in retry and retry["job"] != failed["job"]
     assert json.loads((job / "report.json").read_bytes()) == failed
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_lc_divider_op_and_branch_order(tmp_path, reverse):
+    path = Path(__file__).parents[1] / "examples" / "two-layer-lc-divider.piespice.json"
+    model = Circuit.from_json(json.dumps(json.loads(path.read_bytes())["circuit"]))
+    parts = {p.reference: p for p in model.components}
+    coil, cap = parts["L1"], parts["C1"]
+    if reverse:
+        # Reverse the leads electrically without changing the numbered pins.
+        a, b = (t.id for t in coil.terminals)
+        swap = {a: b, b: a}
+        model = replace(
+            model,
+            wires=tuple(
+                replace(
+                    w,
+                    start_id=swap.get(w.start_id, w.start_id),
+                    end_id=swap.get(w.end_id, w.end_id),
+                )
+                for w in model.wires
+            ),
+        )
+    deck = generate_netlist(model)
+    if not reverse:
+        assert deck.text.splitlines() == [
+            "* PieSPICE 3D",
+            "C1 N1 0 0.000001",
+            "L1 N2 N3 0.001",
+            "R1 N3 N1 10000",
+            "R2 N1 0 30000",
+            "V1 N2 0 DC 0.2",
+            ".end",
+        ]
+    report = run_operating_point(model, tmp_path)
+    assert report["passed"] and not report["warnings"], report
+    current = 0.2 / (10000 + 30000)
+    expected = -current if reverse else current
+    assert report["readings"] == pytest.approx(
+        {
+            "v(n1)": 30000 * current,
+            "v(n2)": 0.2,
+            "v(n3)": 0.2,
+            "i(l1)": expected,
+            "i(v1)": -current,
+        },
+        rel=1e-10,
+        abs=1e-15,
+    )
+    devices = report["mapping"]["devices"]
+    assert devices[cap.id]["current_a"] == 0 and devices[cap.id]["current_vector"] is None
+    assert devices[cap.id]["voltage_v"] == pytest.approx(0.15, rel=1e-10, abs=1e-15)
+    assert abs(devices[coil.id]["voltage_v"]) <= 1e-15
+    assert devices[coil.id]["current_vector"] == "i(l1)"
+    assert devices[coil.id]["current_a"] == report["readings"]["i(l1)"]
+    raw = tmp_path / report["job"] / "dc" / "op.raw"
+    raw.write_bytes(raw.read_bytes().replace(b"i(l1)", b"i(c1)"))
+    with pytest.raises(ngspice.SolverError, match="variables"):
+        parse_dc_results(raw, model, deck)

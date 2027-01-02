@@ -196,7 +196,7 @@
       <h3>Browse components</h3>
       <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, terminal order and inputs. Press Enter in the search box to inspect the first match.</p>
       <h3>Place and edit components</h3>
-      <p>Choose a resistor, voltage source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
+      <p>Choose a resistor, capacitor, inductor, voltage source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
       <p>Press E to edit the selected part. The source sets V(+) − V(−). Ground has one pin, labeled 0, at the placement point. Drag to move it. All pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
       <h3>Connect layers with a via</h3>
       <p>Add a second layer. Choose Via or press B on the grid. Check the layers to join, choose a position and click or press Enter. Only checked layers get contacts. Use Wire on each layer to join the contact to a pin.</p>
@@ -234,9 +234,9 @@
       <h3>Understand a netlist</h3>
       <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds a fixed .op to the local solver input. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
-      <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and currents into positive source terminals. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Check the Log for the local run folder. After an edit, run again.</p>
+      <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and branch currents into source (+) or inductor pin 1. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Ideal capacitors carry zero DC current. Ideal inductors have zero DC drop. Check the Log for the local run folder. After an edit, run again.</p>
       <p>When a run fails, read Results and Log. If Locate is available, inspect the reported connection and its layers. Review values, units and wiring before running again. A solver warning can block readings even if ngspice wrote a file.</p>
-      <p>Choose Probe after Run. On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a resistor or source for signed current. Use the target list for overlapping objects. Done exits without editing the drawing.</p>
+      <p>Choose Probe after Run. On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a two-pin device for signed current. Use the target list for overlapping objects. Done exits without editing the drawing.</p>
     </div>
     <div id="shortcuts">
       <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>
@@ -251,7 +251,7 @@
     </div>
     <div id="about">
       <p>PieSPICE 3D · Development build</p>
-      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points for resistors and independent voltage sources.</p>
+      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points for ideal resistors, capacitors, inductors and independent voltage sources.</p>
     </div>
   </dialog>
   <dialog id="part-dialog" aria-labelledby="part-title">

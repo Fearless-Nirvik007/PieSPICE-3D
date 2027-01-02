@@ -30,6 +30,8 @@ const icons: Record<string, string> = {
   plus: "M12 5v14M5 12h14",
   parts: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   search: "M16 16l5 5M3 10.5a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0",
+  capacitor: "M1 12h8M9 4v16M15 4v16M15 12h8",
+  inductor: "M1 14h3a2 4 0 0 1 4 0a2 4 0 0 1 4 0a2 4 0 0 1 4 0a2 4 0 0 1 4 0h3",
   resistor: "M1 12h3l2-5 4 10 4-10 4 10 2-5h3",
   source: "M12 1v3m0 16v3M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M10 9h4m-2-2v4m-2 4h4",
   ground: "M12 3v10M3 13h18M6 17h12M9 21h6",

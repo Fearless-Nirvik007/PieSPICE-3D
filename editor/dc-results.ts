@@ -78,13 +78,14 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
       device.terminal_ids[0] === a.id && device.terminal_ids[1] === b.id);
     const potential = (id: string) => voltages[id] === "0" ? 0 : readings[voltages[id]];
     const drop = potential(a.id) - potential(b.id);
-    const source = part.kind === definitions.source.kind;
-    const vector = source ? "i(" + part.reference.toLowerCase() + ")" : null;
-    if (vector) vectors.set(vector, [part.reference + ".+", part.reference + ".-"]);
-    const current = vector ? readings[vector] : drop / part.parameters[0].value_si;
+    const branch = part.kind === definitions.source.kind || part.kind === definitions.inductor.kind;
+    const vector = branch ? "i(" + part.reference.toLowerCase() + ")" : null;
+    if (vector) vectors.set(vector, part.terminals.map(pin => part.reference + "." + pin.name));
+    const current = vector ? readings[vector] : part.kind === definitions.capacitor.kind ? 0 :
+      drop / part.parameters[0].value_si;
     requireMatch(Number.isFinite(current) && Number.isFinite(drop) &&
       device.voltage_v === drop && device.current_a === current && device.current_vector === vector);
-    devices.push({ ...device, id: part.id, reference: part.reference });
+    devices.push({ ...device, kind: part.kind, id: part.id, reference: part.reference });
   }
   requireMatch(devices.length === Object.keys(mapping.devices).length);
   requireMatch(vectors.size === Object.keys(readings).length);

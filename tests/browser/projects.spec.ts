@@ -232,3 +232,51 @@ test("new projects start with fresh circuit IDs and a first save reopens through
   await expect(page.locator("#project-name")).toHaveText("Blank");
   expect(await save(page)).toEqual(blank);
 });
+
+test("LC project checks units and domains before installing either device", () => {
+  for (const ref of ["C1", "L1"]) {
+    const project: Project = JSON.parse(readFileSync("examples/two-layer-lc-divider.piespice.json", "utf8"));
+    const param = project.circuit.components.find(p => p.reference === ref)!.parameters[0];
+    param.value_si = 0;
+    expect(() => prepareProject(JSON.stringify(project))).toThrow("must be positive");
+    param.value_si = 1e-6;
+    param.unit = ref === "C1" ? "H" : "F";
+    expect(() => prepareProject(JSON.stringify(project))).toThrow("Invalid parameter or unit");
+  }
+});
+
+test("LC edits preserve IDs through history, 3D and planar views and saving", async ({ page }) => {
+  await page.goto(app);
+  const path = "examples/two-layer-lc-divider.piespice.json";
+  await page.locator("#open-project").setInputFiles(path);
+  await expect(page.locator(".capacitor")).toHaveCount(1);
+  const original: Project = JSON.parse(readFileSync(path, "utf8"));
+  expect(await save(page)).toEqual(original);
+  for (const [ref, type, invalid, value, label, si] of [
+    ["C1", "capacitor", "2 mH", "22 nF", "22 nF", 22e-9],
+    ["L1", "inductor", "-1", "2.2u", "2.2 µH", 2.2e-6],
+  ] as const) {
+    await page.locator("#object-list").selectOption(ref);
+    await page.locator("#grid").press("e");
+    const field = page.locator("#component-value");
+    await field.fill(invalid);
+    await button(page, "Apply changes").click();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await field.fill(value);
+    await button(page, "Apply changes").click();
+    const part = page.locator("." + type + " .value");
+    await expect(part).toContainText(label);
+    await button(page, "Undo").click();
+    await expect(part).not.toContainText(label);
+    await button(page, "Redo").click();
+    await button(page, "3D stack").click();
+    await expect(part).toContainText(label);
+    await button(page, "2D layer").click();
+    original.circuit.components.find(p => p.reference === ref)!.parameters[0].value_si = si;
+  }
+  const changed = await save(page);
+  expect(changed.circuit).toEqual(original.circuit);
+  await upload(page, JSON.stringify(changed));
+  await expect(page.locator(".capacitor .value")).toContainText("22 nF");
+  await expect(page.locator(".inductor .value")).toContainText("2.2 µH");
+});

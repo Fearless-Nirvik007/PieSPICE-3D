@@ -142,3 +142,24 @@ def test_invalid_catalog_cannot_replace_definitions(fault):
         del part["parameters"]
     with pytest.raises(ModelError):
         _read_catalog(json.dumps(catalog))
+
+
+@pytest.mark.parametrize(
+    ("kind", "key", "ref", "unit"),
+    [
+        ("builtin.capacitor.v1", "capacitance", "C1", "F"),
+        ("builtin.inductor.v1", "inductance", "L1", "H"),
+    ],
+)
+def test_reactive_passives_require_positive_si_values(layer, kind, key, ref, unit):
+    part = make(layer, kind, ref, **{key: 2.2e-9})
+    assert [t.name for t in part.terminals] == ["1", "2"]
+    assert part.parameters[0].unit == unit
+    for invalid in [0, -1]:
+        with pytest.raises(ModelError, match="positive"):
+            make(layer, kind, ref, **{key: invalid})
+    with pytest.raises(ModelError, match="requires"):
+        Circuit(
+            layers=(layer,),
+            components=(replace(part, parameters=(replace(part.parameters[0], unit="V"),)),),
+        )

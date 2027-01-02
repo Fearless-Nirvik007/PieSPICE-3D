@@ -45,6 +45,17 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
     const arc = "a" + radius + " " + radius + " 0 1 0 ";
     body.setAttribute("d", ["M", -size, 0, "H", -radius, arc, 2 * radius, 0,
       arc, -2 * radius, 0, "M", radius, 0, "H", size].join(" "));
+  } else if (item.type === "capacitor") {
+    const gap = Math.min(5, size / 5);
+    const height = Math.min(13, size / 2);
+    body.setAttribute("d", ["M", -size, 0, "H", -gap, "M", -gap, -height, "V", height,
+      "M", gap, -height, "V", height, "M", gap, 0, "H", size].join(" "));
+  } else if (item.type === "inductor") {
+    const r = Math.min(7, size / 6);
+    const line = ["M", -size, 0, "H", -4 * r];
+    for (let i = 0; i < 4; i++) line.push("a", r, 1.5 * r, 0, 0, 1, 2 * r, 0);
+    line.push("H", size);
+    body.setAttribute("d", line.join(" "));
   } else {
     // Leads follow the projected endpoints. Keep the zigzag readable as the camera zooms.
     const step = Math.min(8, size / 9);
@@ -81,12 +92,12 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
       // Keep the signs upright when the symbol is rotated or viewed from below.
       const offset = (radius >= 12 ? radius / 2 : size + 11) / size;
       text(index === 0 ? "+" : "−", x * offset, y * offset).classList.add("polarity");
-    } else if (item.type === "resistor" && state === "selected" && size > 12) {
+    } else if (item.type !== "ground" && item.type !== "source" && state === "selected" && size > 12) {
       // Offset diagonally from the pin to leave both orthogonal approaches clear.
       text(terminal.name, x - 12, y + 13);
     }
   });
-  const clearance = Math.min(55, Math.abs(vertical ? span.x : span.y)) + (item.type === "source" ? 27 : 18);
+  const clearance = Math.min(55, Math.abs(vertical ? span.x : span.y)) + (item.type === "source" ? 27 : item.type === "resistor" ? 18 : 23);
   const caption = item.type === "ground" ? item.name : item.name + " · " + componentLabel(item);
   const label = item.type === "ground" ? text(caption, 18, -16) :
     text(caption, vertical ? clearance : 0, vertical ? 0 : -clearance);

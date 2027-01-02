@@ -4,11 +4,15 @@ import type { GridPoint } from "./coordinates";
 
 export const definitions = {
   resistor: catalog.components.find(part => part.symbol === "resistor")!,
+  capacitor: catalog.components.find(part => part.symbol === "capacitor")!,
+  inductor: catalog.components.find(part => part.symbol === "inductor")!,
   source: catalog.components.find(part => part.symbol === "source")!,
   ground: catalog.components.find(part => part.symbol === "ground")!,
 };
 export type ComponentType = keyof typeof definitions;
 export type ComponentValues = { name: string } & (
+  | { type: "capacitor"; farads: number }
+  | { type: "inductor"; henries: number }
   | { type: "resistor"; ohms: number }
   | { type: "source"; volts: number }
   | { type: "ground" }
@@ -36,12 +40,30 @@ export function createComponent(values: ComponentValues, layer: Layer, point: Gr
   };
 }
 
+export function valueSI(item: Exclude<ComponentValues, { type: "ground" }>) {
+  switch (item.type) {
+    case "capacitor": return item.farads;
+    case "inductor": return item.henries;
+    case "resistor": return item.ohms;
+    case "source": return item.volts;
+  }
+}
+
+export function valuedComponent(type: Exclude<ComponentType, "ground">, name: string, value: number): ComponentValues {
+  switch (type) {
+    case "capacitor": return { type, name, farads: value };
+    case "inductor": return { type, name, henries: value };
+    case "resistor": return { type, name, ohms: value };
+    case "source": return { type, name, volts: value };
+  }
+}
+
 export function componentRecord(item: Component) {
   const part = definitions[item.type];
   const parameters = [];
   if (item.type !== "ground") {
     const { name, unit } = part.parameters[0];
-    parameters.push({ name, unit, value_si: item.type === "source" ? item.volts : item.ohms });
+    parameters.push({ name, unit, value_si: valueSI(item) });
   }
   return {
     id: item.id, kind: part.kind, reference: item.name, layer_id: item.layer.uuid,
@@ -52,7 +74,8 @@ export function componentRecord(item: Component) {
 
 export function componentLabel(item: Component) {
   if (item.type === "ground") return "Ground";
-  return item.type === "source" ? item.volts + " V" : resistanceLabel(item.ohms);
+  if (item.type === "source") return item.volts + " V";
+  return passiveLabel(item.type, valueSI(item));
 }
 
 // Preserve the input mantissa when applying a multiplier, including subnormal values.
@@ -88,16 +111,42 @@ export function parseResistance(input: string): number | string {
   return value;
 }
 
+type Passive = Exclude<ComponentType, "source" | "ground">;
+
+export function parsePassive(type: Passive, input: string): number | string {
+  if (type === "resistor") return parseResistance(input);
+  const { label, unit } = definitions[type].parameters[0];
+  if (input.length > 64) return "Use at most 64 characters, including any exponent and unit.";
+  // Uppercase F is the unit. Require fF for femtofarads to avoid an ambiguous bare f.
+  const match = /^\+?(\d+(?:\.\d*)?|\.\d+)(?:[eE]([+-]?\d+))?\s*(Meg|meg|[fpnuµμmkMG]?)\s*([FH]?)$/u.exec(input.trim());
+  if (!match || (match[4] && match[4] !== unit) || (!match[4] && /^[Mf]$/.test(match[3]))) {
+    return "Enter a positive value in " + unit + ", for example " + (type === "capacitor" ? "100 nF." : "2.2 mH.");
+  }
+  const [, mantissa, exponent, prefix] = match;
+  const power = prefix === "f" ? -15 : prefix === "M" ? 6 : powers[prefix.toLowerCase()];
+  const value = Number(mantissa + "e" + (Number(exponent ?? 0) + power));
+  if (!Number.isFinite(value) || value <= 0 || value > Number.MAX_SAFE_INTEGER) {
+    return label + " must be greater than zero and within the circuit model’s numeric range.";
+  }
+  return value;
+}
+
 export function resistanceLabel(ohms: number) {
-  for (const [power, unit] of [[9, "GΩ"], [6, "MΩ"], [3, "kΩ"], [0, "Ω"],
-    [-3, "mΩ"], [-6, "µΩ"], [-9, "nΩ"], [-12, "pΩ"]] as const) {
-    if (ohms < 10 ** power) continue;
-    const [digits, exponent] = ohms.toExponential().split("e");
+  return passiveLabel("resistor", ohms);
+}
+
+function passiveLabel(type: Passive, value: number) {
+  const base = type === "resistor" ? "Ω" : definitions[type].parameters[0].unit;
+  for (const [power, prefix] of [[9, "G"], [6, "M"], [3, "k"], [0, ""],
+    [-3, "m"], [-6, "µ"], [-9, "n"], [-12, "p"], [-15, "f"]] as const) {
+    if (value < 10 ** power) continue;
+    const unit = prefix + base;
+    const [digits, exponent] = value.toExponential().split("e");
     const scaled = Number(digits + "e" + (Number(exponent) - power));
     // Fall back to SI if the short label would change the stored value.
-    if (parseResistance(scaled + unit) === ohms) return scaled + " " + unit;
+    if (parsePassive(type, scaled + unit) === value) return scaled + " " + unit;
   }
-  return ohms + " Ω";
+  return value + " " + base;
 }
 
 export function pinOffset(angle: number) {

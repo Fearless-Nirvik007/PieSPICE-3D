@@ -52,6 +52,10 @@ def generate_netlist(circuit: Circuit) -> Netlist:
             continue
         if part.kind == "builtin.resistor.v1":
             prefix, directive = "R", ""
+        elif part.kind == "builtin.capacitor.v1":
+            prefix, directive = "C", ""
+        elif part.kind == "builtin.inductor.v1":
+            prefix, directive = "L", ""
         elif part.kind == "builtin.dc_voltage.v1":
             prefix, directive = "V", "DC "
         else:

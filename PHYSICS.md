@@ -15,7 +15,7 @@ These are analytical examples from Ohm’s law. No memory-device parameters or e
 
 ## DC operating point
 
-The solver uses the ideal built-in equations and Kirchhoff’s current law with constant sources. Ground is fixed at zero volts. The local runner requests one real `.op` sample and reports each non-ground device voltage in volts and each ideal source current in amperes. No individual wire or via current is inferred.
+The solver uses the ideal built-in equations and Kirchhoff’s current law with constant sources. Ground is fixed at zero volts. The local runner requests one real `.op` sample and reports each non-ground device voltage in volts and each ideal source and inductor current in amperes. No individual wire or via current is inferred.
 
 For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 000 / 40 000 and I(V1) = −V1 / 40 000. For V1 = 0.2 V, expect 0.15 V and −5 µA. For V1 = −0.4 V, expect −0.3 V and +10 µA. Zero excitation gives zero for both. A separate single-plane case drives a 3 kΩ resistor between +2 V and −1 V. Ohm’s law gives 1 mA from the higher to the lower potential. With the lower source positive terminal grounded, both sources have −1 mA entering their positive terminals.
 
@@ -51,13 +51,19 @@ An ideal resistive branch contributes a conductance of 1/R in siemens. If two co
 
 The operating point uses the existing ngspice settings. PieSPICE 3D never inserts shunts or adjusts tolerances in response to a failed run. The adapter rejects recognized convergence diagnostics and solver warnings, including those followed by a fallback solution. This is a conservative acceptance rule for the current ideal model. It provides no error bound for accepted results.
 
+## Ideal capacitor and inductor at DC
+
+Let v = V₁ − V₂ in volts and i be current from pin 1 to pin 2 in amperes. For constant positive capacitance C in farads, i = C dv/dt. For constant positive inductance L in henries, v = L di/dt. Time is in seconds. At a steady operating point the derivatives vanish. The capacitor current is exactly zero by the model. The inductor voltage is zero and ngspice solves for its branch current. The [ngspice manual, Operating Point Analysis](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=327) specifies these DC equivalents.
+
+In the [two-layer LC divider](examples/two-layer-lc-divider.piespice.json), 1 mH in series with 10 kΩ and 30 kΩ gives I(L1) = 0.2 V / 40 kΩ = 5 µA. The 1 µF capacitor across the lower resistor has 30 kΩ × 5 µA = 150 mV across it. Reversing the inductor leads gives −5 µA in its pin order. These DC values cannot verify the magnitudes of C and L. Check their SI values in the project and netlist separately. These ideal models exclude leakage, winding resistance, coupling, saturation and initial conditions. No transient or frequency response is tested here.
+
 ## DC probe interpretation
 
 Probing is a readout of the ideal operating point. A voltage probe reports V(node) − V(0) in volts without loading the circuit. An ungrounded conductor omitted from the solve has no reported potential. A current probe reports the signed device current in amperes using the conventions above. It inserts no sense element. Wires, junctions and via pads share node potentials and have no separate branch-current vectors in this model.
 
 ## Circuit export conventions
 
-The exporter applies the ideal device equations below in catalog pin order. A resistor line carries resistance in ohms. A DC source line carries signed voltage in volts, with the positive terminal first. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
+The exporter applies the ideal device equations below in catalog pin order. R, C and L lines carry resistance in ohms, capacitance in farads and inductance in henries respectively. The exporter writes the SI number without a unit suffix. A DC source line carries signed voltage in volts, with the positive terminal first. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
 
 The [two-layer example](examples/two-layer-divider.piespice.json) uses the second analytical divider above. Its generated node assignments and numerical inputs are checked against a hand-written circuit and the installed ngspice logical listing. These checks establish the tested input topology only. The export comparison is independent of the DC tests above.
 
@@ -67,7 +73,7 @@ A wire records a pair of explicitly chosen component terminals, junctions or via
 
 ## Connectivity conventions
 
-Each ideal wire joins its two endpoint IDs. A via joins only its listed contacts. The [workspace design](docs/workspace-design.md) assigns every built-in ground symbol to a single reference node 0. A pin merely named 0 on another component does not acquire this role. A resistor and an independent voltage source each retain distinct terminals, even at zero source voltage. Only external connections can put both terminals on one node.
+Each ideal wire joins its two endpoint IDs. A via joins only its listed contacts. The [workspace design](docs/workspace-design.md) assigns every built-in ground symbol to a single reference node 0. A pin merely named 0 on another component does not acquire this role. Each two-pin component retains distinct terminals, even at zero DC drop. Only external connections can put both terminals on one node.
 
 An isolated endpoint forms a one-member group. Named anchors annotate groups. They add no conductor. Crossings, bends, coincident locations and layer visibility have no effect on membership. A local branch point has at least three incident arms. Each wire end, each device lead and each adjacent segment of a via between listed contacts counts once. Global ground membership adds no extra arms. A placed junction can have fewer than three arms.
 
@@ -75,11 +81,11 @@ These are ideal schematic rules. Tracing does not compute voltage, current, resi
 
 ## DC wiring checks
 
-These rules follow from the [built-in equations](#built-in-component-assumptions), Kirchhoff’s laws and the ideal node conventions above. Only finite positive resistors and independent DC voltage sources are device edges. Ground is the global zero-potential reference.
+These rules follow from the [built-in equations](#built-in-component-assumptions), Kirchhoff’s laws and the ideal node conventions above. Resistors, voltage sources and inductors provide DC paths. Capacitor plates must each have a DC path to the reference through the rest of the circuit. Ground is the global zero-potential reference.
 
-- Adding the same offset in volts to every node of a disconnected device group preserves every voltage difference and branch current. The absolute voltages are therefore undetermined. Check reachability from ground through either kind of device. If there is no ground, report that once. A source-free grounded resistor network is allowed.
-- Both terminals on one node imply zero volts across a device. For a resistor, I = 0/R = 0 A, so a bypass is advisory. A nonzero ideal source contradicts this constraint. A 0 V source in parallel with an ideal short has undetermined current. Compare the stored voltage with zero exactly.
-- Around a loop of ideal voltage sources the signed voltage changes must sum to zero by Kirchhoff’s voltage law. A nonzero sum is inconsistent. Even with a zero sum, an arbitrary circulating current can be added without changing Kirchhoff’s current balance. Flag the loop in either case. No floating-point sum or voltage tolerance is needed. A return through a positive resistance does not create this ideal-source ambiguity.
+- Adding the same offset in volts to every node of a disconnected device group preserves every voltage difference and branch current. The absolute voltages are therefore undetermined. Check reachability from ground through DC paths. If there is no ground, report that once. A source-free grounded resistor network is allowed.
+- Both terminals on one node imply zero volts across a device. For a resistor, I = 0/R = 0 A, so a bypass is advisory. A nonzero ideal source contradicts this constraint. A bypassed capacitor also receives an advisory. A 0 V source or an inductor in parallel with an ideal short has undetermined current. Compare the stored voltage with zero exactly.
+- Around a loop consisting entirely of ideal voltage sources or inductors in any combination, the signed voltage changes must sum to zero by Kirchhoff’s voltage law. A nonzero sum is inconsistent. Even with a zero sum, an arbitrary circulating current can be added without changing Kirchhoff’s current balance. Flag the loop in either case. No floating-point sum or voltage tolerance is needed. A return through a positive resistance does not create this ideal-source ambiguity.
 - A non-ground net with only one device terminal is an open end, even if a wire leads to a dead end. A non-ground net with no device terminal gets one unused-net warning. On other nets, fewer than two local wires at a plain junction or no local wire at a listed via contact prompts review. These are drawing conventions. Intentional test points can trigger them.
 
 No measured values, numerical convergence tests, sneak-current estimates or physical design rules enter the report.
@@ -90,7 +96,7 @@ The ideal via convention is equal potential at all explicitly listed contacts. A
 
 ## Built-in component assumptions
 
-The [version 1 catalog](models/README.md) uses ideal lumped elements for the planned DC divider. Its equations follow Ohm's law and the definitions of an independent voltage source and potential reference. These are project definitions with no experimental fit.
+The [version 1 catalog](models/README.md) uses ideal lumped elements for DC operating points. Its equations follow Ohm's law and the definitions of an independent voltage source and potential reference. These are project definitions with no experimental fit.
 
 - The resistor obeys V₁ − V₂ = I R with current positive from terminal 1 to 2. R is finite and strictly positive in ohms. This definition excludes a short, an open circuit, negative resistance, temperature dependence and parasitics.
 - The independent source fixes V(+) − V(−) to its signed DC value in volts. Positive source current enters the positive terminal. The ideal source imposes no current limit or series resistance.

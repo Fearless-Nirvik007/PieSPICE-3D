@@ -42,9 +42,9 @@ export function generateNetlist({ snapshot, nodes }: Pick<ConnectionContext, "sn
   for (const part of parts) {
     if (part.kind === definitions.ground.kind) continue;
     const source = part.kind === definitions.source.kind;
-    const spec = source ? definitions.source : definitions.resistor;
+    const spec = Object.values(definitions).find(item => item.kind === part.kind);
     const value = part.parameters[0]?.value_si;
-    if (part.kind !== spec.kind || !validReference(part.reference, spec.prefix) ||
+    if (!spec || !validReference(part.reference, spec.prefix) ||
         !Number.isFinite(value) || (!source && value <= 0)) throw new Error("Unsupported netlist device");
     const [a, b] = part.terminals.map(pin => names.get(byPin.get(pin.id)!)!);
     lines.push([part.reference, a, b, (source ? "DC " : "") + value].join(" "));

@@ -9,6 +9,8 @@ Include only models with documented origin, license, version, terminal order, pa
 | Kind | Ordered terminal names | Required SI values | Scope |
 | --- | --- | --- | --- |
 | `builtin.resistor.v1` | `1`, `2` | `resistance` in `ohm`, finite and greater than zero | Ideal linear resistor |
+| `builtin.capacitor.v1` | `1`, `2` | `capacitance` in `F`, finite and greater than zero | Ideal capacitor, open at DC |
+| `builtin.inductor.v1` | `1`, `2` | `inductance` in `H`, finite and greater than zero | Ideal inductor, zero drop at DC |
 | `builtin.dc_voltage.v1` | `+`, `-` | `dc` in `V`, any finite value | Independent constant voltage |
 | `builtin.ground.v1` | `0` | None | Voltage reference |
 

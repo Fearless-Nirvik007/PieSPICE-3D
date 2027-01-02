@@ -1,11 +1,13 @@
 import type { WorkspaceObjects } from "./objects";
 import {
-  definitions, parseResistance, parseVoltage, validReference,
+  definitions, parsePassive, parseVoltage, valuedComponent, valueSI, validReference,
   type Component, type ComponentType, type ComponentValues,
 } from "./components";
 
 const help = {
   resistor: "Enter ohms or a multiplier. Use m for milli, k for kilo and Meg or MΩ for mega.",
+  capacitor: "Enter farads, e.g. 100 nF or 1u. At steady DC the capacitor is open.",
+  inductor: "Enter henries, e.g. 2.2 mH or 10u. At steady DC the inductor is a short.",
   source: "V(+) − V(−) in volts. Enter a signed DC value, such as −0.2 V, 0 or 200 mV.",
   ground: "Pin 0 is the voltage reference. Place it at any grid point on the active layer.",
 };
@@ -28,21 +30,22 @@ export function installComponentForm(items: WorkspaceObjects) {
 
   return (type: ComponentType, apply: (result: ComponentValues) => void, original?: Component) => {
     const { prefix, parameters, name: title } = definitions[type];
-    const parse = type === "source" ? parseVoltage : parseResistance;
+    const parse = (text: string) => type === "source" ? parseVoltage(text) :
+      type === "ground" ? "" : parsePassive(type, text);
     const ground = type === "ground";
     document.getElementById("component-title")!.textContent = original ? "Edit " + original.name : "Place " + title.toLowerCase();
     confirm.textContent = original ? "Apply changes" : "Choose position";
     name.value = original?.name ?? items.nextReference(prefix);
     value.disabled = value.hidden = value.labels![0].hidden = preview.hidden = ground;
     value.labels![0].textContent = parameters[0]?.label ?? "";
-    value.placeholder = type === "source" ? "e.g. 200 mV" : "e.g. 4.7k";
-    value.value = original?.type === "source" ? String(original.volts)
-      : original?.type === "resistor" ? String(original.ohms) : "";
+    value.placeholder = type === "source" ? "e.g. 200 mV" :
+      type === "capacitor" ? "e.g. 100 nF" : type === "inductor" ? "e.g. 2.2 mH" : "e.g. 4.7k";
+    value.value = original && original.type !== "ground" ? String(valueSI(original)) : "";
     document.getElementById("value-help")!.textContent = help[type];
 
     function update() {
       const number = ground ? null : parse(value.value);
-      preview.textContent = typeof number === "number" ? number + (type === "source" ? " V" : " Ω") : "";
+      preview.textContent = typeof number === "number" ? number + " " + (type === "resistor" ? "Ω" : parameters[0].unit) : "";
       error.textContent = "";
       name.removeAttribute("aria-invalid");
       value.removeAttribute("aria-invalid");
@@ -61,7 +64,7 @@ export function installComponentForm(items: WorkspaceObjects) {
       else {
         const number = parse(value.value);
         if (typeof number === "string") return reject(value, number);
-        result = type === "source" ? { type, name: reference, volts: number } : { type, name: reference, ohms: number };
+        result = valuedComponent(type, reference, number);
       }
       dialog.close();
       apply(result);

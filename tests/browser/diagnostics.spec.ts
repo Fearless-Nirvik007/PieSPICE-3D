@@ -164,3 +164,28 @@ test("the Python and editor reports agree on source loops, bypasses and unused c
   ].join("\n")], { input: data, encoding: "utf8" });
   expect(reports).toEqual(JSON.parse(result));
 });
+
+test("capacitor plates need DC paths and ideal inductor loops block export", async ({ page }) => {
+  await page.goto(app);
+  await button(page, "2D layer").click();
+  await part(page, "Capacitor", -4, 0, "100 nF");
+  await part(page, "Ground", 0, -5);
+  await wire(page, -4, -2, 0, -5);
+  await button(page, "Check").click();
+  await expect(issue(page, "floating_island")).toContainText("C1.1");
+  await part(page, "Inductor", 0, 0, "10u");
+  await wire(page, -4, 2, 0, 2);
+  await wire(page, 0, -2, 0, -5);
+  await expect(report(page)).toHaveText("No wiring issues found");
+  await part(page, "Voltage source", 4, 0, "1V");
+  await wire(page, 0, 2, 4, 2);
+  await wire(page, 0, -2, 4, -2);
+  await expect(issue(page, "source_loop")).toContainText("inductor");
+  await page.locator("#netlist").click();
+  await expect(page.locator("#netlist-text")).toBeEmpty();
+  await wire(page, 0, 2, 0, -2);
+  await button(page, "Check").click();
+  for (const code of ["shorted_source", "shorted_inductor", "bypassed_capacitor"]) {
+    await expect(issue(page, code)).toHaveCount(1);
+  }
+});

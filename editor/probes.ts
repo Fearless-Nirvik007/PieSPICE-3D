@@ -42,7 +42,7 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
     for (const pin of items.pins) target.add(new Option("V · " + pinLabel(pin), terminal(pin).id));
     for (const wire of items.activeWires) target.add(new Option("V · " + wire.name, wire.id));
     for (const part of items.active) {
-      if (part.type === "source" || part.type === "resistor") target.add(new Option("I · " + part.name, part.id));
+      if ("terminals" in part && part.terminals.length === 2) target.add(new Option("I · " + part.name, part.id));
     }
     if (target.length === 1) reading.textContent = "No electrical targets on this layer";
   }
@@ -56,7 +56,7 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
       const value = document.createElement("strong");
       if (device) {
         value.textContent = measurement(device.current_a, "A");
-        reading.replaceChildren(value, " " + currentDirection(!!device.current_vector));
+        reading.replaceChildren(value, " " + currentDirection(device.kind));
       } else {
         value.textContent = measurement(key === "0" ? 0 : result.readings[key], "V");
         reading.replaceChildren(value, key === "0" ? " Ground (0)" : " " + key.toUpperCase() + " · vs ground");
@@ -76,7 +76,7 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
       if (d <= radius) hits.push({ id: terminal(pin).id, distance: d });
     }
     for (const part of items.active) {
-      if (part.type !== "ground" && part.type !== "source" && part.type !== "resistor") continue;
+      if (part.type === "marker" || part.type === "junction" || part.type === "via") continue;
       const center = view.project(part.x, part.y);
       const d = part.type === "ground" ? componentDistance(part, view, p.x, p.y) :
         Math.hypot(center.x - p.x, center.y - p.y);

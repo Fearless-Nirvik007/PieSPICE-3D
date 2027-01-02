@@ -72,6 +72,8 @@ export class WorkspaceObjects {
       changes.field(item, "angle");
       if (item.type === "marker" || item.type === "junction") continue;
       changes.field(item, "name");
+      if (item.type === "capacitor") changes.field(item, "farads");
+      if (item.type === "inductor") changes.field(item, "henries");
       if (item.type === "resistor") changes.field(item, "ohms");
       if (item.type === "source") changes.field(item, "volts");
     }

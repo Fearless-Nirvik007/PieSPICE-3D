@@ -15,6 +15,32 @@
       "description": "An ideal linear resistor. Positive current flows from terminal 1 to terminal 2."
     },
     {
+      "kind": "builtin.capacitor.v1",
+      "name": "Capacitor",
+      "category": "Passive components",
+      "prefix": "C",
+      "symbol": "capacitor",
+      "terminals": ["1", "2"],
+      "parameters": [
+        {"name": "capacitance", "label": "Capacitance", "unit": "F", "domain": "positive"}
+      ],
+      "equation": "I = C · d(V₁ − V₂)/dt",
+      "description": "An ideal capacitor is open at steady DC. Each pin needs a DC path to ground."
+    },
+    {
+      "kind": "builtin.inductor.v1",
+      "name": "Inductor",
+      "category": "Passive components",
+      "prefix": "L",
+      "symbol": "inductor",
+      "terminals": ["1", "2"],
+      "parameters": [
+        {"name": "inductance", "label": "Inductance", "unit": "H", "domain": "positive"}
+      ],
+      "equation": "V₁ − V₂ = L · dI/dt",
+      "description": "An ideal inductor has zero drop at steady DC. Positive current flows from pin 1 to pin 2."
+    },
+    {
       "kind": "builtin.dc_voltage.v1",
       "name": "Voltage source",
       "category": "Independent sources",

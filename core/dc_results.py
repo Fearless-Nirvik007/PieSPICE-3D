@@ -71,7 +71,7 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
         raise SolverError("Netlist and circuit revisions differ.")
     expected = {f"v({name.lower()})": "voltage" for name in netlist.nodes}
     for part in sorted(circuit.components, key=lambda p: p.reference.upper()):
-        if part.kind == "builtin.dc_voltage.v1":
+        if part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1"):
             expected[f"i({part.reference.lower()})"] = "current"
 
     readings = _single_point(path, expected, netlist.revision)
@@ -86,9 +86,12 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
         pins = [pin.id for pin in part.terminals]
         a, b = (potentials[voltage_by_id[pin]] for pin in pins)
         drop = a - b
-        if part.kind == "builtin.dc_voltage.v1":
+        if part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1"):
             vector = f"i({part.reference.lower()})"
             current = readings[vector]
+        elif part.kind == "builtin.capacitor.v1":
+            vector = None
+            current = 0.0  # Ideal open circuit in a steady DC operating point.
         elif part.kind == "builtin.resistor.v1":
             vector = None
             current = drop / part.parameters[0].value_si

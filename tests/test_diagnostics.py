@@ -165,3 +165,42 @@ def test_inductor_closes_ideal_dc_loops(parallel):
         wires=(wire(a, c), wire(b, d), wire(b, g.terminals[0])),
     )
     assert codes(model) == (["source_loop"] if parallel in {"V1", "L2"} else [])
+
+
+@pytest.mark.parametrize(
+    "kind,parameter", [("dc_current", "dc"), ("vccs", "transconductance"), ("cccs", "gain")]
+)
+def test_current_output_does_not_ground_a_floating_load(kind, parameter):
+    g = device("GND1")
+    part = definition(f"builtin.{kind}.v1").create(
+        reference=definition(f"builtin.{kind}.v1").prefix + "1",
+        layer_id=BASE.id,
+        x=0,
+        y=0,
+        values_si={parameter: 1},
+    )
+    model = Circuit(
+        layers=(BASE,),
+        components=(part, g),
+        wires=tuple(wire(t, g.terminals[0]) for t in part.terminals[1:]),
+    )
+    assert "floating_island" in codes(model)
+    if kind == "cccs":
+        assert "missing_control" in codes(model)
+    short = replace(model, wires=(*model.wires, wire(part.terminals[0], g.terminals[0])))
+    assert "bypassed_current" in codes(short)
+
+
+def test_voltage_sense_pins_are_not_a_dc_path():
+    g = device("GND1")
+    e = definition("builtin.vcvs.v1").create(
+        reference="E1", layer_id=BASE.id, x=0, y=0, values_si={"gain": 2}
+    )
+    model = Circuit(
+        layers=(BASE,),
+        components=(e, g),
+        wires=(wire(e.terminals[1], g.terminals[0]), wire(e.terminals[3], g.terminals[0])),
+    )
+    assert Diagnostic("error", "floating_island", (e.terminals[2].id,)) in check_circuit(model)
+    model = replace(model, wires=(*model.wires, wire(e.terminals[0], g.terminals[0])))
+    assert "shorted_controlled_voltage" in codes(model)

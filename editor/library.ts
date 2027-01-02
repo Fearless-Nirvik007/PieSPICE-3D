@@ -1,9 +1,18 @@
 import catalog from "../models/components.json" with { type: "json" };
-import { definitions, type ComponentType } from "./components";
+import { definitions, partName, type ComponentType } from "./components";
 import type { Command } from "./menus";
 
 type Part = typeof catalog.components[number];
 type SymbolDrawing = { path: string; pins: [number, number][] };
+function controlled(voltage: boolean, sensePins: boolean): SymbolDrawing {
+  const pins: SymbolDrawing["pins"] = [[30, 48], [230, 48]];
+  if (sensePins) pins.push([130, 86], [130, 10]);
+  const path = "M34 48H97L130 22L163 48L130 74L97 48M163 48H226" +
+    (voltage ? "M114 48h10m-5-5v10M136 48h10" : "M115 48h28m-8-7 8 7-8 7") +
+    (sensePins ? "M130 14V22M130 74V82" : "");
+  return { path, pins };
+}
+
 const drawings: Record<string, SymbolDrawing> = {
   resistor: {
     path: "M34 48H76l9-16 18 32 18-32 18 32 18-32 18 32 9-16H226",
@@ -21,6 +30,14 @@ const drawings: Record<string, SymbolDrawing> = {
     path: "M34 48H99M161 48H226M99 48a31 31 0 1 0 62 0a31 31 0 1 0-62 0M110 48h12m-6-6v12M138 48h12",
     pins: [[30, 48], [230, 48]],
   },
+  current: {
+    path: "M34 48H99M161 48H226M99 48a31 31 0 1 0 62 0a31 31 0 1 0-62 0M112 48h36m-10-9 10 9-10 9",
+    pins: [[30, 48], [230, 48]],
+  },
+  vcvs: controlled(true, true),
+  vccs: controlled(false, true),
+  cccs: controlled(false, false),
+  ccvs: controlled(true, false),
   ground: {
     path: "M130 24V52M98 52H162M110 63H150M122 74H138",
     pins: [[130, 20]],
@@ -28,7 +45,7 @@ const drawings: Record<string, SymbolDrawing> = {
 };
 
 const byId = (id: string) => document.getElementById(id)!;
-const unitLabel = (unit: string) => unit === "ohm" ? "Ω" : unit;
+const unitLabel = (unit: string) => unit === "ohm" ? "Ω" : unit === "1" ? "unitless" : unit;
 
 function drawSymbol(part: Part) {
   const ns = "http://www.w3.org/2000/svg";
@@ -42,8 +59,8 @@ function drawSymbol(part: Part) {
     circle.setAttribute("cy", String(y));
     circle.setAttribute("r", "4");
     const label = document.createElementNS(ns, "text");
-    label.setAttribute("x", String(y < 30 ? x + 20 : x));
-    label.setAttribute("y", String(y < 30 ? y + 5 : y - 14));
+    label.setAttribute("x", String(y !== 48 ? x + 20 : x));
+    label.setAttribute("y", String(y !== 48 ? y + 5 : y - 14));
     label.textContent = part.terminals[i];
     pins.append(circle, label);
   });
@@ -53,7 +70,7 @@ function showDetails(part: Part, command?: Command) {
   const place = byId("place-component");
   place.hidden = !command;
   byId("preview-only").hidden = !!command;
-  place.querySelector("span")!.textContent = "Place " + part.name.toLowerCase();
+  place.querySelector("span")!.textContent = "Place " + partName(part.name);
   place.onclick = () => {
     document.querySelector<HTMLDialogElement>("#part-dialog")!.close();
     command?.run();
@@ -84,7 +101,7 @@ export function installLibrary(reveal: () => void, place: (type: ComponentType) 
     const button = document.createElement("button");
     button.dataset.icon = part.symbol;
     button.textContent = part.name;
-    button.title = "View " + part.name.toLowerCase() + " details";
+    button.title = "View " + partName(part.name) + " details";
     button.setAttribute("aria-haspopup", "dialog");
     const prefix = document.createElement("small");
     prefix.textContent = part.prefix;
@@ -93,7 +110,8 @@ export function installLibrary(reveal: () => void, place: (type: ComponentType) 
     button.onclick = () => showDetails(part, commands.get(part.kind));
     list.append(button);
 
-    const terms = [part.name, part.prefix, part.category, ...part.parameters.flatMap(p =>
+    const fullName = part.category === "Controlled sources" ? part.description.split(".")[0].replaceAll("-", " ") : "";
+    const terms = [part.name, part.prefix, part.category, fullName, ...part.parameters.flatMap(p =>
       [p.name, p.label, p.unit, unitLabel(p.unit)])].join(" ").toLowerCase();
     return { button, terms, prefix: part.prefix.toLowerCase() };
   });

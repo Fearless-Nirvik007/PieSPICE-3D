@@ -11,6 +11,17 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const issue = (page: Page, code: string) => page.locator('#check-list [data-code="' + code + '"]');
 const report = (page: Page) => page.locator("#check-summary");
 
+function pythonReports(data: string) {
+  const result = execFileSync("python", ["-c", [
+    "import dataclasses, json, sys",
+    "from core.circuit import Circuit",
+    "from core.diagnostics import check_circuit",
+    "models = [Circuit.from_json(json.dumps(s)) for s in json.load(sys.stdin)]",
+    "print(json.dumps([[dataclasses.asdict(i) for i in check_circuit(m)] for m in models]))",
+  ].join("\n")], { input: data, encoding: "utf8" });
+  return JSON.parse(result);
+}
+
 async function point(page: Page, x: number, y: number) {
   await page.keyboard.press("Home");
   for (const [n, key] of [[x, x < 0 ? "ArrowLeft" : "ArrowRight"], [y, y < 0 ? "ArrowDown" : "ArrowUp"]] as const) {
@@ -155,14 +166,7 @@ test("the Python and editor reports agree on source loops, bypasses and unused c
   expect(JSON.stringify(cases)).toBe(data);
   expect(reports[1].map(d => d.code)).toEqual(["source_loop", "bypassed_resistor", "unused_net"]);
   expect(reports[2].map(d => d.code)).toContain("dangling_junction");
-  const result = execFileSync("python", ["-c", [
-    "import dataclasses, json, sys",
-    "from core.circuit import Circuit",
-    "from core.diagnostics import check_circuit",
-    "models = [Circuit.from_json(json.dumps(s)) for s in json.load(sys.stdin)]",
-    "print(json.dumps([[dataclasses.asdict(i) for i in check_circuit(m)] for m in models]))",
-  ].join("\n")], { input: data, encoding: "utf8" });
-  expect(reports).toEqual(JSON.parse(result));
+  expect(reports).toEqual(pythonReports(data));
 });
 
 test("capacitor plates need DC paths and ideal inductor loops block export", async ({ page }) => {
@@ -188,4 +192,36 @@ test("capacitor plates need DC paths and ideal inductor loops block export", asy
   for (const code of ["shorted_source", "shorted_inductor", "bypassed_capacitor"]) {
     await expect(issue(page, code)).toHaveCount(1);
   }
+});
+
+test("controlled source feedback agrees with Python on voltage constraints and floating sense inputs", () => {
+  const stack = new LayerStack();
+  const items = new WorkspaceObjects(stack);
+  const point = { x: 0, y: 0, z: 0 };
+  const v = createComponent({ type: "source", name: "V1", volts: 1 }, stack.active, point);
+  const h = createComponent({ type: "ccvs", name: "H1", gain: 1000, controlId: v.id }, stack.active, point);
+  const g = createComponent({ type: "ground", name: "GND1" }, stack.active, point);
+  const a = createComponent({ type: "vccs", name: "G1", gain: 1 }, stack.active, point);
+  const b = createComponent({ type: "vccs", name: "G2", gain: 1 }, stack.active, point);
+  for (const [index, part] of [v, h, g, a, b].entries()) {
+    expect(items.put({ ...point, x: 4 * index - 8 }, undefined, part)).toBe("");
+  }
+  const snapshot = items.snapshot();
+  function link(p: { id: string }, q: { id: string }) {
+    snapshot.wires.push({ id: crypto.randomUUID(), start_id: p.id, end_id: q.id });
+  }
+  link(v.terminals[0], h.terminals[0]);
+  for (const part of [v, h, a, b]) link(part.terminals[1], g.terminals[0]);
+  for (const part of [a, b]) link(part.terminals[3], g.terminals[0]);
+  link(a.terminals[0], b.terminals[2]);
+  const cases = [structuredClone(snapshot)];
+  link(b.terminals[0], a.terminals[2]);
+  cases.push(structuredClone(snapshot));
+  snapshot.components.find(p => p.id === h.id)!.parameters[0].value_si = 0;
+  cases.push(snapshot);
+  const reports = cases.map(model => checkCircuit(model));
+  expect(reports[0].map(d => d.code)).toContain("floating_island");
+  expect(reports[1]).toEqual([]);
+  expect(reports[2].map(d => d.code)).toEqual(["source_loop"]);
+  expect(reports).toEqual(pythonReports(JSON.stringify(cases)));
 });

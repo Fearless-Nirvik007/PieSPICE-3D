@@ -25,23 +25,49 @@ def check_circuit(circuit: Circuit) -> tuple[Diagnostic, ...]:
     issues: list[Diagnostic] = []
     neighbors: dict[int, set[int]] = defaultdict(set)
     pins: dict[int, list[str]] = defaultdict(list)
-    # Ideal sources and inductors constrain DC voltages. Track their forest
-    # separately so a loop containing a resistor never triggers this rule.
-    parents = list(range(len(nodes)))
+    # A possible feedback path must support both current balance and voltage
+    # dependence. Neither graph alone proves a unique operating point.
+    balance: dict[int, set[int]] = defaultdict(set)
+    voltage: dict[int, set[int]] = defaultdict(set)
+    sensed = {
+        p.control_id for p in circuit.components if p.control_id and p.parameters[0].value_si
+    }
+    fixed = list(range(len(nodes)))
+    unsensed = fixed.copy()
 
-    def root(i: int) -> int:
-        while i != parents[i]:
-            parents[i] = parents[parents[i]]
-            i = parents[i]
-        return i
+    def closes(parents, a, b):
+        def root(i):
+            while i != parents[i]:
+                parents[i] = parents[parents[i]]
+                i = parents[i]
+            return i
+
+        left, right = root(a), root(b)
+        parents[left] = right
+        return left == right
 
     for part in sorted(circuit.components, key=lambda part: part.id):
         if part.kind == "builtin.ground.v1":
             continue
-        ends = tuple(sorted(t.id for t in part.terminals))
+        outputs = part.terminals[:2]
+        ends = tuple(sorted(t.id for t in outputs))
         a, b = (owner[t] for t in ends)
-        for pin in ends:
-            pins[owner[pin]].append(pin)
+        for pin in part.terminals:
+            pins[owner[pin.id]].append(pin.id)
+        if part.kind in ("builtin.cccs.v1", "builtin.ccvs.v1") and not part.control_id:
+            issues.append(Diagnostic("error", "missing_control", ends))
+        gain = part.parameters[0].value_si
+        if part.kind in ("builtin.vcvs.v1", "builtin.vccs.v1") and gain:
+            c, d = (owner[t.id] for t in part.terminals[2:])
+            voltage[c].add(d)
+            voltage[d].add(c)
+        if part.kind in ("builtin.dc_current.v1", "builtin.cccs.v1", "builtin.vccs.v1"):
+            if a == b:
+                issues.append(Diagnostic("warning", "bypassed_current", ends))
+            if part.kind != "builtin.dc_current.v1" and gain:
+                balance[a].add(b)
+                balance[b].add(a)
+            continue
         if part.kind == "builtin.capacitor.v1":
             if a == b:
                 issues.append(Diagnostic("warning", "bypassed_capacitor", ends))
@@ -51,23 +77,46 @@ def check_circuit(circuit: Circuit) -> tuple[Diagnostic, ...]:
         if part.kind == "builtin.resistor.v1":
             if a == b:
                 issues.append(Diagnostic("warning", "bypassed_resistor", ends))
-        elif part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1"):
-            if a == b and part.kind == "builtin.inductor.v1":
+        elif part.kind in (
+            "builtin.dc_voltage.v1",
+            "builtin.inductor.v1",
+            "builtin.vcvs.v1",
+            "builtin.ccvs.v1",
+        ):
+            if a == b and part.kind in ("builtin.vcvs.v1", "builtin.ccvs.v1"):
+                issues.append(Diagnostic("error", "shorted_controlled_voltage", ends))
+            elif a == b and part.kind == "builtin.inductor.v1":
                 issues.append(Diagnostic("error", "shorted_inductor", ends))
             elif a == b:
                 code = "shorted_source" if part.parameters[0].value_si else "redundant_source"
                 issues.append(Diagnostic("error", code, ends))
-            elif root(a) == root(b):
-                issues.append(Diagnostic("error", "source_loop", ends))
             else:
-                parents[root(a)] = root(b)
+                # Fixed voltage equations cannot form a cycle. Unsensed
+                # branch currents cannot circulate freely either.
+                constant = (
+                    part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1") or not gain
+                )
+                fixed_loop = constant and closes(fixed, a, b)
+                free_loop = part.id not in sensed and closes(unsensed, a, b)
+                if fixed_loop or free_loop:
+                    issues.append(Diagnostic("error", "source_loop", ends))
+
+    def reachable(extra):
+        reached = {reference}
+        todo = [reference]
+        while todo:
+            i = todo.pop()
+            for peer in (neighbors[i] | extra.get(i, set())) - reached:
+                reached.add(peer)
+                todo.append(peer)
+        return reached
 
     if not pins:
         issues.append(Diagnostic("error", "no_devices"))
     elif reference is None:
         issues.append(Diagnostic("error", "missing_ground"))
     else:
-        visited: set[int] = set()
+        visited = reachable(balance) & reachable(voltage)
         for node_id in pins:
             if node_id in visited:
                 continue
@@ -78,9 +127,8 @@ def check_circuit(circuit: Circuit) -> tuple[Diagnostic, ...]:
                     group.add(peer)
                     todo.append(peer)
             visited.update(group)
-            if reference not in group:
-                targets = tuple(sorted(pin for i in group for pin in pins[i]))
-                issues.append(Diagnostic("error", "floating_island", targets))
+            targets = tuple(sorted(pin for i in group for pin in pins[i]))
+            issues.append(Diagnostic("error", "floating_island", targets))
 
     for i, node in enumerate(nodes):
         if node.is_ground:

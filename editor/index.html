@@ -196,7 +196,7 @@
       <h3>Browse components</h3>
       <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, terminal order and inputs. Press Enter in the search box to inspect the first match.</p>
       <h3>Place and edit components</h3>
-      <p>Choose a resistor, capacitor, inductor, voltage source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
+      <p>Choose a resistor, capacitor, inductor, source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
       <p>Press E to edit the selected part. The source sets V(+) − V(−). Ground has one pin, labeled 0, at the placement point. Drag to move it. All pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
       <h3>Connect layers with a via</h3>
       <p>Add a second layer. Choose Via or press B on the grid. Check the layers to join, choose a position and click or press Enter. Only checked layers get contacts. Use Wire on each layer to join the contact to a pin.</p>
@@ -211,6 +211,8 @@
       <h3>Wire a layer</h3>
       <p>Choose Wire or press L on the grid. Pick two pins or via contacts on the same layer. Click empty points along the way to add bends. Rotate or R changes the next bend. Backspace steps back and Esc cancels. Use arrows and Enter for precise placement.</p>
       <p>Only the two chosen endpoints are joined. Crossings and bends alone never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
+      <h3>Current and controlled sources</h3>
+      <p>Positive current follows the arrow from + to −. VCVS (E) and VCCS (G) sense the voltage from C+ to C−. For CCCS (F) and CCVS (H), select an independent voltage source on any layer. Use a 0 V source in series to sense a branch current. The positive direction enters its + pin.</p>
       <h3>Switch between 3D and 2D</h3>
       <p>Choose 2D layer for a top-down view of the active plane. Use the layer picker above the grid to inspect the same XY point at another height. Drag to pan and scroll or pinch to zoom. Choose 3D stack to return to your previous camera angle.</p>
       <p>The eye buttons and Isolate control visibility in the 3D stack. The 2D workspace always shows just the active layer.</p>
@@ -236,7 +238,7 @@
       <h3>Review a simulation</h3>
       <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and branch currents into source (+) or inductor pin 1. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Ideal capacitors carry zero DC current. Ideal inductors have zero DC drop. Check the Log for the local run folder. After an edit, run again.</p>
       <p>When a run fails, read Results and Log. If Locate is available, inspect the reported connection and its layers. Review values, units and wiring before running again. A solver warning can block readings even if ngspice wrote a file.</p>
-      <p>Choose Probe after Run. On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a two-pin device for signed current. Use the target list for overlapping objects. Done exits without editing the drawing.</p>
+      <p>Choose Probe after Run. On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a device for signed current. Use the target list for overlapping objects. Done exits without editing the drawing.</p>
     </div>
     <div id="shortcuts">
       <p>Ctrl+Shift+Z also redoes an edit. On Mac, use Cmd+Z and Cmd+Shift+Z. Text fields keep their own undo history.</p>
@@ -251,7 +253,7 @@
     </div>
     <div id="about">
       <p>PieSPICE 3D · Development build</p>
-      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points for ideal resistors, capacitors, inductors and independent voltage sources.</p>
+      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points for ideal resistors, capacitors, inductors and linear controlled or independent DC sources.</p>
     </div>
   </dialog>
   <dialog id="part-dialog" aria-labelledby="part-title">
@@ -281,6 +283,8 @@
       <h2 id="component-title"></h2>
       <label for="component-name">Reference</label>
       <input id="component-name" autocomplete="off" aria-describedby="component-error">
+      <label for="control-source" hidden>Sense current through</label>
+      <select id="control-source" aria-describedby="value-help component-error" hidden></select>
       <label for="component-value">Resistance</label>
       <input id="component-value" autofocus placeholder="e.g. 4.7k" autocomplete="off" aria-describedby="value-help component-error">
       <p id="value-help"></p>

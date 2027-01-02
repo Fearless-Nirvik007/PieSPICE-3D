@@ -54,6 +54,71 @@
       "description": "An ideal independent DC source. Positive source current enters the positive terminal."
     },
     {
+      "kind": "builtin.dc_current.v1",
+      "name": "Current source",
+      "category": "Independent sources",
+      "prefix": "I",
+      "symbol": "current",
+      "terminals": ["+", "-"],
+      "parameters": [
+        {"name": "dc", "label": "DC current", "unit": "A", "domain": "finite"}
+      ],
+      "equation": "I = Idc",
+      "description": "An independent DC current source. Positive current flows from + to − along the arrow."
+    },
+    {
+      "kind": "builtin.vcvs.v1",
+      "name": "VCVS",
+      "category": "Controlled sources",
+      "prefix": "E",
+      "symbol": "vcvs",
+      "terminals": ["+", "-", "C+", "C-"],
+      "parameters": [
+        {"name": "gain", "label": "Voltage gain", "unit": "1", "domain": "finite"}
+      ],
+      "equation": "Vout = A · Vctrl",
+      "description": "Voltage-controlled voltage source. Wire C+ and C− to sense a voltage without drawing current."
+    },
+    {
+      "kind": "builtin.vccs.v1",
+      "name": "VCCS",
+      "category": "Controlled sources",
+      "prefix": "G",
+      "symbol": "vccs",
+      "terminals": ["+", "-", "C+", "C-"],
+      "parameters": [
+        {"name": "transconductance", "label": "Transconductance", "unit": "S", "domain": "finite"}
+      ],
+      "equation": "Iout = gm · Vctrl",
+      "description": "Voltage-controlled current source. The gain in siemens multiplies V(C+) − V(C−)."
+    },
+    {
+      "kind": "builtin.cccs.v1",
+      "name": "CCCS",
+      "category": "Controlled sources",
+      "prefix": "F",
+      "symbol": "cccs",
+      "terminals": ["+", "-"],
+      "parameters": [
+        {"name": "gain", "label": "Current gain", "unit": "1", "domain": "finite"}
+      ],
+      "equation": "Iout = β · Ictrl",
+      "description": "Current-controlled current source. Select a voltage source to sense current into its + terminal."
+    },
+    {
+      "kind": "builtin.ccvs.v1",
+      "name": "CCVS",
+      "category": "Controlled sources",
+      "prefix": "H",
+      "symbol": "ccvs",
+      "terminals": ["+", "-"],
+      "parameters": [
+        {"name": "transresistance", "label": "Transresistance", "unit": "ohm", "domain": "finite"}
+      ],
+      "equation": "Vout = Rm · Ictrl",
+      "description": "Current-controlled voltage source. Multiply the sensed voltage source current by a gain in ohms."
+    },
+    {
       "kind": "builtin.ground.v1",
       "name": "Ground",
       "category": "References",

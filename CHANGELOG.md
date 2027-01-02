@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added independent DC current and linear E, G, F and H sources. Added four-pin voltage sensing, cross-layer current controls, feedback wiring checks, signed probe methods and a two-layer [example](examples/controlled-sources.piespice.json).
+
 - Added ideal capacitors and inductors to both editor views, projects, SPICE export, DC checks, operating point tables and probes. Added a two-layer LC divider example and regression tests.
 
 - Added one-layer divider and bypass projects. Extended `npm run verify:divider` to compare direct wiring with the two-layer stack and record the numerical differences.

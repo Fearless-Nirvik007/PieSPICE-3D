@@ -163,3 +163,30 @@ def test_reactive_passives_require_positive_si_values(layer, kind, key, ref, uni
             layers=(layer,),
             components=(replace(part, parameters=(replace(part.parameters[0], unit="V"),)),),
         )
+
+
+@pytest.mark.parametrize(("symbol", "key"), [("cccs", "gain"), ("ccvs", "transresistance")])
+def test_control_id_is_a_checked_voltage_source_link(layer, symbol, key):
+    v = make(layer, SOURCE, "V1", dc=0)
+    other = make(layer, SOURCE, "V2", dc=1)
+    part = definition("builtin." + symbol + ".v1").create(
+        reference="F1" if symbol == "cccs" else "H1",
+        layer_id=layer.id,
+        x=0,
+        y=0,
+        control_id=v.id,
+        values_si={key: -2},
+    )
+    model = Circuit(layers=(layer,), components=(part, v, other))
+    assert (
+        model.revision
+        != replace(model, components=(replace(part, control_id=other.id), v, other)).revision
+    )
+    assert Circuit.from_json(model.to_json()) == model
+    for bad in [part.id, layer.id, v.terminals[0].id, "V1", None]:
+        data = json.loads(model.to_json())
+        data["components"][0]["control_id"] = bad
+        with pytest.raises(ModelError):
+            Circuit.from_json(json.dumps(data))
+    with pytest.raises(ModelError):
+        replace(model, components=(replace(v, control_id=other.id), other))

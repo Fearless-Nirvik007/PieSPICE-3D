@@ -42,7 +42,7 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
     for (const pin of items.pins) target.add(new Option("V · " + pinLabel(pin), terminal(pin).id));
     for (const wire of items.activeWires) target.add(new Option("V · " + wire.name, wire.id));
     for (const part of items.active) {
-      if ("terminals" in part && part.terminals.length === 2) target.add(new Option("I · " + part.name, part.id));
+      if ("terminals" in part && part.terminals.length >= 2) target.add(new Option("I · " + part.name, part.id));
     }
     if (target.length === 1) reading.textContent = "No electrical targets on this layer";
   }

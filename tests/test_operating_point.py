@@ -429,3 +429,118 @@ def test_lc_divider_op_and_branch_order(tmp_path, reverse):
     raw.write_bytes(raw.read_bytes().replace(b"i(l1)", b"i(c1)"))
     with pytest.raises(ngspice.SolverError, match="variables"):
         parse_dc_results(raw, model, deck)
+
+
+@pytest.fixture
+def controlled_sources():
+    path = Path(__file__).parents[1] / "examples" / "controlled-sources.piespice.json"
+    return Circuit.from_json(json.dumps(json.loads(path.read_bytes())["circuit"]))
+
+
+@pytest.mark.parametrize(
+    ("bias", "gain_sign"), [(1e-3, 1), (-2e-3, 1), (1e-3, -1), (1e-3, 0), (0, 1)]
+)
+def test_controlled_sources_dc(tmp_path, controlled_sources, bias, gain_sign):
+    # I drives 1 kΩ in series with a zero-volt sense source. Each output has a 1 kΩ load.
+    def setting(part):
+        if part.reference not in {"I1", "E1", "G1", "F1", "H1"}:
+            return part
+        param = part.parameters[0]
+        value = bias if part.reference == "I1" else gain_sign * param.value_si
+        return replace(part, parameters=(replace(param, value_si=value),))
+
+    model = replace(
+        controlled_sources, components=tuple(map(setting, controlled_sources.components))
+    )
+    assert Circuit.from_json(model.to_json()) == model
+    if bias == 1e-3 and gain_sign == 1:
+        assert generate_netlist(model).text.splitlines() == [
+            "* PieSPICE 3D",
+            "E1 N1 0 N2 0 2",
+            "F1 N3 0 V1 3",
+            "G1 N4 0 N2 0 0.002",
+            "H1 N5 0 V1 4000",
+            "I1 0 N2 DC 0.001",
+            "R1 N2 N6 1000",
+            "R2 N1 0 1000",
+            "R3 N4 0 1000",
+            "R4 N3 0 1000",
+            "R5 N5 0 1000",
+            "V1 N6 0 DC 0",
+            ".end",
+        ]
+    report = run_operating_point(model, tmp_path)
+    assert report["passed"] and not report["warnings"], report
+    scaled = gain_sign * bias
+    # Positive output current flows from the load node towards ground.
+    expected = {
+        "E1": (2000 * scaled, -2 * scaled, "i(e1)"),
+        "G1": (-2000 * scaled, 2 * scaled, None),
+        "F1": (-3000 * scaled, 3 * scaled, None),
+        "H1": (4000 * scaled, -4 * scaled, "i(h1)"),
+        "I1": (-1000 * bias, bias, None),
+        "V1": (0, bias, "i(v1)"),
+    }
+    power = 0
+    for part in model.components:
+        if part.kind == "builtin.ground.v1":
+            continue
+        device = report["mapping"]["devices"][part.id]
+        assert device["terminal_ids"] == [t.id for t in part.terminals]
+        power += device["voltage_v"] * device["current_a"]
+        if part.reference in expected:
+            volts, amps, vector = expected[part.reference]
+            assert device["current_vector"] == vector
+            assert device["voltage_v"] == pytest.approx(volts, rel=1e-10, abs=1e-15)
+            assert device["current_a"] == pytest.approx(amps, rel=1e-10, abs=1e-15)
+    assert abs(power) < 1e-15
+
+
+def test_controlled_source_feedback(tmp_path):
+    layer = Layer(name="Feedback", z=0)
+
+    def part(kind, ref, control=None, **values):
+        return definition("builtin." + kind + ".v1").create(
+            reference=ref, layer_id=layer.id, control_id=control, values_si=values, x=0, y=0
+        )
+
+    ground = part("ground", "GND1")
+    g = ground.terminals[0]
+
+    def join(a, b):
+        return Wire(start_id=a.id, end_id=b.id)
+
+    # The H equation sets the current of V. Treating both as fixed voltage sources
+    # would incorrectly reject this feedback loop.
+    v = part("dc_voltage", "V1", dc=1)
+    h = part("ccvs", "H1", v.id, transresistance=1000)
+    model = Circuit(
+        layers=(layer,),
+        components=(ground, h, v),
+        wires=(
+            join(v.terminals[0], h.terminals[0]),
+            join(v.terminals[1], g),
+            join(h.terminals[1], g),
+        ),
+    )
+    result = run_operating_point(model, tmp_path)
+    assert result["readings"] == pytest.approx(
+        {"v(n1)": 1, "i(v1)": 0.001, "i(h1)": -0.001}, rel=1e-10, abs=1e-15
+    )
+    # Two cross-coupled G devices. KCL at node 1 forces node 2 to -1 V.
+    a = part("vccs", "G1", transconductance=1)
+    b = part("vccs", "G2", transconductance=1)
+    i = part("dc_current", "I1", dc=1)
+    model = Circuit(
+        layers=(layer,),
+        components=(ground, a, b, i),
+        wires=(
+            join(a.terminals[0], b.terminals[2]),
+            join(b.terminals[0], a.terminals[2]),
+            join(i.terminals[0], a.terminals[0]),
+            join(i.terminals[1], g),
+            *(join(p.terminals[k], g) for p in (a, b) for k in (1, 3)),
+        ),
+    )
+    result = run_operating_point(model, tmp_path)
+    assert result["readings"] == pytest.approx({"v(n1)": 0, "v(n2)": -1}, rel=1e-10, abs=1e-15)

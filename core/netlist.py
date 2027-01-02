@@ -7,6 +7,7 @@ from decimal import Decimal
 from .circuit import Circuit, ModelError
 from .connectivity import extract_nodes
 from .diagnostics import Diagnostic, check_circuit
+from .library import definition
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,25 +48,25 @@ def generate_netlist(circuit: Circuit) -> Netlist:
         return names.setdefault(node.endpoint_ids[0], f"N{len(names) + 1}")
 
     lines = ["* PieSPICE 3D"]
+    devices = {part.id: part for part in circuit.components}
     for part in sorted(circuit.components, key=lambda p: p.reference.upper()):
         if part.kind == "builtin.ground.v1":
             continue
-        if part.kind == "builtin.resistor.v1":
-            prefix, directive = "R", ""
-        elif part.kind == "builtin.capacitor.v1":
-            prefix, directive = "C", ""
-        elif part.kind == "builtin.inductor.v1":
-            prefix, directive = "L", ""
-        elif part.kind == "builtin.dc_voltage.v1":
-            prefix, directive = "V", "DC "
-        else:
+        prefix = definition(part.kind).prefix
+        if prefix not in {"R", "C", "L", "V", "I", "E", "G", "F", "H"}:
             raise ModelError("Unsupported netlist device")
         # Model references can be arbitrary printable text. Only emit editor-safe tokens.
         if not re.fullmatch(prefix + r"[a-z0-9_]{1,23}", part.reference, re.ASCII | re.I):
             raise ModelError(f"Expected a valid {prefix} device reference")
-        a, b = (node_name(t.id) for t in part.terminals)
-        value = _number(part.parameters[0].value_si)
-        lines.append(f"{part.reference} {a} {b} {directive}{value}")
+        tokens = [part.reference, *(node_name(t.id) for t in part.terminals)]
+        if prefix in {"V", "I"}:
+            tokens.append("DC")
+        elif prefix in {"F", "H"}:
+            if part.control_id is None:
+                raise ModelError("Missing controlling voltage source")
+            tokens.append(devices[part.control_id].reference)
+        tokens.append(_number(part.parameters[0].value_si))
+        lines.append(" ".join(tokens))
     lines.append(".end")
 
     # Use the exact names assigned above. An unused conductor has no solver voltage.

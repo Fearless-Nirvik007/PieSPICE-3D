@@ -8,6 +8,13 @@ from .circuit import Circuit
 from .netlist import Netlist
 from .ngspice import SolverError
 
+_BRANCHES = {
+    "builtin.dc_voltage.v1",
+    "builtin.inductor.v1",
+    "builtin.vcvs.v1",
+    "builtin.ccvs.v1",
+}
+
 
 def dc_title(revision: str) -> str:
     return "* PieSPICE 3D " + revision
@@ -71,7 +78,7 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
         raise SolverError("Netlist and circuit revisions differ.")
     expected = {f"v({name.lower()})": "voltage" for name in netlist.nodes}
     for part in sorted(circuit.components, key=lambda p: p.reference.upper()):
-        if part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1"):
+        if part.kind in _BRANCHES:
             expected[f"i({part.reference.lower()})"] = "current"
 
     readings = _single_point(path, expected, netlist.revision)
@@ -79,21 +86,34 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
         uid: "0" if node == "0" else f"v({node.lower()})" for uid, node in netlist.node_by_id
     }
     potentials = {"0": 0.0, **readings}
+    parts = {part.id: part for part in circuit.components}
     devices = {}
     for part in sorted(circuit.components, key=lambda p: p.id):
         if part.kind == "builtin.ground.v1":
             continue
         pins = [pin.id for pin in part.terminals]
-        a, b = (potentials[voltage_by_id[pin]] for pin in pins)
-        drop = a - b
-        if part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1"):
+        nodes = [potentials[voltage_by_id[pin]] for pin in pins]
+        drop = nodes[0] - nodes[1]
+        vector = None
+        if part.kind in _BRANCHES:
             vector = f"i({part.reference.lower()})"
             current = readings[vector]
+        elif part.kind == "builtin.dc_current.v1":
+            current = part.parameters[0].value_si
+        elif part.kind in ("builtin.vccs.v1", "builtin.cccs.v1"):
+            if part.kind == "builtin.vccs.v1":
+                control = nodes[2] - nodes[3]
+            elif part.control_id is not None:
+                control = readings[f"i({parts[part.control_id].reference.lower()})"]
+            else:
+                raise SolverError("Missing controlling voltage source.")
+            gain = part.parameters[0].value_si
+            current = gain * control
+            if current == 0 and control and gain:
+                raise SolverError("Controlled current underflowed.")
         elif part.kind == "builtin.capacitor.v1":
-            vector = None
             current = 0.0  # Ideal open circuit in a steady DC operating point.
         elif part.kind == "builtin.resistor.v1":
-            vector = None
             current = drop / part.parameters[0].value_si
             if current == 0 and drop != 0:
                 raise SolverError("Calculated resistor current underflowed.")

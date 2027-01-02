@@ -54,17 +54,23 @@ const camera = record({ ...angles, frame: record(angles), zoom: number, panX: nu
 const label = { id: uuid, name: text };
 const position = { layer_id: uuid, x: xy, y: xy };
 const bend = record({ point: record({ x: xy, y: xy, z: height }), xFirst: bool });
+const device = {
+  id: uuid, kind: text, reference: text, ...position, rotation_deg: angle,
+  terminals: list(record(label)),
+  parameters: list(record({ name: text, unit: text, value_si: number })),
+};
+const plainDevice = record(device);
+const linkedDevice = record({ ...device, control_id: uuid });
+const readDevice: Reader<ReturnType<typeof plainDevice> & { control_id?: string }> = (value, path) =>
+  value && typeof value === "object" && Object.hasOwn(value, "control_id") ?
+    linkedDevice(value, path) : plainDevice(value, path);
 const readProject = record({
   format: scalar<string>(v => v === "PieSPICE 3D", "a PieSPICE 3D project"),
   version, name: text,
   circuit: record({
     id: uuid, schema_version: version,
     layers: list(record({ ...label, z: height })),
-    components: list(record({
-      id: uuid, kind: text, reference: text, ...position, rotation_deg: angle,
-      terminals: list(record(label)),
-      parameters: list(record({ name: text, unit: text, value_si: number })),
-    })),
+    components: list(readDevice),
     junctions: list(record({ id: uuid, ...position })),
     wires: list(record({ id: uuid, start_id: uuid, end_id: uuid })),
     vias: list(record({ id: uuid, junction_ids: list(uuid) })),

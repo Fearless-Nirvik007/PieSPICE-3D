@@ -38,16 +38,22 @@ export function generateNetlist({ snapshot, nodes }: Pick<ConnectionContext, "sn
   if (errors) return { text: "", errors, warnings, devices: 0 };
 
   const { names, byPin, parts } = numberNodes(snapshot, nodes);
+  const devices = new Map(parts.map(part => [part.id, part]));
   const lines = ["* PieSPICE 3D"];
   for (const part of parts) {
     if (part.kind === definitions.ground.kind) continue;
-    const source = part.kind === definitions.source.kind;
     const spec = Object.values(definitions).find(item => item.kind === part.kind);
     const value = part.parameters[0]?.value_si;
     if (!spec || !validReference(part.reference, spec.prefix) ||
-        !Number.isFinite(value) || (!source && value <= 0)) throw new Error("Unsupported netlist device");
-    const [a, b] = part.terminals.map(pin => names.get(byPin.get(pin.id)!)!);
-    lines.push([part.reference, a, b, (source ? "DC " : "") + value].join(" "));
+        !Number.isFinite(value) || (spec.parameters[0].domain === "positive" && value <= 0)) throw new Error("Unsupported netlist device");
+    const tokens = [part.reference, ...part.terminals.map(pin => names.get(byPin.get(pin.id)!)!)];
+    if (spec.prefix === "V" || spec.prefix === "I") tokens.push("DC");
+    if (spec.prefix === "F" || spec.prefix === "H") {
+      const control = devices.get(part.control_id ?? "");
+      if (control?.kind !== definitions.source.kind) throw new Error("Invalid controlling source");
+      tokens.push(control.reference);
+    }
+    lines.push([...tokens, value].join(" "));
   }
   lines.push(".end");
   return { text: lines.join("\n") + "\n", errors, warnings, devices: lines.length - 2 };

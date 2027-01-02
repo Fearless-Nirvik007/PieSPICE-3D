@@ -1,7 +1,7 @@
 import type { GridPoint, gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { WorkspaceObjects, position, type WorkspaceItem } from "./objects";
-import { createComponent, componentLabel, definitions, type Component, type ComponentType } from "./components";
+import { createComponent, componentLabel, definitions, partName, type Component, type ComponentType } from "./components";
 import { installComponentForm } from "./component-form";
 import { drawComponent } from "./component-view";
 import { terminal, wireLabel, type Wire } from "./wires";
@@ -147,7 +147,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     editButton.hidden = !selected || selected.type === "marker" || selected.type === "junction";
     if (selected && selected.type !== "marker" && selected.type !== "junction") {
       editButton.querySelector("span")!.textContent = selected.type === "via" ?
-        "Edit via" : "Edit " + definitions[selected.type].name.toLowerCase();
+        "Edit via" : "Edit " + partName(definitions[selected.type].name);
     }
     details.textContent = selected ? "X " + selected.x + "   Y " + selected.y + "   Z " +
       selected.layer.z + "   ·   " + selected.angle + "°" : "";
@@ -169,8 +169,16 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       const attached = items.attached(selected);
       note.textContent = attached.length ? attached.map(w => w.name + " · " + wireLabel(w)).join("\n") :
         selected.type === "source" ? "V(+) − V(−) sets the DC voltage. Both pins are unconnected." :
+        selected.type === "vcvs" || selected.type === "vccs" ? "Output + and − · Sense C+ and C−" :
+        selected.type === "current" ? "Positive current flows from + to −." :
         selected.type === "ground" ? "Shared reference node 0 · No local wires." :
+        selected.type === "cccs" || selected.type === "ccvs" ? "Output + and − are unconnected." :
         selected.type !== "marker" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
+      if (selected.type === "cccs" || selected.type === "ccvs") {
+        const sense = items.voltageSources.find(v => v.id === selected.controlId);
+        note.textContent = (sense ? "Control · I(" + sense.name + ")" : "Missing control · Edit to reconnect") +
+          "\n" + note.textContent;
+      }
     } else note.textContent = tool === "wire" ? "Pick two endpoints. Use empty points for bends." :
       tool === "junction" ? "Pick a wire or an empty grid point." : "Select an object to inspect it.";
     for (const control of viaButtons) {
@@ -295,7 +303,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     if (!item && !items.selectedWire) return;
     setTool("select");
     const label = !item ? "wire" : item.type === "marker" || item.type === "via" || item.type === "junction" ?
-      item.type : definitions[item.type].name.toLowerCase();
+      item.type : partName(definitions[item.type].name);
     const attached = item?.type === "via" ? items.viaWires(item.via).length : item ? items.attached(item).length : 0;
     const target = item ? item.name : items.selectedWire!.name + " (" + wireLabel(items.selectedWire!) + ")";
     const extra = attached ? " and " + attached + " attached wire" + (attached === 1 ? "" : "s") : "";
@@ -303,6 +311,11 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     document.getElementById("object-warning")!.textContent =
       "Delete " + target + extra + (item?.type === "via" ? " across " + item.via.label :
         " from “" + stack.active.name + "”") + "?";
+    if (item?.type === "source") {
+      const affected = items.controlsOf(new Set([item.id]));
+      if (affected.length) document.getElementById("object-warning")!.textContent +=
+        " This clears the control on " + affected.map(p => p.name).join(", ") + ".";
+    }
     dialog.showModal();
   }
   button("confirm-object").onclick = () => {
@@ -469,13 +482,17 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     },
     contents() {
       const active = items.active;
-      const counts = ["marker", "resistor", "capacitor", "inductor", "source", "ground", "junction"].map(type => {
+      const counts = ["marker", "resistor", "capacitor", "inductor", "source", "current", "vcvs", "vccs", "cccs", "ccvs", "ground", "junction"].map(type => {
         const n = active.filter(item => item.type === type).length;
-        const label = type === "ground" ? "ground reference" : type === "source" ? "voltage source" : type;
+        const label = type === "ground" ? "ground reference" : type === "source" ? "voltage source" :
+          type === "current" ? "current source" : type.endsWith("cs") || type.endsWith("vs") ? type.toUpperCase() : type;
         return n ? n + " " + label + (n === 1 ? "" : "s") : "";
       });
       const n = items.activeWires.length;
       if (n) counts.push(n + (n === 1 ? " wire" : " wires"));
+      const removed = items.voltageSources.filter(v => v.layer === stack.active);
+      const affected = items.controlsOf(new Set(removed.map(v => v.id))).filter(p => p.layer !== stack.active);
+      if (affected.length) counts.push("control links on " + affected.map(p => p.name).join(", "));
       const loss = items.layerLoss();
       if (loss.reduced) counts.push(loss.reduced + (loss.reduced === 1 ? " via contact" : " via contacts") + " on this layer");
       if (loss.removed.length) counts.push(loss.removed.map(c => c.name).join(", ") + " on all layers");

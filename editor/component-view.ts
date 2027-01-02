@@ -3,8 +3,8 @@ import { pinOffset, componentLabel, type Component } from "./components";
 
 type Projection = ReturnType<typeof gridProjection>;
 
-function halfSpan(item: Component, view: Projection) {
-  const [dx, dy] = pinOffset(item.type === "ground" ? (item.angle + 270) % 360 : item.angle);
+function halfSpan(item: Component, view: Projection, sense = false) {
+  const [dx, dy] = pinOffset((item.angle + (sense ? 90 : item.type === "ground" ? 270 : 0)) % 360);
   const center = view.project(0, 0);
   const end = view.project(dx, dy);
   const x = end.x - center.x;
@@ -26,7 +26,7 @@ export function componentDistance(item: Component, view: Projection, x: number, 
 }
 
 export function drawComponent(svg: SVGSVGElement, view: Projection, item: Component, point: GridPoint,
-  state: "" | "context" | "selected" | "pending" | "invalid") {
+  state: "" | "context" | "selected" | "pending" | "invalid", sources?: ReadonlyMap<string, string>) {
   const ns = "http://www.w3.org/2000/svg";
   const group = document.createElementNS(ns, "g");
   const center = view.project(point.x, point.y, point.z);
@@ -36,12 +36,27 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
   group.setAttribute("class", "component " + item.type + " " + state);
   group.setAttribute("transform", "translate(" + center.x + " " + center.y + ")");
   group.dataset.id = item.id;
+  const controlled = "gain" in item;
+  const voltage = item.type === "source" || item.type === "vcvs" || item.type === "ccvs";
+  const current = item.type === "current" || item.type === "vccs" || item.type === "cccs";
+  const sense = item.terminals.length === 4 ? halfSpan(item, view, true) : undefined;
+  if (controlled) group.classList.add("controlled");
+  if (voltage || current) group.classList.add("supply");
+  if (sense) {
+    const leads = document.createElementNS(ns, "path");
+    leads.setAttribute("d", ["M", -sense.x, -sense.y, "L", sense.x, sense.y].join(" "));
+    leads.setAttribute("stroke-dasharray", "3 3");
+    group.append(leads);
+  }
   const body = document.createElementNS(ns, "path");
   body.setAttribute("transform", "rotate(" + Math.atan2(span.y, span.x) * 180 / Math.PI + ")");
   const radius = Math.min(16, Math.max(0, size - 5));
   if (item.type === "ground") {
     body.setAttribute("d", "M0 0H14M14-12V12M20-8V8M26-4V4");
-  } else if (item.type === "source") {
+  } else if (controlled) {
+    body.setAttribute("d", ["M", -size, 0, "H", -radius, "L", 0, -radius, "L", radius, 0,
+      "L", 0, radius, "L", -radius, 0, "M", radius, 0, "H", size].join(" "));
+  } else if (voltage || current) {
     const arc = "a" + radius + " " + radius + " 0 1 0 ";
     body.setAttribute("d", ["M", -size, 0, "H", -radius, arc, 2 * radius, 0,
       arc, -2 * radius, 0, "M", radius, 0, "H", size].join(" "));
@@ -67,7 +82,15 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
   }
   const outline = body.cloneNode() as SVGPathElement;
   outline.classList.add("outline");
+  body.classList.add("body");
   group.append(outline, body);
+  if (current && size > 1e-6) {
+    const arrow = document.createElementNS(ns, "path");
+    const r = Math.min(8, size / 2);
+    arrow.setAttribute("d", ["M", -r, 0, "H", r, "M", 0, -r / 2, "L", r, 0, "L", 0, r / 2].join(" "));
+    arrow.setAttribute("transform", body.getAttribute("transform")!);
+    group.append(arrow);
+  }
 
   function text(value: string, x: number, y: number) {
     const label = document.createElementNS(ns, "text");
@@ -78,9 +101,10 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
     return label;
   }
   item.terminals.forEach((terminal, index) => {
-    const sign = item.type === "ground" ? 0 : index === 0 ? -1 : 1;
-    const x = sign * span.x;
-    const y = sign * span.y;
+    const sign = item.type === "ground" ? 0 : index % 2 === 0 ? -1 : 1;
+    const offset = index >= 2 ? sense! : span;
+    const x = sign * offset.x;
+    const y = sign * offset.y;
     const pin = document.createElementNS(ns, "circle");
     pin.setAttribute("cx", String(x));
     pin.setAttribute("cy", String(y));
@@ -88,21 +112,25 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
     pin.dataset.id = terminal.id;
     pin.dataset.terminal = terminal.name;
     group.append(pin);
-    if (item.type === "source" && size > 1e-6) {
+    if (index >= 2) {
+      text(terminal.name, x + 15, y + 4);
+    } else if (voltage && size > 1e-6) {
       // Keep the signs upright when the symbol is rotated or viewed from below.
       const offset = (radius >= 12 ? radius / 2 : size + 11) / size;
       text(index === 0 ? "+" : "−", x * offset, y * offset).classList.add("polarity");
-    } else if (item.type !== "ground" && item.type !== "source" && state === "selected" && size > 12) {
+    } else if (item.type !== "ground" && state === "selected" && size > 12) {
       // Offset diagonally from the pin to leave both orthogonal approaches clear.
       text(terminal.name, x - 12, y + 13);
     }
   });
-  const clearance = Math.min(55, Math.abs(vertical ? span.x : span.y)) + (item.type === "source" ? 27 : item.type === "resistor" ? 18 : 23);
-  const caption = item.type === "ground" ? item.name : item.name + " · " + componentLabel(item);
+  const clearance = Math.min(55, Math.abs(vertical ? span.x : span.y)) + (voltage || current ? 27 : item.type === "resistor" ? 18 : 23);
+  const control = sources && (item.type === "cccs" || item.type === "ccvs") ?
+    " · I(" + (sources.get(item.controlId ?? "") ?? "?") + ")" : "";
+  const caption = item.type === "ground" ? item.name : item.name + " · " + componentLabel(item) + control;
   const label = item.type === "ground" ? text(caption, 18, -16) :
-    text(caption, vertical ? clearance : 0, vertical ? 0 : -clearance);
+    text(caption, sense ? 23 : vertical ? clearance : 0, sense ? -24 : vertical ? 0 : -clearance);
   label.classList.add("value");
-  if (vertical || item.type === "ground") label.style.textAnchor = "start";
+  if (sense || vertical || item.type === "ground") label.style.textAnchor = "start";
   svg.append(group);
   return group;
 }

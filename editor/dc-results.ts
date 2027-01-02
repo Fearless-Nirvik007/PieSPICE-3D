@@ -47,6 +47,7 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
   const voltages = mapping.voltage_by_id;
   const vectors = new Map<string, string[]>();
   const devices = [];
+  const byId = new Map(parts.map(p => [p.id, p]));
   let linked = 0;
   function checkLink(id: string, key: string) {
     requireMatch(voltages[id] === key);
@@ -73,16 +74,28 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
   for (const part of parts) {
     if (part.kind === definitions.ground.kind) continue;
     const device = mapping.devices[part.id];
-    const [a, b] = part.terminals;
-    requireMatch(Array.isArray(device.terminal_ids) && device.terminal_ids.length === 2 &&
-      device.terminal_ids[0] === a.id && device.terminal_ids[1] === b.id);
+    const [a, b, c, d] = part.terminals;
+    requireMatch(Array.isArray(device.terminal_ids) && device.terminal_ids.length === part.terminals.length &&
+      part.terminals.every((pin, i) => device.terminal_ids[i] === pin.id));
     const potential = (id: string) => voltages[id] === "0" ? 0 : readings[voltages[id]];
     const drop = potential(a.id) - potential(b.id);
-    const branch = part.kind === definitions.source.kind || part.kind === definitions.inductor.kind;
-    const vector = branch ? "i(" + part.reference.toLowerCase() + ")" : null;
-    if (vector) vectors.set(vector, part.terminals.map(pin => part.reference + "." + pin.name));
-    const current = vector ? readings[vector] : part.kind === definitions.capacitor.kind ? 0 :
-      drop / part.parameters[0].value_si;
+    const { kind } = part;
+    const value = part.parameters[0].value_si;
+    let current: number;
+    let vector: string | null = null;
+    if (kind === definitions.resistor.kind) current = drop / value;
+    else if (kind === definitions.capacitor.kind) current = 0;
+    else if (kind === definitions.current.kind) current = value;
+    else if (kind === definitions.vccs.kind) current = value * (potential(c.id) - potential(d.id));
+    else if (kind === definitions.cccs.kind) {
+      const control = byId.get(part.control_id ?? "");
+      if (control?.kind !== definitions.source.kind) throw new Error("Invalid control");
+      current = value * readings["i(" + control.reference.toLowerCase() + ")"];
+    } else if ([definitions.source, definitions.inductor, definitions.vcvs, definitions.ccvs].some(p => p.kind === kind)) {
+      vector = "i(" + part.reference.toLowerCase() + ")";
+      vectors.set(vector, [a, b].map(pin => part.reference + "." + pin.name));
+      current = readings[vector];
+    } else throw new Error("Unsupported DC device");
     requireMatch(Number.isFinite(current) && Number.isFinite(drop) &&
       device.voltage_v === drop && device.current_a === current && device.current_vector === vector);
     devices.push({ ...device, kind: part.kind, id: part.id, reference: part.reference });

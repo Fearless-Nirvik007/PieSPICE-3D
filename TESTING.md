@@ -27,6 +27,14 @@ npm ci --ignore-scripts
 npm run check
 ```
 
+The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
+
+## Current and controlled source checks
+
+The full suite opens the [two-layer example](examples/controlled-sources.piespice.json) and compares the two generators to fixed device lines. Run `python -m pytest tests/test_operating_point.py -k controlled` for the ngspice cases. Run `npm run test:browser -- -g "controlled source|source coefficients"` for focused browser checks.
+
+Verify positive, negative and zero excitation and gains against [hand calculations](PHYSICS.md#current-and-controlled-sources). The limits are relative 10⁻¹⁰ or absolute 10⁻¹⁵ in SI units, with absolute net power below 10⁻¹⁵ W. Separate cases exercise a current-sensed voltage loop and cross-coupled transconductances. Browser checks cover signed unit parsing, rotation, sense-pin identity, cross-layer controls, rename and deletion, undo and redo, saving, reopening, probes and rejection of swapped control IDs. These are ideal linear DC checks.
+
 ## Capacitor and inductor checks
 
 The full suite includes the [two-layer LC project](examples/two-layer-lc-divider.piespice.json). For a focused rerun, use `python -m pytest tests/test_operating_point.py -k lc_divider` and `npm run test:browser -- -g "LC |capacitor|capacitance"` with the same environment. Check the exported SI values explicitly because ideal DC readings alone cannot establish capacitance or inductance.

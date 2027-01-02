@@ -54,6 +54,7 @@ function component(part: Device, layer: Layer): Component {
     .find(key => definitions[key].kind === part.kind);
   check(type, "Unsupported component kind for " + part.reference + ".");
   const spec = definitions[type];
+  check(!part.control_id || type === "cccs" || type === "ccvs", "Unexpected control on " + part.reference + ".");
   const { reference: name, rotation_deg: angle, terminals, parameters, x, y, id } = part;
   check(validReference(name, spec.prefix), "Invalid component reference.");
   check(terminals.length === spec.terminals.length && terminals.every((pin, i) => pin.name === spec.terminals[i]),
@@ -62,12 +63,12 @@ function component(part: Device, layer: Layer): Component {
     p.name === spec.parameters[i].name && p.unit === spec.parameters[i].unit), "Invalid parameter or unit on " + name + ".");
   const base = { id, name, layer, x, y, angle, terminals };
   if (type === "ground") return { ...base, type };
-  const [dx, dy] = pinOffset(angle);
+  const [dx, dy] = terminals.length === 4 ? [2, 2] : pinOffset(angle);
   check(Math.abs(x) + Math.abs(dx) <= limit && Math.abs(y) + Math.abs(dy) <= limit, name + " extends outside the grid.");
   const value = parameters[0].value_si;
   const parameter = spec.parameters[0];
   check(parameter.domain !== "positive" || value > 0, parameter.label + " must be positive on " + name + ".");
-  return { ...base, ...valuedComponent(type, name, value) };
+  return { ...base, ...valuedComponent(type, name, value, part.control_id) };
 }
 
 // Build a detached graph, resolving references only by UUID. No live editor
@@ -133,6 +134,9 @@ export function prepareProject(source: string) {
     names.add(ref);
     objects.set(item.id, item);
     pins(item);
+  }
+  for (const part of circuit.components) {
+    if (part.control_id) check(objects.get(part.control_id)?.type === "source", "Invalid control on " + part.reference + ".");
   }
   for (const marker of drawing.markers) {
     label(marker.name, "M", drawing.next.marker);

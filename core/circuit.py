@@ -101,8 +101,13 @@ class Component(Entity):
     rotation_deg: int = 0
     terminals: tuple[Terminal, ...]
     parameters: tuple[Parameter, ...] = ()
+    control_id: str | None = None
 
     def check_definition(self) -> None:
+        if self.control_id is not None:
+            _identifier(self.control_id)
+            if self.kind not in ("builtin.cccs.v1", "builtin.ccvs.v1"):
+                raise ModelError("Unexpected controlling source")
         _name(self.reference, "reference")
         _identifier(self.layer_id)
         _integer(self.x, "X")
@@ -201,8 +206,11 @@ class Circuit(Entity):
             if layer_id not in layer_ids:
                 raise ModelError(f"Unknown layer: {layer_id}")
 
+        sources = {p.id for p in self.components if p.kind == "builtin.dc_voltage.v1"}
         for part in self.components:
             part.check_definition()
+            if part.control_id is not None and part.control_id not in sources:
+                raise ModelError("Expected an independent voltage source as control")
             require_layer(part.layer_id)
             for terminal in part.terminals:
                 register(terminal)
@@ -247,9 +255,17 @@ class Circuit(Entity):
         _unique((net.anchor_id for net in self.nets), "net anchor")
         _unique((_name(net.name, "net name") for net in self.nets), "net name")
 
+    def _data(self) -> dict:
+        # Omit absent links to preserve earlier schema 1 records and revisions.
+        data = asdict(self)
+        for part in data["components"]:
+            if part["control_id"] is None:
+                del part["control_id"]
+        return data
+
     def to_json(self) -> str:
         """Exchange only the model, preserving record order and all identifiers."""
-        return _encode(asdict(self))
+        return _encode(self._data())
 
     @classmethod
     def from_json(cls, text: str) -> "Circuit":
@@ -272,7 +288,7 @@ class Circuit(Entity):
     @property
     def revision(self) -> str:
         """Ignore collection order but preserve terminal order and all record values."""
-        data = asdict(self)
+        data = self._data()
         for name in ("layers", "components", "junctions", "wires", "vias", "nets"):
             data[name] = sorted(data[name], key=lambda item: item["id"])
         for part in data["components"]:
@@ -305,6 +321,11 @@ def _decode_record(kind: type, data: object):
     # Only follow tuple element types from our dataclasses. The payload cannot
     # select a class. The constructors check scalar types and all references.
     schema = fields(kind)
+    if kind is Component and type(data) is dict:
+        if "control_id" in data:
+            _identifier(data["control_id"])
+        else:
+            data["control_id"] = None
     if type(data) is not dict or data.keys() != {f.name for f in schema}:
         raise ModelError(f"Missing or unexpected fields in {kind.__name__}")
     for f in schema:

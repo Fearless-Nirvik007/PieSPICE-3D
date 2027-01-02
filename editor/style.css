@@ -160,8 +160,8 @@ aside .session-note { margin-top: 10px; font-size: 12px; color: var(--dim); }
 .via.invalid { color: #ff8178; }
 #projection .via text { fill: currentColor; text-anchor: start; font-weight: bold; }
 #component-dialog label { display: block; background: none; border: 0; padding: 0; margin: 16px 0 6px; color: var(--soft); }
-#component-dialog input { padding: 10px; background: #0f1824; border: 1px solid #3c536c; border-radius: 6px; }
-#component-dialog input[aria-invalid] { border-color: #ffb6ae; }
+#component-dialog input, #control-source { width: 100%; padding: 10px; background: #0f1824; border: 1px solid #3c536c; border-radius: 6px; }
+#component-dialog [aria-invalid] { border-color: #ffb6ae; }
 #value-help, #component-error { font-size: 13px; margin-top: 7px; }
 #component-error { color: #ffb6ae; }
 #si-value { display: block; color: var(--accent); min-height: 22px; margin-top: 10px; }
@@ -290,10 +290,11 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .direction.selected .ring { fill: none; stroke-width: 1; }
 #projection .direction text { fill: currentColor; font-weight: bold; text-anchor: start; }
 .component { color: #c1d6ff; }
-.component.source { color: #ffcc86; }
+.component.controlled { color: #6bddcd; }
+.component.source, .component.current { color: #ffcc86; }
 .component.ground { color: #d2b3ff; }
-.source path:not(.outline) { fill: #101f2b; }
-#projection .source .polarity { font: bold 15px Consolas, monospace; stroke-width: 2px; }
+.component.supply path.body { fill: #101f2b; }
+#projection .supply .polarity { font: bold 15px Consolas, monospace; stroke-width: 2px; }
 .component.context { opacity: .5; }
 .component.selected, .component.pending { color: var(--accent); }
 .component.pending, .component.invalid { opacity: .78; }

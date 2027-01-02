@@ -51,6 +51,20 @@ An ideal resistive branch contributes a conductance of 1/R in siemens. If two co
 
 The operating point uses the existing ngspice settings. PieSPICE 3D never inserts shunts or adjusts tolerances in response to a failed run. The adapter rejects recognized convergence diagnostics and solver warnings, including those followed by a fallback solution. This is a conservative acceptance rule for the current ideal model. It provides no error bound for accepted results.
 
+## Current and controlled sources
+
+The [ngspice manual, chapter 4](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=102) defines independent sources and linear E, G, F and H elements. PieSPICE uses ideal constant DC settings and finite signed coefficients. Voltage is V(+) − V(−) in volts. Positive output current enters the + pin and leaves the − pin, in amperes. For E and G, u = V(C+) − V(C−) in volts and neither control terminal draws current. For F and H, j is the signed branch current into the + terminal of the selected independent voltage source. A 0 V source in series can sense j without an ideal voltage drop.
+
+| Element | DC equation | Coefficient unit | Output current in Devices |
+| --- | --- | --- | --- |
+| I | i = Idc | A | Entered value |
+| E | v = Aᵥ u | V/V | ngspice branch |
+| G | i = gm u | S or A/V | Product using solver node voltages |
+| F | i = β j | A/A | Product using solver branch current |
+| H | v = Rm j | Ω or V/A | ngspice branch |
+
+In the [two-layer source example](examples/controlled-sources.piespice.json), I1 feeds 1 mA into R1 (1 kΩ) in series with a 0 V source V1. Thus u = 1 V and j = +1 mA. The four outputs each drive a 1 kΩ load to ground. E1 sets +2 V and H1 sets +4 V, giving −2 mA and −4 mA into their positive terminals. G1 draws 2 mA and F1 draws 3 mA, which gives −2 V and −3 V by current balance. Negative output voltages are possible because these ideal sources have no supply rails or compliance limits. They include no bandwidth, saturation, noise or thermal effects. Subtraction of nearly equal control voltages can reduce precision.
+
 ## Ideal capacitor and inductor at DC
 
 Let v = V₁ − V₂ in volts and i be current from pin 1 to pin 2 in amperes. For constant positive capacitance C in farads, i = C dv/dt. For constant positive inductance L in henries, v = L di/dt. Time is in seconds. At a steady operating point the derivatives vanish. The capacitor current is exactly zero by the model. The inductor voltage is zero and ngspice solves for its branch current. The [ngspice manual, Operating Point Analysis](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=327) specifies these DC equivalents.
@@ -63,7 +77,7 @@ Probing is a readout of the ideal operating point. A voltage probe reports V(nod
 
 ## Circuit export conventions
 
-The exporter applies the ideal device equations below in catalog pin order. R, C and L lines carry resistance in ohms, capacitance in farads and inductance in henries respectively. The exporter writes the SI number without a unit suffix. A DC source line carries signed voltage in volts, with the positive terminal first. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
+The exporter applies the ideal device equations below in catalog pin order. R, C and L lines carry resistance in ohms, capacitance in farads and inductance in henries respectively. The exporter writes the SI number without a unit suffix. Independent sources use DC and a signed value in volts or amperes, positive terminal first. E and G list the two output nodes then the two sensing nodes. F and H list the output nodes then the controlling voltage source reference. All four end with their signed SI coefficient. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
 
 The [two-layer example](examples/two-layer-divider.piespice.json) uses the second analytical divider above. Its generated node assignments and numerical inputs are checked against a hand-written circuit and the installed ngspice logical listing. These checks establish the tested input topology only. The export comparison is independent of the DC tests above.
 
@@ -84,8 +98,9 @@ These are ideal schematic rules. Tracing does not compute voltage, current, resi
 These rules follow from the [built-in equations](#built-in-component-assumptions), Kirchhoff’s laws and the ideal node conventions above. Resistors, voltage sources and inductors provide DC paths. Capacitor plates must each have a DC path to the reference through the rest of the circuit. Ground is the global zero-potential reference.
 
 - Adding the same offset in volts to every node of a disconnected device group preserves every voltage difference and branch current. The absolute voltages are therefore undetermined. Check reachability from ground through DC paths. If there is no ground, report that once. A source-free grounded resistor network is allowed.
-- Both terminals on one node imply zero volts across a device. For a resistor, I = 0/R = 0 A, so a bypass is advisory. A nonzero ideal source contradicts this constraint. A bypassed capacitor also receives an advisory. A 0 V source or an inductor in parallel with an ideal short has undetermined current. Compare the stored voltage with zero exactly.
-- Around a loop consisting entirely of ideal voltage sources or inductors in any combination, the signed voltage changes must sum to zero by Kirchhoff’s voltage law. A nonzero sum is inconsistent. Even with a zero sum, an arbitrary circulating current can be added without changing Kirchhoff’s current balance. Flag the loop in either case. No floating-point sum or voltage tolerance is needed. A return through a positive resistance does not create this ideal-source ambiguity.
+- Both terminals on one node imply zero volts across a device. For a resistor, I = 0/R = 0 A, so a bypass is advisory. A nonzero independent voltage source contradicts this constraint. A bypassed current output is advisory. A bypassed capacitor also receives an advisory. A 0 V source or an inductor in parallel with an ideal short has undetermined current. Compare the stored voltage with zero exactly.
+- A loop of fixed voltage constraints has inconsistent or redundant equations. A loop of unsensed voltage branches allows a free circulating current. Check both cases separately. A nonzero H source can constrain the current of a parallel V source when it senses that very branch. A 1 V source in parallel with a 1 kΩ H sensing it gives +1 mA into V and −1 mA into H.
+- Independent current sources cannot fix node voltage. For feedback, test two necessary conditions separately. The current balance equations must connect to the reference through DC paths or nonzero F/G outputs. Voltage differences must affect the equations through DC paths or nonzero E/G control ports. Two cross-coupled 1 S G sources to ground can therefore determine each other’s voltages. Drawing 1 A at the first node gives −1 V at the second and zero at the first. These checks cannot guarantee full rank or numerical accuracy. Solver diagnostics still apply.
 - A non-ground net with only one device terminal is an open end, even if a wire leads to a dead end. A non-ground net with no device terminal gets one unused-net warning. On other nets, fewer than two local wires at a plain junction or no local wire at a listed via contact prompts review. These are drawing conventions. Intentional test points can trigger them.
 
 No measured values, numerical convergence tests, sneak-current estimates or physical design rules enter the report.

@@ -76,6 +76,9 @@ export class WorkspaceObjects {
       if (item.type === "inductor") changes.field(item, "henries");
       if (item.type === "resistor") changes.field(item, "ohms");
       if (item.type === "source") changes.field(item, "volts");
+      if (item.type === "current") changes.field(item, "amps");
+      if ("gain" in item) changes.field(item, "gain");
+      if (item.type === "cccs" || item.type === "ccvs") changes.field(item, "controlId");
     }
     for (const via of this.vias) {
       changes.field(via, "x");
@@ -255,7 +258,23 @@ export class WorkspaceObjects {
     return prefix + n;
   }
 
+  get voltageSources() {
+    return this.items.filter(item => item.type === "source");
+  }
+
+  controlsOf(ids: Set<string>) {
+    return this.items.filter(item => "controlId" in item && item.controlId && ids.has(item.controlId));
+  }
+
+  private clearControls(ids: Set<string>) {
+    for (const item of this.controlsOf(ids)) {
+      if ("controlId" in item) item.controlId = undefined;
+    }
+  }
+
   syncLayers() {
+    const removed = this.voltageSources.filter(v => !this.stack.layers.includes(v.layer));
+    if (removed.length) this.clearControls(new Set(removed.map(v => v.id)));
     this.items = this.items.filter(item => this.stack.layers.includes(item.layer));
     for (const via of this.vias) via.contacts = via.contacts.filter(c => this.stack.layers.includes(c.layer));
     this.vias = this.vias.filter(via => via.contacts.length >= 2);
@@ -294,8 +313,9 @@ export class WorkspaceObjects {
     if (item && item.layer !== layer) return "Select an object on this layer.";
     if (item?.type === "via") return this.viaProblem(point, item.via.contacts.map(c => c.layer), item.via);
     if (item && item.type !== "marker" && item.type !== "junction" && item.type !== "ground") {
-      const [dx, dy] = pinOffset(angle);
+      const [dx, dy] = item.terminals.length === 4 ? [2, 2] : pinOffset(angle);
       if (Math.abs(point.x) + Math.abs(dx) > limit || Math.abs(point.y) + Math.abs(dy) > limit) {
+        if (item.terminals.length === 4) return "All four source pins must fit inside the grid.";
         return "Both " + item.type + " terminals must fit inside the grid.";
       }
     }
@@ -341,6 +361,7 @@ export class WorkspaceObjects {
       this.selected = undefined;
       return;
     }
+    if (this.selected?.type === "source") this.clearControls(new Set([this.selected.id]));
     this.wires = this.wires.filter(wire => wire.start.part !== this.selected && wire.end.part !== this.selected);
     this.items = this.items.filter(item => item !== this.selected);
     this.selected = undefined;
@@ -350,6 +371,7 @@ export class WorkspaceObjects {
     const ns = "http://www.w3.org/2000/svg";
     const active = this.stack.active;
     const context = this.items.filter(item => item.layer !== active && visible.includes(item.layer));
+    const sources = new Map(this.voltageSources.map(source => [source.id, source.name]));
     const ordered = [...context, ...this.active.filter(item => item !== this.selected)];
     if (this.selected) ordered.push(this.selected);
     for (const via of this.vias) {
@@ -366,7 +388,8 @@ export class WorkspaceObjects {
         continue;
       }
       if (item.type !== "marker") {
-        drawComponent(svg, view, item, { x, y, z }, item.layer !== active ? "context" : selected ? "selected" : "");
+        const state = item.layer !== active ? "context" : selected ? "selected" : "";
+        drawComponent(svg, view, item, { x, y, z }, state, sources);
         continue;
       }
       const center = view.project(x, y, z);

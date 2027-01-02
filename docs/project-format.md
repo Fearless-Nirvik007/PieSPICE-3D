@@ -1,6 +1,6 @@
 # PieSPICE 3D project format 1
 
-A `.piespice.json` file contains one UTF-8 JSON object, up to 10 MiB. Use the [two-layer divider](../examples/two-layer-divider.piespice.json) as an example. The file contains no executable scripts or external file dependencies. The editor reads only the current version. Unknown fields, missing fields, duplicate JSON keys and unsupported versions are rejected.
+A `.piespice.json` file contains one UTF-8 JSON object, up to 10 MiB. Use the [two-layer divider](../examples/two-layer-divider.piespice.json) as an example. The file contains no executable scripts or external file dependencies. The editor reads only the current version. Unknown fields, missing required fields, duplicate JSON keys and unsupported versions are rejected.
 
 | Field | Meaning |
 | --- | --- |
@@ -15,6 +15,12 @@ A `.piespice.json` file contains one UTF-8 JSON object, up to 10 MiB. Use the [t
 | `view` | Grid visibility, planar mode, spatial preset, and separate spatial and planar cameras with orientation, framing, zoom and pan. |
 
 The editor checks references by UUID. Overlapping lines or coincident XY positions cannot create a connection on import. Routes stay on their wire’s layer. Grid coordinates are integers from −10 through 10 in XY. Layer heights are nonnegative multiples of five in ascending order. All distances are schematic. See [electrical conventions](../PHYSICS.md).
+
+## Controlled sources
+
+An E or G source stores four ordered pin UUIDs for `+`, `-`, `C+` and `C-`. An F or H source stores the two output pins and an optional `control_id`. When present it must identify an independent voltage source in the same circuit, including on another layer. The editor clears the link on deletion. An incomplete drawing can be saved without the field and repaired using Edit. Export and simulation require a valid link. Explicit nulls, arbitrary reference strings and links on other device types are rejected.
+
+Existing records keep their original fields. A change of controlling source changes the circuit revision. Older builds cannot open files containing the new kinds.
 
 ## Inspect the example in Python
 

@@ -15,7 +15,10 @@ export function measurement(value: number, unit: string) {
 export type CheckedDC = ReturnType<typeof checkedResults>;
 
 export function currentDirection(kind: string) {
-  if (kind === definitions.source.kind) return "+ → − · ngspice";
+  if (kind === definitions.current.kind) return "+ → − · DC setting";
+  if (kind === definitions.vccs.kind) return "+ → − · gm × Vctrl";
+  if (kind === definitions.cccs.kind) return "+ → − · gain × Ictrl";
+  if (kind === definitions.source.kind || kind === definitions.vcvs.kind || kind === definitions.ccvs.kind) return "+ → − · ngspice";
   if (kind === definitions.inductor.kind) return "1 → 2 · ngspice";
   if (kind === definitions.capacitor.kind) return "1 → 2 · DC open";
   return "1 → 2 · Ohm’s law";

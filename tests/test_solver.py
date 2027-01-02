@@ -261,3 +261,39 @@ def test_normal_solver_progress_is_not_a_failure():
         "Non-singular matrix\nNo convergence problems\nNo. of Data Rows : 1",
         0,
     )
+
+
+def test_rejected_circuit_releases_solver_before_reply_finishes(tmp_path, monkeypatch):
+    """Hold the first handler after its error headers reach the client."""
+    release = threading.Event()
+    with running_workspace(tmp_path) as server:
+        handler = server.RequestHandlerClass
+        reply = handler.reply
+        host = f"127.0.0.1:{server.server_port}"
+
+        def delayed(self, status, *args):
+            reply(self, status, *args)
+            if status == 413:
+                release.wait(5)
+
+        monkeypatch.setattr(handler, "reply", delayed)
+        conn = http.client.HTTPConnection(host, timeout=3)
+        try:
+            conn.request("GET", "/")
+            page = conn.getresponse().read()
+            token = re.search(rb'content="([\w-]+)"', page)[1].decode()
+            headers = {
+                "Origin": "http://" + host,
+                "X-PieSPICE-Session": token,
+                "Content-Type": "application/json",
+            }
+            conn.request(
+                "POST", "/ngspice/op", headers=headers | {"Content-Length": "10485761"}
+            )
+            assert conn.getresponse().status == 413
+            conn.request("POST", "/ngspice/op", body=b"{}", headers=headers)
+            assert conn.getresponse().status == 422
+            assert not list(tmp_path.iterdir())
+        finally:
+            release.set()
+            conn.close()

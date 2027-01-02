@@ -89,28 +89,33 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
             if not busy.acquire(blocking=False):
                 return self.reject_upload(409)
             try:
-                if checking:
-                    report = check_installation(runs)
-                else:
-                    if not size.isascii() or not size.isdecimal() or len(size) > 10:
-                        return self.reply(400)
-                    length = int(size)
-                    if length > MAX_CIRCUIT_BYTES:
-                        return self.reply(413)
-                    body = self.rfile.read(length)
-                    if len(body) != length:
-                        return self.reply(400)
-                    circuit = Circuit.from_json(body.decode("utf8"))
-                    report = run_operating_point(circuit, runs)
-                    # Bind the reply to the exact UTF-8 request as well as the revision.
-                    report["request_sha256"] = hashlib.sha256(body).hexdigest()
+                status, report = self.process_circuit(checking, size)
             except (ModelError, UnicodeError, RecursionError):
-                return self.reply(422)
+                status, report = 422, None
             except OSError:
-                return self.reply(500)
+                status, report = 500, None
             finally:
+                # Release before sending even an empty error response. A client
+                # can submit the next drawing as soon as it receives the headers.
                 busy.release()
-            self.reply(200, json.dumps(report).encode())
+            self.reply(status, json.dumps(report).encode() if report is not None else b"")
+
+        def process_circuit(self, checking: bool, size: str):
+            if checking:
+                return 200, check_installation(runs)
+            if not size.isascii() or not size.isdecimal() or len(size) > 10:
+                return 400, None
+            length = int(size)
+            if length > MAX_CIRCUIT_BYTES:
+                return 413, None
+            body = self.rfile.read(length)
+            if len(body) != length:
+                return 400, None
+            circuit = Circuit.from_json(body.decode("utf8"))
+            report = run_operating_point(circuit, runs)
+            # Bind the reply to the exact UTF-8 request as well as the revision.
+            report["request_sha256"] = hashlib.sha256(body).hexdigest()
+            return 200, report
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = False

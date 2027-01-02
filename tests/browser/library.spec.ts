@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { parsePassive } from "../../editor/components";
+import { parsePassive, parseSourceValue } from "../../editor/components";
 import { pathToFileURL } from "node:url";
 
 const app = pathToFileURL("dist/PieSPICE-3D.html").href;
@@ -15,6 +15,11 @@ test("offline library displays pin order, symbols, equations and required SI inp
     ["Capacitor", "C", ["1", "2"], "I = C · d(V₁ − V₂)/dt", "Capacitance (F), greater than 0"],
     ["Inductor", "L", ["1", "2"], "V₁ − V₂ = L · dI/dt", "Inductance (H), greater than 0"],
     ["Voltage source", "V", ["+", "-"], "V(+) − V(−) = Vdc", "DC voltage (V), any finite value"],
+    ["Current source", "I", ["+", "-"], "I = Idc", "DC current (A), any finite value"],
+    ["VCVS", "E", ["+", "-", "C+", "C-"], "Vout = A · Vctrl", "Voltage gain (unitless), any finite value"],
+    ["VCCS", "G", ["+", "-", "C+", "C-"], "Iout = gm · Vctrl", "Transconductance (S), any finite value"],
+    ["CCCS", "F", ["+", "-"], "Iout = β · Ictrl", "Current gain (unitless), any finite value"],
+    ["CCVS", "H", ["+", "-"], "Vout = Rm · Ictrl", "Transresistance (Ω), any finite value"],
     ["Ground", "GND", ["0"], "V(0) = 0 V", "None"],
   ] as const) {
     const entry = button(page, name);
@@ -27,7 +32,7 @@ test("offline library displays pin order, symbols, equations and required SI inp
     await expect(dialog.locator("#part-prefix")).toHaveText(prefix);
     await expect(dialog.locator("#part-input")).toHaveText(input);
     await expect(dialog.locator("#part-equation")).toHaveText(equation);
-    await expect(button(page, "Place " + name.toLowerCase())).toBeVisible();
+    await expect(button(page, "Place " + (name === name.toUpperCase() ? name : name.toLowerCase()))).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(entry).toBeFocused();
   }
@@ -42,9 +47,9 @@ test("menu restores the explorer and keyboard search handles units and no matche
   const field = search(page);
   await expect(field).toBeFocused();
   for (const [term, part] of [
-    ["oHm", "Resistor"], ["Ω", "Resistor"], ["r", "Resistor"],
+    ["r", "Resistor"],
     ["dc voltage", "Voltage source"], ["V", "Voltage source"], ["GND", "Ground"],
-    ["C", "Capacitor"], ["inductance", "Inductor"], ["independent", "Voltage source"], ["references", "Ground"],
+    ["C", "Capacitor"], ["inductance", "Inductor"], ["I", "Current source"], ["references", "Ground"],
   ]) {
     await field.fill(term);
     await expect(page.locator("#part-list button:visible")).toHaveCount(1);
@@ -59,7 +64,17 @@ test("menu restores the explorer and keyboard search handles units and no matche
   await field.press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await field.press("Escape");
-  await expect(page.locator("#part-list button:visible")).toHaveCount(5);
+  await expect(page.locator("#part-list button:visible")).toHaveCount(10);
+  for (const query of ["oHm", "Ω"]) {
+    await field.fill(query);
+    await expect(page.locator("#part-list button:visible")).toHaveCount(2);
+    await expect(button(page, "Resistor")).toBeVisible();
+    await expect(button(page, "CCVS")).toBeVisible();
+  }
+  await field.fill("independent");
+  await expect(page.locator("#part-list button:visible")).toHaveCount(2);
+  await field.fill("controlled");
+  await expect(page.locator("#part-list button:visible")).toHaveCount(4);
   await field.fill("passive");
   await expect(page.locator("#part-list button:visible")).toHaveCount(3);
 });
@@ -108,4 +123,47 @@ test("capacitance and inductance distinguish SI units, multipliers and invalid i
       expect(typeof parsePassive(type, invalid)).toBe("string");
     }
   }
+});
+
+test("source coefficients allow signed gains and check their dimensions", () => {
+  expect(parseSourceValue("current", "−2.5 mA")).toBe(-0.0025);
+  expect(parseSourceValue("vccs", "2uS")).toBe(2e-6);
+  expect(parseSourceValue("ccvs", "-3.3 kΩ")).toBe(-3300);
+  expect(parseSourceValue("vcvs", "0")).toBe(0);
+  expect(parseSourceValue("cccs", "+1.2e2")).toBe(120);
+  for (const type of ["current", "vccs", "vcvs", "cccs", "ccvs"] as const) {
+    for (const invalid of ["1e-999", "-1e999", "1V", "10M", "NaN", ""]) {
+      expect(typeof parseSourceValue(type, invalid)).toBe("string");
+    }
+  }
+  expect(typeof parseSourceValue("current", "1S")).toBe("string");
+  expect(typeof parseSourceValue("vcvs", "1A")).toBe("string");
+});
+
+test("controlled source placement checks the sense selection and rotates all four pins", async ({ page }) => {
+  await page.goto(app);
+  await button(page, "CCCS").click();
+  await button(page, "Place CCCS").click();
+  await page.locator("#component-value").fill("2");
+  await button(page, "Choose position").click();
+  await expect(page.locator("#component-error")).toContainText("Choose a voltage source");
+  await page.keyboard.press("Escape");
+  await button(page, "2D layer").click();
+  await button(page, "VCCS").click();
+  await button(page, "Place VCCS").click();
+  await page.locator("#component-value").fill("-2 mS");
+  await expect(page.locator("#si-value")).toHaveText("-0.002 S");
+  await button(page, "Choose position").click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".vccs.selected .value")).toContainText("-2 mS");
+  const pins = page.locator(".vccs.selected circle");
+  const coords = () => pins.evaluateAll(elements => elements.map(p =>
+    [p.getAttribute("data-id"), Math.sign(+p.getAttribute("cx")!), Math.sign(+p.getAttribute("cy")!)]));
+  const before = await coords();
+  expect(before.map(p => p.slice(1))).toEqual([[-1, 0], [1, 0], [0, 1], [0, -1]]);
+  await page.locator("#grid").press("r");
+  const after = await coords();
+  expect(after.map(p => p[0])).toEqual(before.map(p => p[0]));
+  expect(after.map(p => p.slice(1))).toEqual([[0, 1], [0, -1], [1, 0], [-1, 0]]);
 });

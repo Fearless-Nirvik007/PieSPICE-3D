@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 31 of 80.** Added ideal capacitors and inductors to the 3D stack and planar editor, project files, netlists, DC checks, results and probes.
+**Step 32 of 80.** Added independent DC current and four linear controlled sources in the 3D and planar editor, projects, netlists, wiring checks, results and probes.
 
 | Step | Completed work |
 | --- | --- |
@@ -35,6 +35,7 @@
 | 29 | Verified a two-layer divider, an explicit midpoint bypass, undo, reopening and a shorted-source control. Added a saved example and a repeatable command with local reports. |
 | 30 | Drew and saved single-layer examples with direct wires. Compared both topologies against hand calculations, separate console inputs and fresh two-layer simulations. |
 | 31 | Added capacitors and inductors. Verified a two-layer LC divider with ngspice and checked signed current after reversing the inductor leads. |
+| 32 | Added I, E, G, F and H sources, including four-pin sensing, UUID links across layers, DC feedback checks and an editable controlled-source example. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -116,4 +117,10 @@ Step 31 passed Ruff, strict TypeScript, 105/105 model tests, 63/63 solver and se
 
 An initial screenshot script looked for a button named “3D” and timed out after the successful solve. Using the displayed “3D stack” label completed the check. At low zoom labels can overlap, so the saved example opens zoomed in on Layer 2.
 
-**Next step upon request** — Step 32. Add current and controlled sources.
+Step 32 passed Ruff, strict TypeScript, 111/111 model tests, 70/70 solver and service tests and 119/119 tests in each of Chrome and Edge. The [two-layer example](examples/controlled-sources.piespice.json) was built and saved in the editor. Windows ngspice 47 returned 2 V at E1, −2 V at G1, −3 V at F1 and 4 V at H1. Signed currents, negative and zero settings, net power, cross-layer controls and feedback cases passed the [checks](TESTING.md#current-and-controlled-source-checks). These results cover ideal linear DC examples only.
+
+Direct ngspice checks showed that simple source-loop and ground-path rules would reject a valid current-sensing loop and cross-coupled G outputs. The checkers now distinguish fixed constraints from free branch currents and check both voltage dependence and current balance. A topology pass cannot guarantee a unique solution. During development a library test assumed only resistors used ohms, a test fixture included ground when selecting G devices, and a UI test read the hidden netlist before reopening its tab. Corrected these assumptions and reran both browsers. Strict typing and import ordering findings were resolved.
+
+The [first Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53282455390) passed 119/119 browser and 68/69 solver and service tests. An invalid upload received HTTP 409 instead of 422 when the previous request had delivered its rejection before releasing the solver lock. The service now releases the lock before sending the response. A regression test held the first handler open after the rejection. It failed on the previous implementation and passed 10/10 repeated checks after the fix.
+
+**Next step upon request** — Step 33. Support diodes and transistor models.

@@ -7,6 +7,11 @@ export const definitions = {
   capacitor: catalog.components.find(part => part.symbol === "capacitor")!,
   inductor: catalog.components.find(part => part.symbol === "inductor")!,
   source: catalog.components.find(part => part.symbol === "source")!,
+  current: catalog.components.find(part => part.symbol === "current")!,
+  vcvs: catalog.components.find(part => part.symbol === "vcvs")!,
+  vccs: catalog.components.find(part => part.symbol === "vccs")!,
+  cccs: catalog.components.find(part => part.symbol === "cccs")!,
+  ccvs: catalog.components.find(part => part.symbol === "ccvs")!,
   ground: catalog.components.find(part => part.symbol === "ground")!,
 };
 export type ComponentType = keyof typeof definitions;
@@ -15,6 +20,9 @@ export type ComponentValues = { name: string } & (
   | { type: "inductor"; henries: number }
   | { type: "resistor"; ohms: number }
   | { type: "source"; volts: number }
+  | { type: "current"; amps: number }
+  | { type: "vcvs" | "vccs"; gain: number }
+  | { type: "cccs" | "ccvs"; gain: number; controlId?: string }
   | { type: "ground" }
 );
 
@@ -26,6 +34,11 @@ export type Component = ComponentValues & {
   y: number;
   angle: number;
 };
+
+// Keep device acronyms uppercase inside commands and dialog titles.
+export function partName(name: string) {
+  return name === name.toUpperCase() ? name : name.toLowerCase();
+}
 
 export function validReference(name: string, prefix: string) {
   return name.length <= 24 && name.toUpperCase().startsWith(prefix) &&
@@ -46,15 +59,20 @@ export function valueSI(item: Exclude<ComponentValues, { type: "ground" }>) {
     case "inductor": return item.henries;
     case "resistor": return item.ohms;
     case "source": return item.volts;
+    case "current": return item.amps;
+    default: return item.gain;
   }
 }
 
-export function valuedComponent(type: Exclude<ComponentType, "ground">, name: string, value: number): ComponentValues {
+export function valuedComponent(type: Exclude<ComponentType, "ground">, name: string, value: number, controlId?: string): ComponentValues {
   switch (type) {
     case "capacitor": return { type, name, farads: value };
     case "inductor": return { type, name, henries: value };
     case "resistor": return { type, name, ohms: value };
     case "source": return { type, name, volts: value };
+    case "current": return { type, name, amps: value };
+    case "vcvs": case "vccs": return { type, name, gain: value };
+    case "cccs": case "ccvs": return { type, name, gain: value, controlId };
   }
 }
 
@@ -69,13 +87,15 @@ export function componentRecord(item: Component) {
     id: item.id, kind: part.kind, reference: item.name, layer_id: item.layer.uuid,
     x: item.x, y: item.y, rotation_deg: item.angle, terminals: item.terminals.map(pin => ({ ...pin })),
     parameters,
+    ...("controlId" in item && item.controlId ? { control_id: item.controlId } : {}),
   };
 }
 
 export function componentLabel(item: Component) {
   if (item.type === "ground") return "Ground";
   if (item.type === "source") return item.volts + " V";
-  return passiveLabel(item.type, valueSI(item));
+  if (item.type === "vcvs" || item.type === "cccs") return "×" + item.gain;
+  return engineeringLabel(item.type, valueSI(item));
 }
 
 // Preserve the input mantissa when applying a multiplier, including subnormal values.
@@ -111,7 +131,25 @@ export function parseResistance(input: string): number | string {
   return value;
 }
 
-type Passive = Exclude<ComponentType, "source" | "ground">;
+type Passive = "resistor" | "capacitor" | "inductor";
+
+export function parseSourceValue(type: "current" | "vcvs" | "vccs" | "cccs" | "ccvs", input: string): number | string {
+  const { label, unit } = definitions[type].parameters[0];
+  const expected = unit === "ohm" ? "Ω" : unit === "1" ? "" : unit;
+  if (input.length > 64) return "Use at most 64 characters, including any exponent and unit.";
+  const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?\s*(meg|Meg|[pnuµμmkMG]?)\s*(A|S|Ω|ohms?)?$/u
+    .exec(input.trim().replace(/^−/, "-"));
+  if (!match || (match[4] && match[4].replace(/^ohms?$/, "Ω") !== expected)) {
+    return "Enter a signed " + label.toLowerCase() + (expected ? " in " + expected : " without units") + ".";
+  }
+  const [, mantissa, exponent, prefix, suffix] = match;
+  if (prefix === "M" && !suffix) return "Use Meg for mega or m for milli.";
+  const power = prefix === "M" ? 6 : powers[prefix.toLowerCase()];
+  const value = Number(mantissa + "e" + (Number(exponent ?? 0) + power));
+  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER ||
+      (value === 0 && /[1-9]/.test(mantissa))) return label + " is outside the circuit model’s numeric range.";
+  return value || 0;
+}
 
 export function parsePassive(type: Passive, input: string): number | string {
   if (type === "resistor") return parseResistance(input);
@@ -132,19 +170,21 @@ export function parsePassive(type: Passive, input: string): number | string {
 }
 
 export function resistanceLabel(ohms: number) {
-  return passiveLabel("resistor", ohms);
+  return engineeringLabel("resistor", ohms);
 }
 
-function passiveLabel(type: Passive, value: number) {
-  const base = type === "resistor" ? "Ω" : definitions[type].parameters[0].unit;
+function engineeringLabel(type: Passive | "current" | "vccs" | "ccvs", value: number) {
+  const base = type === "resistor" || type === "ccvs" ? "Ω" : definitions[type].parameters[0].unit;
+  const parse = (text: string) => type === "current" || type === "vccs" || type === "ccvs" ?
+    parseSourceValue(type, text) : parsePassive(type, text);
   for (const [power, prefix] of [[9, "G"], [6, "M"], [3, "k"], [0, ""],
     [-3, "m"], [-6, "µ"], [-9, "n"], [-12, "p"], [-15, "f"]] as const) {
-    if (value < 10 ** power) continue;
+    if (Math.abs(value) < 10 ** power) continue;
     const unit = prefix + base;
     const [digits, exponent] = value.toExponential().split("e");
     const scaled = Number(digits + "e" + (Number(exponent) - power));
     // Fall back to SI if the short label would change the stored value.
-    if (parsePassive(type, scaled + unit) === value) return scaled + " " + unit;
+    if (parse(scaled + unit) === value) return scaled + " " + unit;
   }
   return value + " " + base;
 }

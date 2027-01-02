@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 31** adds [capacitors and inductors](#place-capacitors-and-inductors) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 32** adds [current and controlled sources](#place-current-and-controlled-sources) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -15,7 +15,7 @@ If the check cannot find the solver, install the console build or set `NGSPICE` 
 
 ## Run a DC operating point
 
-1. Use the launched workspace as above. The installation check is optional. Choose **File → Open project** and select the [two-layer divider](../examples/two-layer-divider.piespice.json), or draw a circuit with resistors, capacitors, inductors, DC voltage sources and ground. Finish any pending edits.
+1. Use the launched workspace as above. The installation check is optional. Choose **File → Open project** and select the [two-layer divider](../examples/two-layer-divider.piespice.json), or draw a circuit with resistors, capacitors, inductors, independent DC sources, controlled sources and ground. Finish any pending edits.
 2. Choose **Check**. Resolve wiring errors and review warnings. Choose **Circuit → View netlist** to inspect the device lines. **Run** adds the fixed `.op` request to its own input. Export still saves the circuit without analysis directives.
 3. Choose **Run** on the toolbar or **Simulate → Run**. This sends only the committed circuit to the local launcher. The solver includes hidden layers, even in 2D. Wiring errors reopen Checks before submission. Each job needs a non-ground device node.
 4. Read **Results**. In the example, expect V(N1) = 200 mV, V(N2) = 150 mV and I(V1) = −5 µA. Node voltages use ground as the reference. The positive current direction enters the positive terminal of a source. Negative current here means V1 supplies the divider. Compare names with **Trace net**. These labels can change with edits.
@@ -48,7 +48,7 @@ Choose **Run again** for a fresh attempt with the same drawing. Editing the circ
 After **Run**, use the two views in **Results**. Switching views reuses the same calculation.
 
 - **SPICE** lists the original solver readings. The Device pins column shows the connections for each voltage or the two terminals of the corresponding source or inductor for a current. For the example, V(N2) is the potential shared by R1.2 and R2.1.
-- **Devices** lists the voltage drop and current for each two-pin device. Hover over a component name for its permanent ID. The arrow in the last column gives the voltage subtraction order and positive current direction. Source and inductor currents come from ngspice. Ideal capacitor current is zero at DC. The editor displays resistor current calculated by the local service from the voltage drop and resistance.
+- **Devices** lists the voltage drop and current for each non-ground device. Hover over a component name for its permanent ID. The arrow in the last column gives the voltage subtraction order and positive current direction. Inductor and voltage output currents come from ngspice. Current outputs use the DC setting or a gain multiplied by the control signal. Ideal capacitor current is zero at DC. The editor displays resistor current calculated by the local service from the voltage drop and resistance.
 
 | Example device | Voltage drop | Current | Direction |
 | --- | ---: | ---: | --- |
@@ -177,6 +177,22 @@ To [repeat the bypass edit](../examples/README.md#compare-one-and-two-layers), j
 The voltage field accepts V, scientific notation and multipliers such as µ, m, k, Meg and G. Use `mV` for millivolts or `MV` for megavolts. A bare uppercase M is rejected. Inputs must be finite with magnitude at most 9007199254740991 V. Values that silently round to zero are rejected.
 
 These are component settings. Placing ground assigns its pin to the common reference node 0. It creates no wire or via. Use the 2D view when signs or pins overlap in a shallow 3D view.
+
+## Place current and controlled sources
+
+Open **Place** or search Components by the SPICE letter. The circle represents an independent source. A diamond represents a controlled source. The arrow gives the positive current direction. Signed gains can be positive, zero or negative.
+
+| Choose | Enter | Connect |
+| --- | --- | --- |
+| Current source (I) | DC current, e.g. `1 mA` | Current flows from + to − for a positive value |
+| VCVS (E) | Voltage gain, e.g. `2` | Wire output + and −, then C+ and C− to sense voltage |
+| VCCS (G) | Transconductance, e.g. `2 mS` | Wire the output to a load and C+ and C− across the controlling voltage |
+| CCCS (F) | Current gain, e.g. `3` | Choose a voltage source under **Sense current through**, then wire the output |
+| CCVS (H) | Transresistance, e.g. `4k` | Select a voltage source as for F, then wire the voltage output |
+
+Use a plain number for dimensionless gains. For F and H, place an independent voltage source first. A 0 V source in **series** with the branch of interest senses the current entering its + pin. A voltage source on a different layer can be selected. The control link carries information between devices without joining their nets. Rename the source freely. Deleting it clears linked controls and blocks export and simulation until you undo or choose a replacement with **E**.
+
+Open [controlled-sources.piespice.json](../examples/controlled-sources.piespice.json) in the local workspace and choose **Run**. Select **Devices** to see output voltages and currents. Probe F1 and H1 on Layer 2, then switch to Layer 1 for the voltage controls and I1. Compare against the [calculation](../PHYSICS.md#current-and-controlled-sources). In the SPICE table, I(E1) refers to the output branch. The sensing pins have voltage readings only.
 
 ## Place capacitors and inductors
 

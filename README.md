@@ -2,7 +2,7 @@
 
 A research project for building and simulating electrical circuits across multiple layers. The same editor supports multilayer and single-layer drawings. Memory crossbars are the first specialized application.
 
-**Status — offline editing, netlist export and local DC operating points with ngspice.** Use **Place** to add resistors, [capacitors, inductors](docs/workspace.md#place-capacitors-and-inductors), independent DC voltage sources or ground. Enter explicit values such as `4.7k` for resistance or `200 mV` for voltage. Select a part and press **E** to edit it. Choose **Wire** or press **L** on the grid and pick two pins on the active layer. With two or more layers, choose **Via** or press **B**, select contact layers and place the via. Wire each contact on its layer. Press **J** to insert a junction. Choose **Circuit → Trace net** or press **T** to inspect a connection across the stack. Choose **Check** to [inspect errors and warnings](docs/workspace.md#check-connections) across all layers. Use **Ctrl+Z** to undo and **Ctrl+Y** to redo [up to 100 edits](docs/workspace.md#undo-and-redo). Scientific validation remains a future milestone.
+**Status — offline editing, netlist export and local DC operating points with ngspice.** Use **Place** to add resistors, [capacitors, inductors](docs/workspace.md#place-capacitors-and-inductors), [independent and controlled sources](docs/workspace.md#place-current-and-controlled-sources) or ground. Enter explicit values such as `4.7k` for resistance or `200 mV` for voltage. Select a part and press **E** to edit it. Choose **Wire** or press **L** on the grid and pick two pins on the active layer. With two or more layers, choose **Via** or press **B**, select contact layers and place the via. Wire each contact on its layer. Press **J** to insert a junction. Choose **Circuit → Trace net** or press **T** to inspect a connection across the stack. Choose **Check** to [inspect errors and warnings](docs/workspace.md#check-connections) across all layers. Use **Ctrl+Z** to undo and **Ctrl+Y** to redo [up to 100 edits](docs/workspace.md#undo-and-redo). Scientific validation remains a future milestone.
 
 The [Python circuit model](core/README.md) now supports versioned circuit records, stable object IDs and explicit connections. It runs independently of the editor.
 
@@ -14,7 +14,7 @@ The [Python circuit model](core/README.md) now supports versioned circuit record
 
 **If a simulation fails**, [review the diagnostic](docs/workspace.md#diagnose-a-failed-run) in Results. When available, **Locate** selects a pin on the reported node or source branch. Log records the failure stage and run folder. PieSPICE 3D withholds suspect readings and leaves your drawing unchanged.
 
-**Inspect the drawing.** After **Run**, choose [**Probe**](docs/workspace.md#probe-a-drawing). On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a two-pin device for signed current. Switch between the 3D stack and 2D layer without rerunning.
+**Inspect the drawing.** After **Run**, choose [**Probe**](docs/workspace.md#probe-a-drawing). On the active layer, pick a pin, wire, junction or via pad for voltage, or the center of a device for signed current. Switch between the 3D stack and 2D layer without rerunning.
 
 **Use the standalone editor.**
 

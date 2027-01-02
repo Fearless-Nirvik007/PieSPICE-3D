@@ -1,5 +1,19 @@
 # Examples
 
+## Independent and controlled sources
+
+Open [controlled-sources.piespice.json](controlled-sources.piespice.json) with the local launcher and choose **Check**, then **Run**. On Layer 1, a 1 mA source and 1 kΩ resistor provide 1 V to E1 and G1. A series 0 V source measures the current for F1 and H1 on Layer 2. Each output drives its own 1 kΩ load. The control links use the voltage source ID across layers.
+
+| Device | Output voltage | Current entering + |
+| --- | ---: | ---: |
+| I1 | −1 V | 1 mA |
+| E1 | 2 V | −2 mA |
+| G1 | −2 V | 2 mA |
+| F1 | −3 V | 3 mA |
+| H1 | 4 V | −4 mA |
+
+Try editing I1 to `-1 mA`. Run again and check that all five rows reverse sign. See [source conventions](../PHYSICS.md#current-and-controlled-sources).
+
 ## Two-layer LC divider
 
 Open [two-layer-lc-divider.piespice.json](two-layer-lc-divider.piespice.json) in the local workspace. The supply and ground are on Layer 1. On Layer 2, L1 connects Via 1 to R1 and C1 bridges R2. Switch to **3D stack** to see both vias. Run the DC operating point and compare **Results → Devices** with the [calculation](../PHYSICS.md#ideal-capacitor-and-inductor-at-dc). Expect 5 µA through L1 and 150 mV across C1. The exported deck preserves 1 mH and 1 µF for the two devices.

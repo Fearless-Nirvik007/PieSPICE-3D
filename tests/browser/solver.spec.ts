@@ -86,6 +86,57 @@ test.describe("local solver workspace", () => {
     }
   });
 
+  test("controlled sources match the hand-written deck and signed DC outputs on both layers", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/controlled-sources.piespice.json");
+      await expect(page.locator(".ccvs")).toHaveCount(1);
+      await page.locator("#netlist").click();
+      expect(await page.locator("#netlist-text").textContent()).toBe([
+        "* PieSPICE 3D", "E1 N1 0 N2 0 2", "F1 N3 0 V1 3", "G1 N4 0 N2 0 0.002",
+        "H1 N5 0 V1 4000", "I1 0 N2 DC 0.001", "R1 N2 N6 1000", "R2 N1 0 1000",
+        "R3 N4 0 1000", "R4 N3 0 1000", "R5 N5 0 1000", "V1 N6 0 DC 0", ".end", "",
+      ].join("\n"));
+      const response = page.waitForResponse("**/ngspice/op");
+      await button(page, "Run").click();
+      const reply = await response;
+      const data = await reply.json();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(9);
+      await expect(rows.nth(6).locator("td")).toHaveText(["I(E1)", "-2 mA", "Into source (+)", "E1.+ · E1.-"]);
+      await button(page, "Devices").click();
+      for (const [i, fields] of [
+        ["E1", "2 V", "-2 mA", "+ → − · ngspice"], ["F1", "-3 V", "3 mA", "+ → − · gain × Ictrl"],
+        ["G1", "-2 V", "2 mA", "+ → − · gm × Vctrl"], ["H1", "4 V", "-4 mA", "+ → − · ngspice"],
+        ["I1", "-1 V", "1 mA", "+ → − · DC setting"],
+      ].entries()) await expect(rows.nth(i).locator("td")).toHaveText(fields);
+      await button(page, "3D stack").click();
+      await button(page, "Probe").click();
+      const probe = async (label: string, value: string) => {
+        await page.locator("#probe-target").selectOption({ label });
+        await expect(page.locator("#probe-reading strong")).toHaveText(value);
+      };
+      await probe("I · F1", "3 mA");
+      await probe("I · H1", "-4 mA");
+      await button(page, "2D layer").click();
+      await page.locator("#plan-layer").selectOption("1");
+      await probe("I · G1", "2 mA");
+      await probe("V · E1.C+", "1 V");
+      await probe("V · E1.C-", "0 V");
+      await probe("I · I1", "1 mA");
+      await page.locator("#probe-done").click();
+      const id = reply.request().postDataJSON().components.find((p: { reference: string }) => p.reference === "E1").id;
+      const pins = data.mapping.devices[id].terminal_ids;
+      [pins[2], pins[3]] = [pins[3], pins[2]];
+      await page.route("**/ngspice/op", route => route.fulfill({ json: data }), { times: 1 });
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view")).toContainText("do not match this circuit");
+      await expect(button(page, "Probe")).toBeDisabled();
+    } finally {
+      await stop();
+    }
+  });
+
   test("Simulate checks the executable without submitting the open drawing or changing results", async ({ page }) => {
     const stop = await start(page);
     try {

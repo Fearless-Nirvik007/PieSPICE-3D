@@ -12,15 +12,22 @@ Include only models with documented origin, license, version, terminal order, pa
 | `builtin.capacitor.v1` | `1`, `2` | `capacitance` in `F`, finite and greater than zero | Ideal capacitor, open at DC |
 | `builtin.inductor.v1` | `1`, `2` | `inductance` in `H`, finite and greater than zero | Ideal inductor, zero drop at DC |
 | `builtin.dc_voltage.v1` | `+`, `-` | `dc` in `V`, any finite value | Independent constant voltage |
+| `builtin.dc_current.v1` | `+`, `-` | `dc` in `A` | Independent DC current (I) |
+| `builtin.vcvs.v1` | `+`, `-`, `C+`, `C-` | `gain` in `1` | Voltage-controlled voltage source (E) |
+| `builtin.vccs.v1` | `+`, `-`, `C+`, `C-` | `transconductance` in `S` | Voltage-controlled current source (G) |
+| `builtin.cccs.v1` | `+`, `-` | `gain` in `1` | Current-controlled current source (F) |
+| `builtin.ccvs.v1` | `+`, `-` | `transresistance` in `ohm` | Current-controlled voltage source (H) |
 | `builtin.ground.v1` | `0` | None | Voltage reference |
 
-Catalog schema 1 requires a unique versioned kind for each entry. Keep the kind stable for a given electrical definition. A change to terminal semantics, units, value domain or electrical law requires a new versioned kind and regression tests. The reference prefix is a display suggestion. No numeric input is defaulted.
+Source values and gains are finite signed numbers. Unit `1` means dimensionless. F and H require a [control link](../docs/project-format.md#controlled-sources) for simulation.
+
+Catalog schema 1 requires a unique versioned kind for each entry. Keep the kind stable for a given electrical definition. A change to terminal semantics, units, value domain or electrical law requires a new versioned kind and regression tests. The editor and netlist generators enforce the reference prefix. No numeric input is defaulted.
 
 The allowed values describe the mathematical inputs. They establish no measured operating range or solver accuracy guarantee. [Library tests](../tests/test_library.py) check record construction and rejection. [Browser tests](../tests/browser/library.spec.ts) check the displayed conventions. The separate ngspice reference fixtures do not consume these definitions yet.
 
 ## Library expansion plan
 
-Researchers need a broad selection of familiar electrical components alongside specialized memory devices. Search covers component names, categories, reference prefixes and units. All three built-ins support placement, editing and same-layer wiring. The local DC solver supports all three in ideal circuits.
+Researchers need a broad selection of familiar electrical components alongside specialized memory devices. Search covers component names, categories, reference prefixes and units. All ten built-ins support placement, editing, same-layer wiring and DC operating points.
 
 | Family | Roadmap coverage |
 | --- | --- |

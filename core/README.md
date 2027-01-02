@@ -24,12 +24,12 @@ See [failure handling](../docs/workspace.md#diagnose-a-failed-run) before interp
 A successful `report.json` retains the original `readings` and a version 1 `mapping` for its `circuit_id` and `revision`. Load the same run’s `circuit.json` to look up names and units.
 
 - `voltage_by_id` maps terminal, junction, wire, via and anchored net UUIDs to the corresponding voltage vector key in `readings`. Ground components and all grounded members use the special string `"0"` for a constant zero volts. A missing entry means no mapped voltage. Never substitute zero for an absent value.
-- `devices` maps each two-pin device UUID to ordered `terminal_ids`, signed `voltage_v`, signed `current_a` and `current_vector`. A null vector indicates current calculated from the drop for a resistor or fixed at zero for an ideal DC capacitor. Sources and inductors name the signed ngspice current vector.
+- `devices` maps each non-ground device UUID to ordered `terminal_ids`, signed `voltage_v`, signed `current_a` and `current_vector`. Voltages and currents refer to the first two terminals. V, E, H and L name a signed ngspice branch vector. A null vector denotes a derived current for R, C, I, G or F. See [current and controlled sources](../PHYSICS.md#current-and-controlled-sources).
 - To recheck the raw file, pass its path, the corresponding validated circuit and its generated netlist to `core.dc_results.parse_dc_results`. The input and raw title must carry the same revision. Earlier runs without revision tags require a fresh solve. Do not mix files from different jobs.
 
 ## Circuit netlists
 
-Call `core.netlist.generate_netlist(circuit)` on a validated `Circuit`. It returns an immutable record with `text`, `revision`, `warnings`, non-ground device `nodes` and the immutable `node_by_id` pairs. Unsupported models, invalid device references and wiring errors raise `ModelError`. Device tokens use their R, C, L or V prefix followed by 1–23 ASCII letters, digits or underscores. The preview and core independently implement the [same numbering convention](../ARCHITECTURE.md#circuit-netlist). No solver is launched.
+Call `core.netlist.generate_netlist(circuit)` on a validated `Circuit`. It returns an immutable record with `text`, `revision`, `warnings`, non-ground device `nodes` and the immutable `node_by_id` pairs. Unsupported models, invalid device references and wiring errors raise `ModelError`. Device tokens use their R, C, L, V, I, E, G, F or H prefix followed by 1–23 ASCII letters, digits or underscores. The preview and core independently implement the [same numbering convention](../ARCHITECTURE.md#circuit-netlist). No solver is launched.
 
 ## Build and revise a circuit
 
@@ -105,7 +105,7 @@ Call `check_circuit(circuit)` from `core.diagnostics`. It validates the built-in
 
 ## Exchange and revisions
 
-`to_json()` and `from_json()` exchange circuit records in memory. All schema fields are mandatory on input, including IDs and empty collections. Unexpected fields, duplicate keys and unknown versions fail validation. Read the nested `circuit` record when exchanging data with a complete project. The editor validates workspace metadata separately.
+`to_json()` and `from_json()` exchange circuit records in memory. The only optional field is `control_id` on F and H. Pass an independent voltage source UUID to `Definition.create` as `control_id` to link it. A missing link blocks the solver. IDs and empty collections are mandatory. Unexpected fields, duplicate keys and unknown versions fail validation. Read the nested `circuit` record when exchanging data with a complete project. The editor validates workspace metadata separately.
 
 `revision` is the SHA-256 digest of the Python model's normalized JSON representation including schema version and IDs. Collections are sorted by ID, parameters by name and via contacts by junction ID for this calculation. Terminal order is preserved. Renames, moves and value changes produce a new revision. Restoring identical content restores its revision. Electrically equivalent circuits can have different revisions. Future result mapping must also account for analysis settings and solver inputs.
 

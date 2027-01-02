@@ -13,7 +13,7 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 
 The [Python circuit core](core/README.md) holds immutable, versioned snapshots. A stable UUID identifies each circuit, layer, component, terminal, junction, wire, via and named net. References use these IDs independently of display labels, coordinates or array positions. Wire endpoints, via contacts and net anchors are explicit. No connectivity is inferred here.
 
-The core checks record structure and reference integrity when a snapshot is constructed or exchanged in memory. Its content revision includes component orientation, ordered terminals and SI values. Camera and marker state remain outside the model. Each editor layer has a UUID alongside its short numeric label. Components and ordered terminals receive stable UUIDs on creation. The editor can assemble a schema 1 snapshot of committed components and all layers, including hidden ones. Source terminal order stays fixed as + then − through rotation and signed voltage changes. Ground has one pin named 0 and no numeric parameters. A test checks the snapshot against the Python library. The standalone editor has no running Python service.
+The core checks record structure and reference integrity when a snapshot is constructed or exchanged in memory. Its content revision includes component orientation, ordered terminals and SI values. Camera and marker state remain outside the model. Each editor layer has a UUID alongside its short numeric label. Components and ordered terminals receive stable UUIDs on creation. The editor can assemble a schema 1 snapshot of committed components and all layers, including hidden ones. Source outputs stay ordered + then −. The E and G controls follow as C+ then C−. F and H refer to an independent voltage source by component UUID. A rename resolves to the new reference at export. Deleting the source clears the link in the same history entry, including across layers. Ground has one pin named 0 and no numeric parameters. A test checks the snapshot against the Python library. The standalone editor has no running Python service.
 
 ## Local project files
 
@@ -72,7 +72,7 @@ The [inspector](editor/net-panel.ts) recomputes groups from committed data on ob
 
 The inspector and Checks tab share one committed snapshot, endpoint label map and extracted node list per editor refresh. The editor checks all layers regardless of the current camera. Labels only affect display. Selecting a finding navigates by endpoint ID and reuses the inspector trace. Report data is transient and never enters a circuit revision or solver output.
 
-The TypeScript checker builds separate disjoint sets for DC reachability and ideal voltage constraints. Capacitors contribute pins without creating DC paths. Inductors constrain the DC voltage difference to zero and keep a separate current branch. The Python checker validates catalog membership and traverses the device graph independently for reachability. Both process voltage sources and inductors in UUID order and report the edge closing each independent cycle. Findings carry severity, a stable rule code and sorted endpoint IDs. The panel chooses one target in drawing order for navigation. See [DC wiring checks](PHYSICS.md#dc-wiring-checks).
+The TypeScript checker uses separate disjoint sets for DC paths, current balance, voltage dependence and ideal voltage constraints. Capacitors contribute pins without creating DC paths. Inductors constrain the DC voltage difference to zero and keep a separate current branch. The Python checker validates catalog membership and traverses the device graph independently for reachability. Both check voltage branches in UUID order for loops of fixed constraints or freely circulating currents. Nonzero controlled sources contribute to the balance and voltage checks according to their output and control ports. These structural checks let the solver evaluate possible feedback paths. Findings carry severity, a stable rule code and sorted endpoint IDs. The panel chooses one target in drawing order for navigation. See [DC wiring checks](PHYSICS.md#dc-wiring-checks).
 
 ### Interlayer vias
 
@@ -94,7 +94,7 @@ The orthographic camera orbits the midpoint of the visible stack. Azimuth is mea
 
 The [editor generator](editor/netlist.ts) works offline. It shares node numbering with Trace net and consumes the committed snapshot and connectivity used by Checks. The [panel](editor/netlist-panel.ts) invalidates its cached output on each object refresh. Visible previews update immediately. Both export controls use the current generation and never mark the project as saved.
 
-The independent [Python generator](core/netlist.py) validates the library and wiring before returning circuit text, warnings and the input revision. Both implementations visit devices in ASCII order by uppercase reference, preserving spelling and ordered pins. Only editor-safe resistor, capacitor, inductor and voltage source identifiers can enter a device line. Assign `0` to global ground and `N1`, `N2`, … to other groups on first encounter. Unused groups appear only in the inspector. Names, coordinates, angles and layer visibility never create electrical connections.
+The independent [Python generator](core/netlist.py) validates the library and wiring before returning circuit text, warnings and the input revision. Both implementations visit devices in ASCII order by uppercase reference, preserving spelling and ordered pins. Only editor-safe resistor, capacitor, inductor and source identifiers can enter a device line. Assign `0` to global ground and `N1`, `N2`, … to other groups on first encounter. Unused groups appear only in the inspector. Names, coordinates, angles and layer visibility never create electrical connections.
 
 Both versions emit the same ASCII title, device lines with decimal SI values and final `.end` with LF termination. Errors prevent generation. The checks and export are independent of the local service. The circuit export contains no analysis directives.
 
@@ -108,7 +108,7 @@ The [editor](editor/solver-panel.ts) displays fixed reference readings only in L
 
 ## DC operating point
 
-[Run](editor/operating-point.ts) checks a committed snapshot across all layers. Python independently reconstructs a schema 1 circuit, checks the library and wiring, and regenerates the device lines. The [DC runner](core/operating_point.py) adds a fixed ASCII output option and `.op` before `.end`. The adapter requests a fresh raw file in the job directory. Only one real point with a complete, finite set of expected node voltages and branch currents for sources and inductors can reach Results.
+[Run](editor/operating-point.ts) checks a committed snapshot across all layers. Python independently reconstructs a schema 1 circuit, checks the library and wiring, and regenerates the device lines. The [DC runner](core/operating_point.py) adds a fixed ASCII output option and `.op` before `.end`. The adapter requests a fresh raw file in the job directory. Only one real point with a complete, finite set of expected node voltages and branch currents for voltage outputs and inductors can reach Results.
 
 The local report records ngspice vector names and the circuit revision. The editor compares submitted circuit content on committed changes and before rendering. It clears superseded readings and drops late responses. Changing the camera, visibility or selection preserves readings. The project format stays unchanged.
 
@@ -126,7 +126,7 @@ The [process classifier](core/solver_errors.py) checks both output streams and t
 
 The editor checks the request digest and report shape before offering diagnostic actions. The [failure controls](editor/solver-failure.ts) resolve a reported target against the editor’s independently numbered pins and reuse wiring navigation. A failed attempt cannot populate the probe mapping. An edit invalidates the actions and a retry creates a new job. Browser timeouts, invalid responses and service rejection stay separate from convergence findings.
 
-For an authenticated request rejected for format or contention, the loopback service returns the HTTP status before discarding a bounded upload outside the solver lock. This reduces connection resets while a client is still sending data. Oversized and ambiguously framed requests remain excluded from this handling.
+After a solver operation or input error the service releases the lock before sending response headers, so an immediate retry can proceed. For an authenticated request rejected for format or contention, the loopback service returns the HTTP status before discarding a bounded upload outside the solver lock. This reduces connection resets while a client is still sending data. Oversized and ambiguously framed requests remain excluded from this handling.
 
 ## DC probes
 

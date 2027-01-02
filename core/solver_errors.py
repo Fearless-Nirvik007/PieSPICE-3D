@@ -33,7 +33,7 @@ class SolverError(Exception):
 _SINGULAR = re.compile(r"(?<!non-)\bsingular\s+matrix\b", re.I)
 _TARGET = re.compile(
     r"\bsingular\s+matrix[^\r\n]*?\bcheck node\s+"
-    r"(n[1-9][0-9]{0,8}|[vl][a-z0-9_]{1,23}#branch)(?=\s|$)",
+    r"(n[1-9][0-9]{0,8}|[vleh][a-z0-9_]{1,23}#branch)(?=\s|$)",
     re.I | re.ASCII,
 )
 _CONVERGENCE = re.compile(

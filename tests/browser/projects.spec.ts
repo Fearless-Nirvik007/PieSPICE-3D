@@ -280,3 +280,70 @@ test("LC edits preserve IDs through history, 3D and planar views and saving", as
   await expect(page.locator(".capacitor .value")).toContainText("22 nF");
   await expect(page.locator(".inductor .value")).toContainText("2.2 µH");
 });
+
+test("controlled source links survive rename, history, layer deletion and project round trips", async ({ page }) => {
+  await page.goto(app);
+  const path = "examples/controlled-sources.piespice.json";
+  const project: Project = JSON.parse(readFileSync(path, "utf8"));
+  await page.locator("#open-project").setInputFiles(path);
+  await expect(page.locator(".cccs")).toHaveCount(1);
+  expect(await save(page)).toEqual(project);
+  await page.locator("#plan-layer").selectOption("1");
+  await page.locator("#object-list").selectOption("V1");
+  await page.locator("#grid").press("e");
+  await page.locator("#component-name").fill("Vsense");
+  await button(page, "Apply changes").click();
+  const renamed = await save(page);
+  const sense = project.circuit.components.find(p => p.reference === "V1")!;
+  sense.reference = "Vsense";
+  expect(renamed.circuit).toEqual(project.circuit);
+  const deck = page.locator("#netlist-text");
+  await page.locator("#netlist").click();
+  await expect(deck).toContainText("F1 N3 0 Vsense 3");
+  await expect(deck).toContainText("H1 N5 0 Vsense 4000");
+  await page.locator("#object-list").selectOption("Vsense");
+  await page.locator("#grid").press("Delete");
+  await expect(page.locator("#object-warning")).toContainText("F1, H1");
+  await page.locator("#confirm-object").click();
+  await button(page, "Check").click();
+  await expect(page.locator('[data-code="missing_control"]')).toHaveCount(2);
+  await expect(deck).toBeEmpty();
+  await button(page, "Undo").click();
+  await page.locator("#netlist").click();
+  await expect(deck).toContainText("F1 N3 0 Vsense 3");
+  await button(page, "Delete layer").click();
+  await page.locator("#confirm-layer").click();
+  await button(page, "Check").click();
+  await expect(page.locator('[data-code="missing_control"]')).toHaveCount(2);
+  await button(page, "Undo").click();
+  await page.locator("#netlist").click();
+  await expect(deck).toContainText("H1 N5 0 Vsense 4000");
+  await page.locator("#plan-layer").selectOption("2");
+  await page.locator("#object-list").selectOption("F1");
+  await page.locator("#grid").press("e");
+  await expect(page.locator("#control-source")).toHaveValue(sense.id);
+  await expect(page.locator(".cccs .value")).toContainText("I(Vsense)");
+  await page.locator("#component-value").fill("-2");
+  await button(page, "Apply changes").click();
+  await expect(deck).toContainText("F1 N3 0 Vsense -2");
+  await button(page, "Undo").click();
+  await page.locator("#netlist").click();
+  await expect(deck).toContainText("F1 N3 0 Vsense 3");
+  await button(page, "Redo").click();
+  const edited = await save(page);
+  await page.reload();
+  await upload(page, JSON.stringify(edited));
+  await expect(page.locator(".cccs")).toHaveCount(1);
+  await page.locator("#netlist").click();
+  await expect(deck).toContainText("F1 N3 0 Vsense -2");
+});
+
+test("controlled source files reject dangling IDs and references to other device kinds", () => {
+  const project: Project = JSON.parse(readFileSync("examples/controlled-sources.piespice.json", "utf8"));
+  const parts = project.circuit.components;
+  const f = parts.find(p => p.reference === "F1")!;
+  for (const id of [parts.find(p => p.reference === "E1")!.id, crypto.randomUUID(), "V1"]) {
+    f.control_id = id;
+    expect(() => prepareProject(JSON.stringify(project))).toThrow();
+  }
+});

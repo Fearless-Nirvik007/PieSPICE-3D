@@ -90,6 +90,7 @@ class Definition:
         x: int,
         y: int,
         rotation_deg: int = 0,
+        control_id: str | None = None,
         values_si: Mapping[str, float] | None = None,
     ) -> Component:
         """Create a new instance with unique terminal IDs and explicit SI values."""
@@ -100,6 +101,7 @@ class Definition:
             raise ModelError(f"Missing or unexpected parameters on {reference}")
         part = Component(
             reference=reference,
+            control_id=control_id,
             kind=self.kind,
             layer_id=layer_id,
             x=x,

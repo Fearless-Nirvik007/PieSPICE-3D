@@ -14,8 +14,8 @@ export const pinLabel = (pin: Pin) => pin.part.type === "junction" ? pin.part.na
 export const wireLabel = (wire: Wire) => pinLabel(wire.start) + " ↔ " + pinLabel(wire.end);
 
 export function pinPoint({ part, index }: Pin, at: Pick<GridPoint, "x" | "y"> = part): GridPoint {
-  const [dx, dy] = pinOffset(part.angle);
-  const sign = part.type === "junction" || part.type === "ground" || part.type === "via" ? 0 : index === 0 ? -1 : 1;
+  const [dx, dy] = pinOffset(index < 2 ? part.angle : (part.angle + 90) % 360);
+  const sign = part.type === "junction" || part.type === "ground" || part.type === "via" ? 0 : index % 2 === 0 ? -1 : 1;
   return { x: at.x + sign * dx, y: at.y + sign * dy, z: part.layer.z };
 }
 

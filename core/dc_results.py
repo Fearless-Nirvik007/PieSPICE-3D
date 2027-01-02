@@ -1,9 +1,10 @@
-"""Read a revision-bound real raw file and associate its values with circuit identities."""
+"""Map revision-bound real or complex solver values to circuit identities."""
 
 import math
 import re
 from pathlib import Path
 
+from .ac import Spectrum
 from .circuit import Circuit
 from .dc_sweep import Grid
 from .netlist import Netlist
@@ -43,6 +44,17 @@ def dc_title(revision: str) -> str:
     return "* PieSPICE 3D " + revision
 
 
+def _scalar(token: str) -> float:
+    if not re.fullmatch(r"[+-]?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?", token):
+        raise SolverError("Invalid solver reading.")
+    value = float(token)
+    if not math.isfinite(value) or (
+        value == 0 and any(c in "123456789" for c in token.lower().partition("e")[0])
+    ):
+        raise SolverError("Solver reading outside the numeric range.")
+    return value
+
+
 def _raw_points(
     path: Path,
     expected: dict[str, str],
@@ -50,11 +62,12 @@ def _raw_points(
     count_points: int = 1,
     *,
     timeline: Timeline | None = None,
+    ac=False,
 ):
-    """Read one complete real plot with a known number of sequential points."""
+    """Read one complete plot with a known number of sequential points."""
     try:
-        if timeline and path.stat().st_size > 16 * 1024 * 1024:
-            raise SolverError("Transient output exceeds 16 MiB. Shorten the run.")
+        if (timeline or ac) and path.stat().st_size > 16 * 1024 * 1024:
+            raise SolverError("Solver output exceeds 16 MiB. Shorten the run.")
         text = path.read_bytes().decode("ascii", errors="replace").replace("\r\n", "\n")
     except FileNotFoundError as exc:
         raise SolverError("ngspice produced no solver output file.") from exc
@@ -80,8 +93,8 @@ def _raw_points(
             )
         count_points = int(numbers[0])
     for key, value in (
-        ("Plotname", plot),
-        ("Flags", "real"),
+        ("Plotname", "AC Analysis" if ac else plot),
+        ("Flags", "complex" if ac else "real"),
         ("No. Variables", str(count)),
         ("No. Points", str(count_points)),
     ):
@@ -97,6 +110,8 @@ def _raw_points(
     seen = set()
     for i, row in enumerate(rows):
         parts = row.lower().split()
+        if ac and parts == ["0", "frequency", "frequency", "grid=3"]:
+            parts.pop()
         if len(parts) != 3 or parts[0] != str(i):
             raise SolverError("Invalid solver variable list.")
         _, name, quantity = parts
@@ -111,18 +126,17 @@ def _raw_points(
         readings = {}
         for i, name in enumerate(names):
             token = fields[offset + i + 1]
-            if not re.fullmatch(r"[+-]?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?", token):
-                raise SolverError("Invalid solver reading.")
-            value = float(token)
-            if not math.isfinite(value) or (
-                value == 0 and any(c in "123456789" for c in token.lower().partition("e")[0])
-            ):
-                raise SolverError("Solver reading outside the numeric range.")
-            readings[name] = value
+            if ac:
+                pair = token.split(",")
+                if len(pair) != 2:
+                    raise SolverError("Expected a complex AC reading.")
+                readings[name] = (_scalar(pair[0]), _scalar(pair[1]))
+            else:
+                readings[name] = _scalar(token)
         yield {key: readings[key] for key in expected}
 
 
-def _expected(circuit: Circuit, netlist: Netlist, *, transient=False):
+def expected_vectors(circuit: Circuit, netlist: Netlist, *, transient=False, ac=False):
     if netlist.revision != circuit.revision:
         raise SolverError("Netlist and circuit revisions differ.")
     expected = {f"v({name.lower()})": "voltage" for name in netlist.nodes}
@@ -130,6 +144,10 @@ def _expected(circuit: Circuit, netlist: Netlist, *, transient=False):
         if part.kind in _BRANCHES:
             expected[f"i({part.reference.lower()})"] = "current"
 
+    if ac:
+        for name in ac_sensors(circuit).values():
+            expected[f"i({name})"] = "current"
+        return expected
     extra = device_vectors(circuit, transient=transient)
     for name in extra.values():
         expected[f"i({name})"] = "current"
@@ -138,13 +156,13 @@ def _expected(circuit: Circuit, netlist: Netlist, *, transient=False):
 
 def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[dict, dict]:
     """Return the original SI vectors and their mapping for this exact input revision."""
-    expected = _expected(circuit, netlist)
+    expected = expected_vectors(circuit, netlist)
     (readings,) = _raw_points(path, expected, netlist.revision)
     return readings, _mapping(circuit, netlist, readings)
 
 
 def parse_sweep(path: Path, circuit: Circuit, netlist: Netlist, grid: Grid) -> list[dict]:
-    expected = _expected(circuit, netlist)
+    expected = expected_vectors(circuit, netlist)
     axis = "v(v-sweep)" if grid.unit == "V" else "i(i-sweep)"
     expected[axis] = "voltage" if grid.unit == "V" else "current"
     points = []
@@ -161,7 +179,7 @@ def parse_sweep(path: Path, circuit: Circuit, netlist: Netlist, grid: Grid) -> l
 def parse_transient(
     path: Path, circuit: Circuit, netlist: Netlist, timeline: Timeline
 ) -> list[dict]:
-    expected = _expected(circuit, netlist, transient=True)
+    expected = expected_vectors(circuit, netlist, transient=True)
     expected["time"] = "time"
     previous = None
     spec = timeline.spec
@@ -199,10 +217,39 @@ def parse_transient(
     return points
 
 
+def ac_sensors(circuit):
+    return {
+        p.id: "v." + p.reference.lower()
+        for p in circuit.components
+        if p.kind in _SEMICONDUCTOR_CURRENTS
+        or p.kind in {"builtin.dc_current.v1", "builtin.capacitor.v1"}
+    }
+
+
+def parse_ac(path: Path, circuit: Circuit, netlist: Netlist, plan: Spectrum):
+    expected = {"frequency": "frequency", **expected_vectors(circuit, netlist, ac=True)}
+    raw = _raw_points(path, expected, plan.identity(netlist.revision), plan.raw_count, ac=True)
+    points = []
+    for values in raw:
+        frequency, imaginary = values.pop("frequency")
+        if imaginary or frequency <= 0:
+            raise SolverError("Expected a positive real frequency.")
+        components = []
+        for axis in range(2):
+            readings = {key: value[axis] for key, value in values.items()}
+            mapping = _mapping(circuit, netlist, readings, ac=True)
+            components.append({"readings": readings, "mapping": mapping})
+        real, imag = components
+        plan.check_drive(real["mapping"], imag["mapping"])
+        points.append({"frequency_hz": frequency, "real": real, "imag": imag})
+    plan.check_frequencies([p["frequency_hz"] for p in points])
+    return points[::2] if plan.count != plan.raw_count else points
+
+
 def _mapping(
-    circuit, netlist, readings, grid: Grid | None = None, bias=0.0, *, transient=False
+    circuit, netlist, readings, grid: Grid | None = None, bias=0.0, *, transient=False, ac=False
 ):
-    extra = device_vectors(circuit, transient=transient)
+    extra = ac_sensors(circuit) if ac else device_vectors(circuit, transient=transient)
     voltage_by_id = {
         uid: "0" if node == "0" else f"v({node.lower()})" for uid, node in netlist.node_by_id
     }
@@ -230,7 +277,9 @@ def _mapping(
             vector = f"i({extra[part.id]})"
             # MOS1 reports a type-normalized drain current. Preserve the raw
             # vector and use current entering the drain for Devices and Probe.
-            current = readings[vector] * (-1 if part.kind == "builtin.pmos.v1" else 1)
+            current = readings[vector] * (
+                -1 if not ac and part.kind == "builtin.pmos.v1" else 1
+            )
         elif part.kind in _BRANCHES:
             vector = f"i({part.reference.lower()})"
             current = readings[vector]

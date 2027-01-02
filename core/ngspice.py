@@ -107,6 +107,7 @@ def run_batch(
     timeout: float = TIMEOUT,
     save_op: bool = False,
     transient: bool = False,
+    ac: bool = False,
 ) -> str:
     """Run a trusted, internally prepared deck in a new directory. No user files or commands."""
     if not math.isfinite(timeout) or timeout <= 0:
@@ -114,8 +115,8 @@ def run_batch(
     folder = folder.resolve()
     folder.mkdir()
     (folder / "input.cir").write_bytes(deck.encode("ascii"))
-    raw = "tran.raw" if transient else "op.raw"
-    args = ("-n", "-b", "-r", raw, "input.cir") if save_op or transient else BATCH_ARGS
+    raw = "ac.raw" if ac else "tran.raw" if transient else "op.raw"
+    args = ("-n", "-b", "-r", raw, "input.cir") if save_op or transient or ac else BATCH_ARGS
     return _execute(solver, args, folder, timeout)
 
 

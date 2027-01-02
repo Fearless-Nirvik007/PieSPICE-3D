@@ -21,6 +21,18 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## AC response
+
+ngspice solves the DC bias at 27 °C with nominal temperature 27 °C, then linearizes the devices around that solution. One independent source has phasor `A exp(jφ)`, with positive magnitude A in V or A and angle φ converted from degrees to radians. Other independent sources contribute zero AC excitation. See the [ngspice manual, AC small-signal analysis and independent sources](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=329).
+
+With frequency f in Hz, `ω = 2πf` in rad/s and `j² = −1`, ideal impedances in ohms are `R`, `1/(jωC)` and `jωL` for resistance in Ω, capacitance in F and inductance in H. From the series voltage divider, `Vc/Vin = 1/(1+jωRC)` and `Vl/Vin = jωL/(R+jωL)`. For 10 kΩ and 100 nF, `fc = 1/(2πRC) ≈ 159.155 Hz`. At cutoff the capacitor transfer is `0.5 − 0.5j`. A 1 V input at 0° gives 707.107 mV at −45° and 70.711 µA at +45°.
+
+For complex x, display `|x|` and `atan2(Im x, Re x)` in degrees. At zero, phase is undefined. Voltage gain is `20 log10(|Vdevice| / |Vdrive|)` dB, with zero output shown as −∞. Currents enter the first terminal. Ideal zero-volt series sources measure capacitor, current-source, anode, collector and drain currents. Branch readings already include the physical sign for PMOS. Resistor and controlled-source calculations use the complex voltages or control currents.
+
+For the illustrative diode with ideality factor 1, differentiating the ideal diode law gives `g = IS exp(VD/VT)/VT` in S. The small-signal current is `g Vac`. The bias test uses 0.6 V DC and 1 mV AC. Numerical agreement here checks the linearization only. Device bandwidth, parasitics and large-signal behavior need separate evidence.
+
+Linear spacing includes the endpoints. ngspice 47 returned just the start for `lin 2` in local tests. PieSPICE 3D executes `lin 3`, checks the midpoint too and retains the two requested endpoints. For logarithmic grids expect `1 + floor(points × log_base(stop/start))` samples with base 10 or 2, allowing 1e−9 for rounding before the floor. Verify the native geometric progression or, for decade sweeps spanning at least one decade, a geometric fit to both limits. Store the actual frequencies. Input count and returned samples are limited to 4,096 each. Twice the sample count times the total number of devices, terminals, wires, junctions and vias must be at most 150,000. Raw output is limited to 16 MiB.
+
 ## Transient response
 
 The ngspice manual describes [transient analysis](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=337) and [pulse sources](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=96). The local `.tran` run starts with the DC operating point, using the pulse's initial value as the corresponding source bias. Times are seconds, source levels are volts or amperes, and rising and falling edges are linear. Other independent sources remain constant. The built-in ideal conductors have zero delay and no parasitics. Device parameters and sign conventions are shared with the DC analysis.

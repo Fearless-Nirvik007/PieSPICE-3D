@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 35** adds [transient analysis](#run-a-transient-analysis) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 36** adds [AC analysis](#run-an-ac-analysis) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -12,6 +12,19 @@
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Run an AC analysis
+
+Open the [two-layer RC circuit](../examples/two-layer-rc-pulse.piespice.json) in the [local workspace](#check-the-ngspice-installation). V1 supplies the input on the first layer. A via connects the resistor to C1 on the second layer.
+
+1. Choose **Simulate → AC analysis**. Select V1, set **Magnitude** to `1 V` and **Phase** to `0`. The DC bias stays at 0 V. A transient pulse setting has no effect here.
+2. Enter `.ac dec 10 1 10k` or set the spacing, point count and limits in the form. Choose **Run AC**. In **Frequency**, select C1 to read the voltage and current at each frequency. The voltage gain falls as frequency increases.
+3. To check the cutoff exactly, reopen **Analysis settings**, enter `.ac lin 5 79.57747154594767 238.73241463784302` and run again. Select sample 3 at 159.154943 Hz. Expect **707.106781 mV ∠ −45°**, **70.7106781 µA ∠ 45°** and **−3.0103 dB** for C1.
+4. Choose **Devices** for all components at that frequency or **SPICE** for the vectors. Activate the second layer and **Probe** pin 1 of C1 in 3D or 2D. Changing the frequency sample updates the probe.
+
+`lin` counts total points including both limits. For a single frequency enter equal limits, for example `.ac lin 1 1000 1000`. `dec` and `oct` count steps per factor of ten or two. The last sample can fall below the stop frequency on a partial interval. Read the actual frequencies in the table. In directive text, use `Meg` for a million and `m` for a thousandth. The graphical frequency fields also accept `MHz`.
+
+One independent voltage or current source supplies the AC signal. The drawn DC values set the operating point for all sources. Phases are absolute phasor angles. Subtract the input angle for relative phase. A dash means the magnitude is zero and phase is undefined. **Gain (dB)** uses the device voltage magnitude divided by the voltage drive magnitude and appears only with a voltage drive. Settings are session-only. See [AC assumptions and limits](../PHYSICS.md#ac-response).
 
 ## Run a transient analysis
 
@@ -245,7 +258,7 @@ Open [controlled-sources.piespice.json](../examples/controlled-sources.piespice.
 3. Click **Choose position**. Press **R** to rotate and click to place. Wire each pin explicitly. Select the part and press **E** to edit its value. Pin 1 stays first through rotation and determines the positive current direction.
 4. Open the [two-layer LC example](../examples/two-layer-lc-divider.piespice.json) in the local workspace. Choose **Run**, select **Devices** in Results and probe C1 or L1 on Layer 2. Expect 150 mV and 0 A for C1, and 0 V and 5 µA for L1. Zoom in or switch views to separate labels.
 
-At the DC operating point each capacitor plate needs its own DC path to ground. An inductor acts as a zero-voltage branch. Changing only C or L invalidates the run, but the ideal DC solution stays the same. Use [Transient](#run-a-transient-analysis) to study charging and discharge. AC analysis is planned for Step 36.
+At the DC operating point each capacitor plate needs its own DC path to ground. An inductor acts as a zero-voltage branch. Changing only C or L invalidates the run, but the ideal DC solution stays the same. Use [Transient](#run-a-transient-analysis) to study charging and discharge. Use [AC analysis](#run-an-ac-analysis) for small-signal frequency response.
 
 ## Place and edit a resistor
 
@@ -373,7 +386,7 @@ Use left and right arrows to switch between Results, Netlist, Log and Checks. A 
 | Inspect plotted results | Waveform viewer | 37 |
 | Define parameters and vary their values across runs | `.param` defines a value. A sweep requires additional run control. | 38 |
 
-The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op`, single-source `.dc` and `.tran` with an optional pulse. Each dialog accepts its own supported syntax. More analyses and a general directive editor remain pending.
+The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op`, single-source `.dc`, `.tran` with an optional pulse and `.ac` with one excitation. Each dialog accepts its own supported syntax. More analyses and a general directive editor remain pending.
 
 ## Compatibility goal
 

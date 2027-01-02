@@ -1,6 +1,6 @@
 import type { gridProjection } from "./coordinates";
 import type { WorkspaceObjects } from "./objects";
-import { currentDirection, measurement, type CheckedDC } from "./operating-point";
+import { currentDirection, phaseLabel, measurement, type CheckedDC } from "./operating-point";
 import { pinLabel, pinPoint, terminal } from "./wires";
 import { wireDistance } from "./wire-view";
 import { componentDistance } from "./component-view";
@@ -56,10 +56,12 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
     if (device || key) {
       const value = document.createElement("strong");
       if (device) {
-        value.textContent = measurement(device.current_a, "A");
-        reading.replaceChildren(value, " " + currentDirection(device.kind, result.transient));
+        value.textContent = measurement(device.current_a, "A") +
+          (result.phases ? " " + phaseLabel(result.phases.devices[device.id].i) : "");
+        reading.replaceChildren(value, " " + currentDirection(device.kind, result.transient, !!result.phases));
       } else {
-        value.textContent = measurement(key === "0" ? 0 : result.readings[key], "V");
+        value.textContent = measurement(key === "0" ? 0 : result.readings[key], "V") +
+          (result.phases ? " " + phaseLabel(result.phases.vectors[key] ?? null) : "");
         reading.replaceChildren(value, key === "0" ? " Ground (0)" : " " + key.toUpperCase() + " · vs ground");
       }
     } else reading.textContent = id ? "No voltage · Unsolved conductor" : message;

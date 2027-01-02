@@ -645,3 +645,10 @@ header #layout { margin-left: 0; }
 #results-view .time-data table { margin: 0; }
 #results-view .time-data th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 -2px var(--surface); }
 #results-view .time-data tr { scroll-margin-top: 36px; }
+
+.ac-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+#ac-fields p { color: var(--soft); margin-top: 8px; font-size: 12px; line-height: 1.5; }
+#ac-command { font: 13px Consolas, monospace; }
+#results-view .ac-value { color: var(--light); white-space: nowrap; font: 12px Consolas, monospace; }
+.ac-angle { color: var(--accent); font-size: 12px; }
+@media (max-width: 1000px) { .ac-angle { display: block; } }

@@ -10,10 +10,11 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from .ac import AC
 from .circuit import Circuit, ModelError
 from .dc_sweep import Sweep
 from .ngspice import RUNS, check_installation
-from .operating_point import run_dc_sweep, run_operating_point, run_transient
+from .operating_point import run_ac, run_dc_sweep, run_operating_point, run_transient
 from .transient import Transient
 
 MAX_CIRCUIT_BYTES = 10 * 1024 * 1024
@@ -75,7 +76,13 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
         def do_POST(self):
             if (
                 self.path
-                not in ("/ngspice/check", "/ngspice/op", "/ngspice/dc", "/ngspice/tran")
+                not in (
+                    "/ngspice/check",
+                    "/ngspice/op",
+                    "/ngspice/dc",
+                    "/ngspice/tran",
+                    "/ngspice/ac",
+                )
                 or self.headers.get("Host") != host
                 or self.headers.get("Origin") != "http://" + host
                 or self.headers.get("X-PieSPICE-Session") != session
@@ -114,7 +121,10 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
             body = self.rfile.read(length)
             if len(body) != length:
                 return 400, None
-            if self.path == "/ngspice/tran":
+            if self.path == "/ngspice/ac":
+                circuit, ac = AC.request(body.decode("utf8"))
+                report = run_ac(circuit, ac, runs)
+            elif self.path == "/ngspice/tran":
                 circuit, timing = Transient.request(body.decode("utf8"))
                 report = run_transient(circuit, timing, runs)
             elif self.path == "/ngspice/dc":

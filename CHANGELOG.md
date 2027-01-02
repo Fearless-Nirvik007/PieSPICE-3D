@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [small-signal AC analysis](docs/workspace.md#run-an-ac-analysis) with graphical and `.ac` inputs, linear, decade and octave sweeps, voltage and current phasors, voltage gain and frequency probes in both views.
+
 - Added [transient analysis](docs/workspace.md#run-a-transient-analysis), a pulse drive for one independent voltage or current source, signed time samples, live probes and a [two-layer RC example](examples/two-layer-rc-pulse.piespice.json).
 
 - Added [DC sweeps](docs/workspace.md#run-a-dc-sweep) of independent voltage and current sources. Configure the range graphically or with a `.dc` line, compare signed readings by device and probe individual bias points in either view.

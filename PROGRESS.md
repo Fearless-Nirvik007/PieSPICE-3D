@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 35 of 80.** Added native transient analysis, optional voltage or current pulses, time-sample tables and probes across layers.
+**Step 36 of 80.** Added small-signal AC analysis, frequency tables and probes for both views.
 
 | Step | Completed work |
 | --- | --- |
@@ -39,6 +39,7 @@
 | 33 | Added D, NPN, PNP, NMOS and PMOS with explicit pins, per-device model cards and signed anode, collector and drain currents. |
 | 34 | Ran ascending and descending sweeps across layers. Verified grids, signed source and device readings, per-point probes and agreement with separate operating points. |
 | 35 | Added graphical and text transient settings. Verified finite-slope RC and RL responses, pulsed current controls and signed probes. |
+| 36 | Added graphical and directive AC sweeps. Checked complex RC and RL responses, phased drives, signed currents and cutoff gain. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -136,4 +137,8 @@ Step 35 passed Ruff, strict TypeScript, 117/117 model tests, 129/129 solver and 
 
 An initial type check caught a missing menu binding. A Windows test filter containing a pipe failed in the command shell. Exported the menu command and used the simpler `-g tran` filter. The full browser suites passed. One independent pulse is supported per run. Timing and pulse settings are session-only, with tabular output. Semiconductor dynamics and measured devices remain unvalidated.
 
-**Next step upon request** — Step 36. Run AC analysis.
+Step 36 passed Ruff, strict TypeScript, 117/117 model tests, 161/161 solver and service tests and 134/134 browser tests in each of Chrome and Edge. The form and `.ac` produced identical solver inputs and all five samples matched in the [two-layer RC walkthrough](docs/workspace.md#run-an-ac-analysis). At 159.154943 Hz the 1 V input gave 707.106781 mV at −45° and −3.0103 dB across C1.
+
+Initial testing exposed an early `.end` and rejected ngspice's `grid=3` metadata on logarithmic frequency axes. The AC deck now ends once after the analysis and the reader handles that frequency tag. Windows ngspice 47 returned only the start for `lin 2`. The [two-point workaround](PHYSICS.md#ac-response) checks three points and keeps both endpoints. The [AC checks](TESTING.md#ac-checks) verify selected ideal models and illustrative bias cases. Measured frequency responses remain unvalidated. One excitation is supported per run, with session-only settings and tabular output.
+
+**Next step upon request** — Step 37. Display interactive waveforms.

@@ -29,6 +29,15 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## AC checks
+
+Run `python -m pytest tests/test_ac.py` with local ngspice and `npm run test:browser -- -g AC.analysis` for the focused UI checks. The full suite also exercises the launcher and the standalone editor.
+
+- Compare complex RC and RL voltages and signed currents on two layers against [independent equations](PHYSICS.md#ac-response) across 41 frequencies and three input phases. Absolute tolerances are 1e−12 V and 1e−15 A. Check the RC cutoff, all three grid modes, the two-point workaround, a planar divider and a phased current source with all four dependent source types.
+- Compare the diode and BJT small-signal currents to the example's ideal low-frequency slopes within 1e−4 relative error. Check the undriven MOS branch. These checks cover the supplied models only.
+- Require matching grid frequencies within 1e−11 relative error and a complex input within 1e−9 relative error. Reject bad settings, stale titles, incomplete complex pairs, extra samples, wrong excitation, corrupt axes and invalid mappings without displaying partial results.
+- Follow the [RC walkthrough](docs/workspace.md#run-an-ac-analysis). Require the same request identity, deck and samples from the graphical and directive paths. Check signed probes in both views, undefined phase at zero, the narrow-screen current drive and the return to DC.
+
 ## Transient checks
 
 Run `python -m pytest tests/test_transient.py -s` for the numerical checks and `npm run test:browser -- -g tran` for the interface. The full suite also checks session restrictions and invalid uploads.

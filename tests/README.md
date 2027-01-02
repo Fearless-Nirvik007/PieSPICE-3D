@@ -1,5 +1,6 @@
 # Tests
 
+- [AC checks](../TESTING.md#ac-checks) cover complex transfer functions, phase, grid integrity, signed terminal currents, cutoff gain and agreement between graphical controls and `.ac`.
 - [Transient checks](../TESTING.md#transient-checks) cover finite-slope pulses, ideal RC and RL responses, current controls, time-series integrity, graphical and directive parity and point-by-point probes.
 
 - [One-layer and two-layer divider verification](../TESTING.md#one-layer-and-two-layer-divider-verification) combines the hand-written cases in `test_ngspice.py` with `browser/divider-verification.ts`, invoked by the existing local solver suite. It checks a direct-wire circuit against the stacked equivalent in series and bypass configurations, including probes, undo, saved projects, electrical balances and a wrong-pin control.

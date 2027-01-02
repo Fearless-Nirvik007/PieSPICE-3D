@@ -29,6 +29,15 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## Transient checks
+
+Run `python -m pytest tests/test_transient.py -s` for the numerical checks and `npm run test:browser -- -g tran` for the interface. The full suite also checks session restrictions and invalid uploads.
+
+- Exercise the [two-layer RC example](docs/workspace.md#run-a-transient-analysis) and the RL substitution against the [finite-ramp solution](PHYSICS.md#transient-response). Require maximum absolute error below 100 µV for capacitor voltage or 10 nA for inductor current. Check source tracking within 1 pV and voltage and current balances within 1 pV and 1 pA. Windows ngspice 47 returned maximum errors of 25.12 µV and 2.52 nA or less in these cases.
+- Compare repeated current pulses, controlled currents and transresistance outputs with calculated values. Exercise delayed saving, explicit maximum step, constant semiconductor bias and returning to DC. Reject wrong revisions, altered pulse readings, nonfinite samples, missing endpoints, unordered times, invalid units and incomplete files.
+- Run the RC case from both graphical values and text. Compare the request digest, executed decks, raw readings and mapped results. Select the same instant in both views, probe signed currents, switch back to the original DC analysis and block mismatched or late responses. The number of adaptive samples can vary across solver builds.
+- Use the solver tests for integration checks. Material properties, memory switching and semiconductor dynamics still require separate validation.
+
 ## DC sweep checks
 
 Run `python -m pytest tests -k sweep` for focused solver checks and `npm run test:browser -- -g "DC sweep|late response"` for browser coverage. The full suite also checks the loopback endpoint and malformed uploads. See [equations, units and limits](PHYSICS.md#dc-source-sweeps).
@@ -123,7 +132,7 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
 | `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units, parameter domains electrical connectivity and circuit netlists without a solver or browser. |
-| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling, local service, generated circuit listing, DC operating points and sweeps. |
+| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling, local service, generated circuit listing, DC operating points, sweeps and transient responses. |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 
 Library browser checks verify offline search, symbol and pin labels, required inputs, keyboard focus, touch layout and preservation of workspace state. The reference solver tests use independent hand-written inputs.

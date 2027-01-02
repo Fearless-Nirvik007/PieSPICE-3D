@@ -236,7 +236,7 @@
       <h3>Check ngspice</h3>
       <p>Open the local workspace with Start-PieSPICE.cmd or python -m core.workspace. Choose Simulate → Check ngspice to test two fixed reference circuits. See Log for the solver version, signed readings and record folder. Your drawing stays separate. Save your project before closing the workspace.</p>
       <h3>Understand a netlist</h3>
-      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds the selected analysis to the local solver input. Choose Simulate → DC sweep to vary an independent source. Enter the range or a single directive such as <code>.dc V1 0 1 0.1</code>. Pick a point in Results to inspect its readings and probes. Use Analysis settings to return to .op. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
+      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds the selected analysis to the local solver input. Choose Simulate → DC sweep to vary an independent source. Enter the range or a single directive such as <code>.dc V1 0 1 0.1</code>. Choose Simulate → Transient for time samples. Set a time step and stop time or enter <code>.tran 20u 8m</code>. Choose a pulse drive for a time-varying input. Pick a point in Results to inspect its readings and probes. Use Analysis settings to return to .op. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
       <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and branch currents into source (+) or inductor pin 1. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Ideal capacitors carry zero DC current. Ideal inductors have zero DC drop. Check the Log for the local run folder. After an edit, run again.</p>
       <p>When a run fails, read Results and Log. If Locate is available, inspect the reported connection and its layers. Review values, units and wiring before running again. A solver warning can block readings even if ngspice wrote a file.</p>
@@ -255,7 +255,7 @@
     </div>
     <div id="about">
       <p>PieSPICE 3D · Development build</p>
-      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points and linear source sweeps, including circuits with diodes and transistors.</p>
+      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points, linear source sweeps and transient responses, including circuits with diodes and transistors.</p>
     </div>
   </dialog>
   <dialog id="part-dialog" aria-labelledby="part-title">
@@ -287,6 +287,7 @@
       <select id="analysis-kind">
         <option value="op">DC operating point · .op</option>
         <option value="dc">DC sweep · .dc</option>
+        <option value="tran">Transient · .tran</option>
       </select>
       <section id="sweep-fields" hidden>
         <label for="sweep-source">Independent source</label>
@@ -299,6 +300,33 @@
         <p id="sweep-help"></p>
         <label for="sweep-command">SPICE directive</label>
         <input id="sweep-command" spellcheck="false" autocomplete="off" maxlength="240" placeholder=".dc V1 0 1 0.1">
+      </section>
+      <section id="tran-fields" hidden>
+        <div class="tran-range">
+          <div><label for="tran-step">Time step</label><input id="tran-step" placeholder="20 µs"></div>
+          <div><label for="tran-stop">Stop time</label><input id="tran-stop" placeholder="8 ms"></div>
+          <div><label for="tran-start">Save from</label><input id="tran-start" placeholder="0 s"></div>
+          <div><label for="tran-max">Max step</label><input id="tran-max" placeholder="Automatic"></div>
+        </div>
+        <label for="tran-command">SPICE directive</label>
+        <input id="tran-command" placeholder=".tran 20u 8m" maxlength="280" spellcheck="false">
+        <p>Times in seconds · ngspice chooses adaptive samples.</p>
+        <label for="pulse-source">Pulse drive</label>
+        <select id="pulse-source"></select>
+        <section id="pulse-fields" hidden>
+          <div class="tran-range">
+            <div><label for="pulse-initial">Initial</label><input id="pulse-initial"></div>
+            <div><label for="pulse-level">Pulsed</label><input id="pulse-level"></div>
+            <div><label for="pulse-delay">Delay</label><input id="pulse-delay"></div>
+            <div><label for="pulse-period">Period</label><input id="pulse-period"></div>
+            <div><label for="pulse-rise">Rise</label><input id="pulse-rise"></div>
+            <div><label for="pulse-fall">Fall</label><input id="pulse-fall"></div>
+            <div><label for="pulse-width">Width</label><input id="pulse-width"></div>
+          </div>
+          <label for="pulse-command">Pulse expression</label>
+          <input id="pulse-command" maxlength="480" spellcheck="false" placeholder="PULSE(0 1 1m 100u 100u 3m 10m)">
+          <p id="pulse-help"></p>
+        </section>
       </section>
       <p id="analysis-summary" role="status"></p>
       <div class="analysis-actions">

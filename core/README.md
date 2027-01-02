@@ -1,12 +1,18 @@
 # Circuit core
 
-The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) supports fixed installation checks, DC operating points and source sweeps.
+The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) supports fixed installation checks, DC operating points, source sweeps and transient analysis.
 
 ## Local solver
 
 Run `python -m core.ngspice` to print the installation report and return a nonzero status on failure. Run `python -m core.workspace --no-browser` to serve an existing bundle and print its local URL. Omit `--no-browser` to open the default browser. See [setup and expected readings](../docs/workspace.md#check-the-ngspice-installation).
 
 `run_batch` accepts only trusted application-prepared input from Python callers. Always pass a fresh job directory. A successful process exit alone cannot validate a solution. `check_installation` independently verifies the two fixed readings per case. For a project, call `core.operating_point.run_operating_point(circuit)` with a validated schema 1 circuit. Wiring or model errors raise `ModelError` before any job. Check `passed` before reading the returned SI vector values in `readings`. Solver failures carry a message and no readings. The job directory retains the input snapshot, report, version check and DC process records. See [DC operating point](../ARCHITECTURE.md#dc-operating-point).
+
+## Transient analysis
+
+Use `core.operating_point.run_transient(circuit, settings)` with `core.transient.Transient(step, stop, start=0, maximum=None, pulse=None)`. All times are seconds. The optional `Pulse(source_id, initial, level, delay, rise, fall, width, period)` takes an independent source UUID and levels in volts or amperes. See the [RC example](../docs/workspace.md#run-a-transient-analysis).
+
+The loopback `/ngspice/tran` POST takes exactly `circuit` and `transient`, with all five transient fields explicit. Use null for an automatic maximum or absent pulse. A successful report stores `command`, `drive`, `transient` and a `points` list. Each point has `time_s`, `readings` and `mapping`. Capacitors and independent current sources use saved current vectors in this analysis. A failed transient omits the whole list. See `tran/input.cir` and `tran/tran.raw` under the job directory for the deck and raw output, when produced.
 
 ## DC source sweeps
 
@@ -18,7 +24,7 @@ A successful `.dc` report has `sweep`, `unit`, `command` and ordered `points`. E
 
 A solver job with `passed: false` includes a workspace-safe `message` and a `failure` object. The DC runner omits both `readings` and `mapping`. An installation check can retain previously completed reference cases for review.
 
-- `stage` identifies discovery, version check, DC execution (`dc`), result parsing (`results`) or a fixed reference (`equal` or `unequal`).
+- `stage` identifies discovery, version check, DC execution (`dc`), transient execution (`tran`), result parsing (`results`) or a fixed reference (`equal` or `unequal`).
 - `code` distinguishes `missing_solver`, `launch_failed`, `invalid_version`, `timeout`, `nonzero_exit`, `solver_error`, `solver_warning`, `aborted`, `singular_matrix`, `convergence` and `invalid_output`.
 - `exit_code` records the process status for a diagnostic found at exit. Otherwise it is null. See the corresponding `process.json` for process evidence.
 - `target` is a recognized node, voltage source branch or inductor branch token from a singular matrix message, or null. Only the matching submitted drawing can resolve it.

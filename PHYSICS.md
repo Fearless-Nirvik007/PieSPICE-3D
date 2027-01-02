@@ -21,6 +21,22 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## Transient response
+
+The ngspice manual describes [transient analysis](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=337) and [pulse sources](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=96). The local `.tran` run starts with the DC operating point, using the pulse's initial value as the corresponding source bias. Times are seconds, source levels are volts or amperes, and rising and falling edges are linear. Other independent sources remain constant. The built-in ideal conductors have zero delay and no parasitics. Device parameters and sign conventions are shared with the DC analysis.
+
+Current into capacitor pin 1 obeys i = C dv/dt. Inductor voltage across pins 1 and 2 obeys v = L di/dt. Read the capacitor's `@C[i]` and independent current source's `@I[current]` from ngspice at each sample, using the actual reference names. The inductor current comes from its branch vector. The voltage and current probes use those samples without interpolation or numerical differentiation.
+
+The [two-layer example](examples/two-layer-rc-pulse.piespice.json) has R = 10 kΩ and C = 100 nF. The RL test replaces C with L = 10 H. Both have time constant τ = RC = L/R = 1 ms. For the capacitor let y = V(C1), and for the inductor let y = R I(L1), in volts. Kirchhoff’s voltage law gives τ dy/dt + y = u(t), with zero initial energy. The 1 V pulse starts at 1 ms, rises over h = 0.1 ms, holds for 3 ms and falls over h. The first period lasts beyond the 8 ms test.
+
+- Let F(t) = 0 for t ≤ 0 and F(t) = t − τ(1 − exp(−t/τ)) otherwise. This is the response to a unit-slope ramp with time measured in seconds.
+- Define E(t) = (F(t) − F(t − h))/h. The expected voltage is y(t) = 1 V × [E(t − 1 ms) − E(t − 4.1 ms)]. Evaluate at the recorded solver times, including transitions.
+- For the repeated current pulse, the signed control current follows the piecewise linear drive. F1 contributes three times that current and H1 develops 4 kΩ times that current in the [controlled-source example](examples/controlled-sources.piespice.json).
+
+The time step suggests an integration increment. The default maximum is the smaller of this setting and (stop − start)/50. An explicit maximum overrides it. Check the time bounds and maximum gaps with an allowance of 64 binary64 spacings at stop. Compare the drive with the piecewise linear pulse at every sample. Allow 10⁻⁹ of the largest absolute level plus the time allowance times maximum slope, and 16 binary64 epsilons times the largest absolute pin potential for a voltage difference.
+
+Runs allow at most 4,096 saved samples, 256 pulse cycles and the same 150,000 total mapping budget as sweeps. A 16 MiB limit applies to reading the raw file. Nonzero SI inputs range from 10⁻³⁰ to 2⁵³ − 1 in magnitude. Each positive pulse duration must be at least 10⁻¹² of stop. Output size and integration accuracy depend on the actual solution. Check smaller steps before interpreting fast behavior. The [analytical checks](TESTING.md#transient-checks) establish selected ideal responses only.
+
 ## DC source sweeps
 
 The [ngspice manual, section 11.3.2](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=330) describes `.dc` transfer analysis. PieSPICE varies one independent source in volts or amperes. For k = 0,…,N−1 the requested bias is xₖ = start + k × step, with N = 1 + (stop − start)/step. Keep the remaining source settings fixed. These are static solutions. No elapsed time, switching dynamics or capacitive charging is inferred. Nonlinear circuits may have multiple solutions and can depend on sweep direction.
@@ -141,4 +157,4 @@ The [version 1 catalog](models/README.md) uses ideal lumped elements for DC oper
 - The independent source fixes V(+) − V(−) to its signed DC value in volts. Positive source current enters the positive terminal. The ideal source imposes no current limit or series resistance.
 - Ground denotes a potential reference of 0 V. The grid origin and layer height do not establish a ground connection.
 
-The library checks required values, units and pin order. The [regression checks](TESTING.md) cover selected DC cases. Experimental validation remains pending.
+The library checks required values, units and pin order. The [regression checks](TESTING.md) cover selected DC and transient cases. Experimental validation remains pending.

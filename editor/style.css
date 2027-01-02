@@ -628,3 +628,20 @@ header #layout { margin-left: 0; }
   .sweep-range > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: baseline; }
   #results-view .sweep-table td:not(:first-child) { font-size: 11px; }
 }
+
+.tran-range { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 8px; }
+#tran-fields p { color: var(--soft); font-size: 12px; margin-top: 7px; line-height: 1.45; }
+#analysis-form #tran-fields label { margin-top: 10px; min-height: 0; }
+#tran-command, #pulse-command { font: 13px Consolas, monospace; }
+#analysis-dialog:has(#tran-fields:not([hidden])) { width: min(536px, 94vw); max-height: 94dvh; overflow: auto; }
+#analysis-mode { overflow-wrap: anywhere; }
+@media (max-width: 500px) {
+  .tran-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #analysis-dialog:has(#tran-fields:not([hidden])) { padding: 14px; }
+}
+
+#results-view[data-state]:has(.time-data) { max-height: none; overflow: visible; }
+#results-view .time-data { overflow: auto; max-height: max(99px, 27dvh - 86px); margin-top: 5px; }
+#results-view .time-data table { margin: 0; }
+#results-view .time-data th { position: sticky; top: 0; z-index: 1; background: var(--surface); box-shadow: 0 -2px var(--surface); }
+#results-view .time-data tr { scroll-margin-top: 36px; }

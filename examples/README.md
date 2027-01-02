@@ -1,5 +1,7 @@
 # Examples
 
+Open the [two-layer RC pulse circuit](two-layer-rc-pulse.piespice.json) and follow the [transient instructions](../docs/workspace.md#run-a-transient-analysis). Use `.tran 20u 8m` and give V1 the pulse `PULSE(0 1 1m 100u 100u 3m 10m)`. The saved drawing alone uses a constant 0 V source.
+
 For [DC sweep instructions](../docs/workspace.md#run-a-dc-sweep), try the two-layer divider (`.dc V1 -0.2 0.2 0.1`), controlled sources (`.dc I1 1m -1m -500u`) or the semiconductor circuit (`.dc V3 0.4 0.6 0.05`).
 
 ## Two-layer semiconductor bias

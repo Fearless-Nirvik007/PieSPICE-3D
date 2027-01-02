@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 34** adds [DC voltage and current sweeps](#run-a-dc-sweep) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 35** adds [transient analysis](#run-a-transient-analysis) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -12,6 +12,28 @@
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Run a transient analysis
+
+Open [two-layer-rc-pulse.piespice.json](../examples/two-layer-rc-pulse.piespice.json) in the [launched workspace](../README.md#open-the-workspace). Layer 1 has the voltage source and ground. Two vias connect them to a 10 kΩ resistor and a 100 nF capacitor on Layer 2.
+
+1. Choose **Check**, then **Simulate → Transient**. You can also choose **Transient** in **Analysis settings**.
+2. Enter `20u` for **Time step** and `8m` for **Stop time**, or type `.tran 20u 8m`. Leave **Save from** and **Max step** blank for this example.
+3. Select V1 under **Pulse drive**. Enter `PULSE(0 1 1m 100u 100u 3m 10m)` or fill the fields below. A pulse replaces the selected source's DC setting for this run, starting at **Initial**. The saved drawing keeps its original values. With no pulse, all sources stay constant and an initially settled circuit can give flat readings.
+4. Choose **Run transient**. In **Time**, choose C1. Select a numbered row or use **Sample**. **SPICE**, **Devices** and **Probe** now show that instant. Select Layer 2 to probe C1. The current into pin 1 is positive during charging and negative during discharge. The result should approach 0.95 V near 4.1 ms. See the [calculation](../PHYSICS.md#transient-response).
+5. **Run** repeats the active settings. To return to the drawn source values, use **Analysis settings → DC operating point**. Transient settings stay in this session. **Log** identifies the local `runs/tran-…/` folder containing the exact executed input, settings, report and available raw data. The circuit-only netlist export omits the time analysis and pulse override.
+
+| Pulse field | Example | Meaning |
+| --- | --- | --- |
+| Initial, Pulsed | 0 V, 1 V | Baseline and active level. For a current source use amperes. |
+| Delay | 1 ms | Time before the first rising edge |
+| Rise, Fall | 100 µs each | Duration of each linear transition |
+| Width | 3 ms | Time held at the active level |
+| Period | 10 ms | Time between starts of successive pulses |
+
+Use `.tran step stop [start [max]]` with times in seconds. The form accepts units such as `ms`, `µs` and `ns`. The step is a suggestion. **Max step** limits the integration interval. Each row shows a real ngspice sample and intervals can vary. **Save from** suppresses earlier output while the solver still starts at zero. The first saved sample may be slightly later than this setting.
+
+Use a positive step and a stop time at least as long as the step. Enter positive rise, fall and width values that fit within one period. For short features, reduce the maximum step and compare reruns. If the output exceeds the [sample limits](../PHYSICS.md#transient-response), shorten the run. Results are tabular. Interactive waveform plots are planned for Step 37.
 
 ## Run a DC sweep
 
@@ -223,7 +245,7 @@ Open [controlled-sources.piespice.json](../examples/controlled-sources.piespice.
 3. Click **Choose position**. Press **R** to rotate and click to place. Wire each pin explicitly. Select the part and press **E** to edit its value. Pin 1 stays first through rotation and determines the positive current direction.
 4. Open the [two-layer LC example](../examples/two-layer-lc-divider.piespice.json) in the local workspace. Choose **Run**, select **Devices** in Results and probe C1 or L1 on Layer 2. Expect 150 mV and 0 A for C1, and 0 V and 5 µA for L1. Zoom in or switch views to separate labels.
 
-At the DC operating point each capacitor plate needs its own DC path to ground. An inductor acts as a zero-voltage branch. Changing only C or L invalidates the run, but the ideal DC solution stays the same. Charging curves, oscillations and AC response require later analyses.
+At the DC operating point each capacitor plate needs its own DC path to ground. An inductor acts as a zero-voltage branch. Changing only C or L invalidates the run, but the ideal DC solution stays the same. Use [Transient](#run-a-transient-analysis) to study charging and discharge. AC analysis is planned for Step 36.
 
 ## Place and edit a resistor
 
@@ -351,7 +373,7 @@ Use left and right arrows to switch between Results, Netlist, Log and Checks. A 
 | Inspect plotted results | Waveform viewer | 37 |
 | Define parameters and vary their values across runs | `.param` defines a value. A sweep requires additional run control. | 38 |
 
-The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op` and single-source `.dc`. The sweep dialog accepts one `.dc` line. More analyses and a general directive editor remain pending.
+The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op`, single-source `.dc` and `.tran` with an optional pulse. Each dialog accepts its own supported syntax. More analyses and a general directive editor remain pending.
 
 ## Compatibility goal
 

@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 34 of 80.** Added single-source DC voltage and current sweeps, editable `.dc` settings, device tables and per-point probing.
+**Step 35 of 80.** Added native transient analysis, optional voltage or current pulses, time-sample tables and probes across layers.
 
 | Step | Completed work |
 | --- | --- |
@@ -38,6 +38,7 @@
 | 32 | Added I, E, G, F and H sources, including four-pin sensing, UUID links across layers, DC feedback checks and an editable controlled-source example. |
 | 33 | Added D, NPN, PNP, NMOS and PMOS with explicit pins, per-device model cards and signed anode, collector and drain currents. |
 | 34 | Ran ascending and descending sweeps across layers. Verified grids, signed source and device readings, per-point probes and agreement with separate operating points. |
+| 35 | Added graphical and text transient settings. Verified finite-slope RC and RL responses, pulsed current controls and signed probes. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -131,4 +132,8 @@ Step 34 passed Ruff, strict TypeScript, 117/117 model tests, 100/100 solver and 
 
 Initial checks found a hidden-layer test selector and a false rejection of microvolt steps on a biased node. Corrected the selector and accounted for subtraction of separately rounded pin voltages. Unresolved steps, malformed records and incomplete sweeps still block results. The implementation covers one linear source sweep with session settings and tabular output. The examples remain illustrative.
 
-**Next step upon request** — Step 35. Run transient analysis.
+Step 35 passed Ruff, strict TypeScript, 117/117 model tests, 129/129 solver and service tests and 130/130 tests in each of Chrome and Edge. Windows ngspice 47 produced identical decks and all 423 samples matched through both input paths on the [two-layer RC example](examples/two-layer-rc-pulse.piespice.json). Maximum deviations from the finite-ramp calculation were about 25.1 µV for the capacitor and 2.51 nA for the inductor. The [checks](TESTING.md#transient-checks) cover selected ideal circuits and comparison with a constant semiconductor bias.
+
+An initial type check caught a missing menu binding. A Windows test filter containing a pipe failed in the command shell. Exported the menu command and used the simpler `-g tran` filter. The full browser suites passed. One independent pulse is supported per run. Timing and pulse settings are session-only, with tabular output. Semiconductor dynamics and measured devices remain unvalidated.
+
+**Next step upon request** — Step 36. Run AC analysis.

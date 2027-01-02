@@ -27,6 +27,16 @@ npm ci --ignore-scripts
 npm run check
 ```
 
+## Two-layer divider verification
+
+After setup, run `npm run verify:divider` from the repository root. Use `npm.cmd` in PowerShell. This runs two independent hand-written inputs through the installed ngspice console, builds the editor and exercises the [two-layer examples](examples/README.md#verify-a-layer-2-bypass) through a local workspace. These tests are also included in the full suite.
+
+The [browser test](tests/browser/divider-verification.ts) compares five fresh jobs covering the original project, a wire added through the 3D editor, undo, the saved edit reopened after reload, and the distributed bypass example. It checks the submitted snapshot, retained circuit, executed deck, warning list, pin and via mappings, signed device values, probes and revision changes. A separate wrong-pin case must flag a shorted source and block the solver request.
+
+The focused command prints the path of a new `reports/divider/<first-job>.json` after a successful browser check. It contains the five job IDs, ngspice versions, circuit revisions, warnings and numerical comparisons in SI units. Look up each job in `runs/<job>/`. The baseline and undo revisions should agree, as should the edit and the reopened copy. W7 receives a new ID when drawn, so the distributed example can have a different revision despite identical electrical behavior. Reports and run directories remain local.
+
+Compare the [analytical predictions](PHYSICS.md#two-layer-divider-and-bypass) with unrounded DC report values. For each voltage, current, power or residual, require absolute error ≤ max(10⁻¹⁵ in its SI unit, 10⁻¹⁰ × |expected|). The separately printed ngspice reference rows use 10⁻¹² absolute or 10⁻⁶ relative tolerance for console precision. These bounds apply to the stated cases only. Review the console and Playwright output on failure. A report from a previous run cannot certify a failed attempt.
+
 ## What a pass means
 
 Failure tests run a deliberately singular deck through the adapter independently of the editor’s preflight checks. Controlled process tests append diagnostics to real runs with valid raw files. Check both output streams, zero and nonzero exit codes, singular node and branch hints, convergence failures, aborts and ordinary progress. Require preserved evidence, no DC readings on failure and a clean retry in a separate folder. Test rejected uploads with real HTTP requests.

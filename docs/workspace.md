@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 28** adds [failure and convergence diagnostics](#diagnose-a-failed-run) for local DC runs. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 29** verifies the [two-layer divider before and after adding a bypass](../examples/README.md#verify-a-layer-2-bypass). [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 

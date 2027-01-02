@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a two-layer divider bypass example and a repeatable verification command. It checks hand-written ngspice inputs, a 3D wire edit, voltage and current probes, conservation laws, undo, reopening and rejection of a shorted source.
+
 - Added DC failure diagnostics, navigation to recognized singular nodes and source branches, and manual retry. Failed runs retain local evidence and withhold readings. Improved delivery of rejection statuses for in-flight workspace requests.
 
 - Added DC voltage and signed device current probes on the active layer in 3D and 2D. Pick directly on the drawing or choose from a target list. Unsolved conductors and ambiguous crossings have no automatic numeric reading.

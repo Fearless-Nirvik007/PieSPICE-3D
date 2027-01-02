@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 28 of 80.** Failed simulations now show diagnostic guidance, retained evidence and manual recovery actions.
+**Step 29 of 80.** Verified the ideal two-layer divider before and after a Layer 2 bypass.
 
 | Step | Completed work |
 | --- | --- |
@@ -32,6 +32,7 @@
 | 26 | Added revision checks for raw DC files, UUID mappings for conductors and devices, connected pin labels and a signed device table. |
 | 27 | Added read-only DC probes with active-layer picking, a keyboard-accessible target list, direction labels and stale-result clearing. |
 | 28 | Classified solver and convergence failures, added navigation to recognized targets, protected failed-run evidence and tested clean retries. |
+| 29 | Verified a two-layer divider, an explicit midpoint bypass, undo, reopening and a shorted-source control. Added a saved example and a repeatable command with local reports. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -99,4 +100,8 @@ Step 28 passed Ruff, strict TypeScript, 96/96 model tests, 56/56 solver and serv
 
 Ruff initially flagged a long line, corrected by formatting. An initial stress input exceeded the editor’s numeric limit and was rejected on import. The test used in-range values without changing the limit. The first full run passed 55/56 solver and service tests. Windows interrupted an HTTP rejection while data was still arriving. A larger payload reproduced 3 resets in 30 attempts. Initially draining the rejected body while holding the solver lock caused spurious busy responses. After moving the bounded discard outside the lock, all 150 requests returned the expected HTTP 415, including 120 larger uploads. The full rerun passed.
 
-**Next step upon request** — Step 29. Verify the two-layer divider and an edited connection.
+Step 29 passed Ruff, strict TypeScript, 96/96 model tests, 58/58 solver and service tests and 107/107 browser tests each in Chrome and Edge. The [focused verification](TESTING.md#two-layer-divider-verification) also passed both hand-written console cases and the browser workflow. The two-layer example gave 150 mV at the midpoint and −5 µA entering V1. Adding W7 from R1.2 to Via 2 on Layer 2 gave 0 V, −20 µA and the expected R2 bypass advisory. Moving the new wire’s start to the supply blocked submission. Undo restored the original revision and reopening the saved edit reproduced its changed revision.
+
+Across the five Windows ngspice 47 jobs in each browser, the largest absolute discrepancies including balance residuals were 1.39 × 10⁻¹⁷ V, 3.39 × 10⁻²¹ A and 5.30 × 10⁻²² W or less. The two separately written reference decks also agreed with the [hand calculations](PHYSICS.md#two-layer-divider-and-bypass) within console precision. Both paths use ngspice. This verifies the stated ideal DC cases only. No measured devices, parasitics or paper benchmarks were evaluated.
+
+**Next step upon request** — Step 30. Verify the same circuit in one layer.

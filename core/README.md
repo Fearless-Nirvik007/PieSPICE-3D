@@ -15,7 +15,7 @@ A solver job with `passed: false` includes a workspace-safe `message` and a `fai
 - `stage` identifies discovery, version check, DC execution (`dc`), result parsing (`results`) or a fixed reference (`equal` or `unequal`).
 - `code` distinguishes `missing_solver`, `launch_failed`, `invalid_version`, `timeout`, `nonzero_exit`, `solver_error`, `solver_warning`, `aborted`, `singular_matrix`, `convergence` and `invalid_output`.
 - `exit_code` records the process status for a diagnostic found at exit. Otherwise it is null. See the corresponding `process.json` for process evidence.
-- `target` is a recognized node or voltage source branch token from a singular matrix message, or null. Only the matching submitted drawing can resolve it.
+- `target` is a recognized node, voltage source branch or inductor branch token from a singular matrix message, or null. Only the matching submitted drawing can resolve it.
 
 See [failure handling](../docs/workspace.md#diagnose-a-failed-run) before interpreting records. A raw file can survive a failed job.
 
@@ -24,12 +24,12 @@ See [failure handling](../docs/workspace.md#diagnose-a-failed-run) before interp
 A successful `report.json` retains the original `readings` and a version 1 `mapping` for its `circuit_id` and `revision`. Load the same run’s `circuit.json` to look up names and units.
 
 - `voltage_by_id` maps terminal, junction, wire, via and anchored net UUIDs to the corresponding voltage vector key in `readings`. Ground components and all grounded members use the special string `"0"` for a constant zero volts. A missing entry means no mapped voltage. Never substitute zero for an absent value.
-- `devices` maps each resistor or voltage source UUID to ordered `terminal_ids`, signed `voltage_v`, signed `current_a` and `current_vector`. A null current vector denotes an ideal resistor current calculated from the drop. A source vector names its ngspice reading.
+- `devices` maps each two-pin device UUID to ordered `terminal_ids`, signed `voltage_v`, signed `current_a` and `current_vector`. A null vector indicates current calculated from the drop for a resistor or fixed at zero for an ideal DC capacitor. Sources and inductors name the signed ngspice current vector.
 - To recheck the raw file, pass its path, the corresponding validated circuit and its generated netlist to `core.dc_results.parse_dc_results`. The input and raw title must carry the same revision. Earlier runs without revision tags require a fresh solve. Do not mix files from different jobs.
 
 ## Circuit netlists
 
-Call `core.netlist.generate_netlist(circuit)` on a validated `Circuit`. It returns an immutable record with `text`, `revision`, `warnings`, non-ground device `nodes` and the immutable `node_by_id` pairs. Unsupported models, invalid device references and wiring errors raise `ModelError`. Device tokens use their R or V prefix followed by 1–23 ASCII letters, digits or underscores. The preview and core independently implement the [same numbering convention](../ARCHITECTURE.md#circuit-netlist). No solver is launched.
+Call `core.netlist.generate_netlist(circuit)` on a validated `Circuit`. It returns an immutable record with `text`, `revision`, `warnings`, non-ground device `nodes` and the immutable `node_by_id` pairs. Unsupported models, invalid device references and wiring errors raise `ModelError`. Device tokens use their R, C, L or V prefix followed by 1–23 ASCII letters, digits or underscores. The preview and core independently implement the [same numbering convention](../ARCHITECTURE.md#circuit-netlist). No solver is launched.
 
 ## Build and revise a circuit
 

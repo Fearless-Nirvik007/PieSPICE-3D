@@ -51,6 +51,41 @@ test.describe("local solver workspace", () => {
     }
   }
 
+  test("two-layer LC divider shows signed branch vectors and ideal DC probe methods", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/two-layer-lc-divider.piespice.json");
+      await expect(page.locator(".inductor")).toHaveCount(1);
+      await page.locator("#netlist").click();
+      expect(await page.locator("#netlist-text").textContent()).toBe([
+        "* PieSPICE 3D", "C1 N1 0 0.000001", "L1 N2 N3 0.001",
+        "R1 N3 N1 10000", "R2 N1 0 30000", "V1 N2 0 DC 0.2", ".end", "",
+      ].join("\n"));
+      await button(page, "Run").click();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(5);
+      await expect(rows.nth(3).locator("td")).toHaveText(["I(L1)", "5 µA", "Into pin 1", "L1.1 · L1.2"]);
+      await button(page, "Devices").click();
+      await expect(rows.nth(0).locator("td")).toHaveText(["C1", "150 mV", "0 A", "1 → 2 · DC open"]);
+      await expect(rows.nth(1).locator("td")).toHaveText(["L1", "0 V", "5 µA", "1 → 2 · ngspice"]);
+      await button(page, "Probe").click();
+      await page.locator("#probe-target").selectOption({ label: "I · C1" });
+      await expect(page.locator("#probe-reading")).toHaveText("0 A 1 → 2 · DC open");
+      await button(page, "3D stack").click();
+      await page.locator("#probe-target").selectOption({ label: "I · L1" });
+      await expect(page.locator("#probe-reading")).toHaveText("5 µA 1 → 2 · ngspice");
+      await page.locator("#probe-done").click();
+      await page.locator("#object-list").selectOption("L1");
+      await page.locator("#grid").press("e");
+      await page.locator("#component-value").fill("10 mH");
+      await button(page, "Apply changes").click();
+      await expect(button(page, "Probe")).toBeDisabled();
+      await expect(rows).toHaveCount(0);
+    } finally {
+      await stop();
+    }
+  });
+
   test("Simulate checks the executable without submitting the open drawing or changing results", async ({ page }) => {
     const stop = await start(page);
     try {

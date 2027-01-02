@@ -30,7 +30,7 @@ export function validFailure(failure: SolverFailure) {
   return failure && ["discovery", "version", "dc", "results"].includes(failure.stage) &&
     headings.has(failure.code) && (failure.exit_code === null || Number.isInteger(failure.exit_code)) &&
     (failure.target === null || (typeof failure.target === "string" &&
-      /^(N[1-9][0-9]{0,8}|V[A-Z0-9_]{1,23}#BRANCH)$/.test(failure.target)));
+      /^(N[1-9][0-9]{0,8}|[VL][A-Z0-9_]{1,23}#BRANCH)$/.test(failure.target)));
 }
 
 export function failureTitle(failure: SolverFailure) {
@@ -48,7 +48,8 @@ function findPin(items: WorkspaceObjects, target: string) {
   const snapshot = items.snapshot();
   const { parts, names, byPin } = numberNodes(snapshot, extractNodes(snapshot));
   for (const part of parts) {
-    if (part.kind === definitions.source.kind && part.reference.toUpperCase() + "#BRANCH" === target) {
+    if ((part.kind === definitions.source.kind || part.kind === definitions.inductor.kind) &&
+        part.reference.toUpperCase() + "#BRANCH" === target) {
       return part.terminals[0].id;
     }
     for (const pin of part.terminals) {

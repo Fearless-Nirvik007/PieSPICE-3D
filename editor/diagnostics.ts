@@ -6,7 +6,7 @@ type Snapshot = ReturnType<WorkspaceObjects["snapshot"]>;
 export type Diagnostic = {
   severity: "error" | "warning";
   code: "no_devices" | "missing_ground" | "floating_island" | "shorted_source" |
-    "redundant_source" | "source_loop" | "bypassed_resistor" | "open_pin" |
+    "shorted_inductor" | "bypassed_capacitor" | "redundant_source" | "source_loop" | "bypassed_resistor" | "open_pin" |
     "unused_net" | "unused_contact" | "dangling_junction";
   endpoint_ids: string[];
 };
@@ -41,20 +41,26 @@ export function checkCircuit(snapshot: Snapshot, nodes = extractNodes(snapshot))
   });
   const reference = nodes.findIndex(node => node.is_ground);
   const dc = groups(nodes.length);
-  const sources = groups(nodes.length);
+  const constraints = groups(nodes.length);
   for (const part of [...snapshot.components].sort((a, b) => compare(a.id, b.id))) {
     if (part.kind === definitions.ground.kind) continue;
     const ends = part.terminals.map(pin => pin.id).sort();
     const [a, b] = ends.map(id => owner.get(id)!);
-    dc.join(a, b);
     for (const id of ends) pins[owner.get(id)!].push(id);
+    if (part.kind === definitions.capacitor.kind) {
+      if (a === b) issues.push({ severity: "warning", code: "bypassed_capacitor", endpoint_ids: ends });
+      continue;
+    }
+    dc.join(a, b);
     if (part.kind === definitions.resistor.kind) {
       if (a === b) issues.push({ severity: "warning", code: "bypassed_resistor", endpoint_ids: ends });
-    } else if (part.kind === definitions.source.kind) {
-      if (a === b) {
+    } else if (part.kind === definitions.source.kind || part.kind === definitions.inductor.kind) {
+      if (a === b && part.kind === definitions.inductor.kind) {
+        issues.push({ severity: "error", code: "shorted_inductor", endpoint_ids: ends });
+      } else if (a === b) {
         const code = part.parameters[0].value_si === 0 ? "redundant_source" : "shorted_source";
         issues.push({ severity: "error", code, endpoint_ids: ends });
-      } else if (!sources.join(a, b)) {
+      } else if (!constraints.join(a, b)) {
         issues.push({ severity: "error", code: "source_loop", endpoint_ids: ends });
       }
     } else throw new Error("Unsupported device kind");

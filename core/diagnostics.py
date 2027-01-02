@@ -25,7 +25,7 @@ def check_circuit(circuit: Circuit) -> tuple[Diagnostic, ...]:
     issues: list[Diagnostic] = []
     neighbors: dict[int, set[int]] = defaultdict(set)
     pins: dict[int, list[str]] = defaultdict(list)
-    # Only ideal sources constrain voltage differences. Track their forest
+    # Ideal sources and inductors constrain DC voltages. Track their forest
     # separately so a loop containing a resistor never triggers this rule.
     parents = list(range(len(nodes)))
 
@@ -40,15 +40,21 @@ def check_circuit(circuit: Circuit) -> tuple[Diagnostic, ...]:
             continue
         ends = tuple(sorted(t.id for t in part.terminals))
         a, b = (owner[t] for t in ends)
-        neighbors[a].add(b)
-        neighbors[b].add(a)
         for pin in ends:
             pins[owner[pin]].append(pin)
+        if part.kind == "builtin.capacitor.v1":
+            if a == b:
+                issues.append(Diagnostic("warning", "bypassed_capacitor", ends))
+            continue  # Neither plate provides a DC path to the other.
+        neighbors[a].add(b)
+        neighbors[b].add(a)
         if part.kind == "builtin.resistor.v1":
             if a == b:
                 issues.append(Diagnostic("warning", "bypassed_resistor", ends))
-        elif part.kind == "builtin.dc_voltage.v1":
-            if a == b:
+        elif part.kind in ("builtin.dc_voltage.v1", "builtin.inductor.v1"):
+            if a == b and part.kind == "builtin.inductor.v1":
+                issues.append(Diagnostic("error", "shorted_inductor", ends))
+            elif a == b:
                 code = "shorted_source" if part.parameters[0].value_si else "redundant_source"
                 issues.append(Diagnostic("error", code, ends))
             elif root(a) == root(b):

@@ -1,5 +1,9 @@
 # Examples
 
+## Two-layer LC divider
+
+Open [two-layer-lc-divider.piespice.json](two-layer-lc-divider.piespice.json) in the local workspace. The supply and ground are on Layer 1. On Layer 2, L1 connects Via 1 to R1 and C1 bridges R2. Switch to **3D stack** to see both vias. Run the DC operating point and compare **Results → Devices** with the [calculation](../PHYSICS.md#ideal-capacitor-and-inductor-at-dc). Expect 5 µA through L1 and 150 mV across C1. The exported deck preserves 1 mH and 1 µF for the two devices.
+
 ## Two-layer voltage divider
 
 Open [two-layer-divider.piespice.json](two-layer-divider.piespice.json) using **File → Open project**. This file was saved from the editor. It illustrates a [two-layer drawing](../docs/workspace.md#try-a-two-layer-drawing) and file exchange.

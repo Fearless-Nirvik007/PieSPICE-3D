@@ -33,7 +33,7 @@ class SolverError(Exception):
 _SINGULAR = re.compile(r"(?<!non-)\bsingular\s+matrix\b", re.I)
 _TARGET = re.compile(
     r"\bsingular\s+matrix[^\r\n]*?\bcheck node\s+"
-    r"(n[1-9][0-9]{0,8}|v[a-z0-9_]{1,23}#branch)(?=\s|$)",
+    r"(n[1-9][0-9]{0,8}|[vl][a-z0-9_]{1,23}#branch)(?=\s|$)",
     re.I | re.ASCII,
 )
 _CONVERGENCE = re.compile(
@@ -61,7 +61,7 @@ def check_process(output: str, exit_code: int) -> None:
         detail = f" at {target}" if target else ""
         raise SolverError(
             f"ngspice reported a singular matrix{detail}. Check DC paths to ground, "
-            "ideal source loops and extreme resistance ratios.",
+            "ideal voltage source or inductor loops and extreme resistance ratios.",
             "singular_matrix",
             target=target,
             exit_code=exit_code,

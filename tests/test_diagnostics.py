@@ -14,6 +14,8 @@ TOP = Layer(name="Top", z=5)
 
 def device(name, value=1, layer=BASE):
     kind, parameters = {
+        "C": ("capacitor", {"capacitance": value}),
+        "L": ("inductor", {"inductance": value}),
         "R": ("resistor", {"resistance": value}),
         "V": ("dc_voltage", {"dc": value}),
         "G": ("ground", {}),
@@ -58,6 +60,8 @@ def test_disconnected_ground_and_multiple_islands_even_at_identical_coordinates(
 @pytest.mark.parametrize(
     ("name", "value", "severity", "code"),
     [
+        ("C1", 1e-6, "warning", "bypassed_capacitor"),
+        ("L1", 1e-3, "error", "shorted_inductor"),
         ("R1", 1000, "warning", "bypassed_resistor"),
         ("V1", -0.2, "error", "shorted_source"),
         ("V1", 1e-15, "error", "shorted_source"),
@@ -135,3 +139,29 @@ def test_two_layer_return_path_and_unused_conductors():
         "unused_net",
     ]
     assert codes(replace(cut, wires=cut.wires[:-1])) == ["open_pin", "open_pin", "unused_net"]
+
+
+def test_capacitor_is_not_a_dc_reference_even_with_every_pin_wired():
+    c, r, g = device("C1"), device("R1"), device("GND1")
+    a, b = c.terminals
+    x, y = r.terminals
+    model = Circuit(
+        layers=(BASE,),
+        components=(c, r, g),
+        wires=(wire(a, g.terminals[0]), wire(b, x), wire(b, y)),
+    )
+    assert codes(model) == ["floating_island", "bypassed_resistor"]
+    assert check_circuit(model)[0].endpoint_ids == tuple(sorted([b.id, x.id, y.id]))
+
+
+@pytest.mark.parametrize("parallel", ["V1", "L2", "R1", "C1"])
+def test_inductor_closes_ideal_dc_loops(parallel):
+    coil, part, g = device("L1"), device(parallel), device("GND1")
+    a, b = coil.terminals
+    c, d = part.terminals
+    model = Circuit(
+        layers=(BASE,),
+        components=(coil, part, g),
+        wires=(wire(a, c), wire(b, d), wire(b, g.terminals[0])),
+    )
+    assert codes(model) == (["source_loop"] if parallel in {"V1", "L2"} else [])

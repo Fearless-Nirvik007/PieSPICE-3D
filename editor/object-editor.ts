@@ -170,7 +170,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
       note.textContent = attached.length ? attached.map(w => w.name + " · " + wireLabel(w)).join("\n") :
         selected.type === "source" ? "V(+) − V(−) sets the DC voltage. Both pins are unconnected." :
         selected.type === "ground" ? "Shared reference node 0 · No local wires." :
-        selected.type === "resistor" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
+        selected.type !== "marker" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
     } else note.textContent = tool === "wire" ? "Pick two endpoints. Use empty points for bends." :
       tool === "junction" ? "Pick a wire or an empty grid point." : "Select an object to inspect it.";
     for (const control of viaButtons) {
@@ -469,7 +469,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     },
     contents() {
       const active = items.active;
-      const counts = ["marker", "resistor", "source", "ground", "junction"].map(type => {
+      const counts = ["marker", "resistor", "capacitor", "inductor", "source", "ground", "junction"].map(type => {
         const n = active.filter(item => item.type === type).length;
         const label = type === "ground" ? "ground reference" : type === "source" ? "voltage source" : type;
         return n ? n + " " + label + (n === 1 ? "" : "s") : "";

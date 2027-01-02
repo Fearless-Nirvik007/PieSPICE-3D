@@ -1,3 +1,4 @@
+import { definitions } from "./components";
 import { checkedResults, requestDigest, type DCReport } from "./dc-results";
 import { failureActions, failureRecord, failureTitle, validFailure, type Locate } from "./solver-failure";
 import { checkCircuit } from "./diagnostics";
@@ -13,8 +14,11 @@ export function measurement(value: number, unit: string) {
 
 export type CheckedDC = ReturnType<typeof checkedResults>;
 
-export function currentDirection(source: boolean) {
-  return source ? "+ → − · ngspice" : "1 → 2 · Ohm’s law";
+export function currentDirection(kind: string) {
+  if (kind === definitions.source.kind) return "+ → − · ngspice";
+  if (kind === definitions.inductor.kind) return "1 → 2 · ngspice";
+  if (kind === definitions.capacitor.kind) return "1 → 2 · DC open";
+  return "1 → 2 · Ohm’s law";
 }
 
 function readingsTable(data: CheckedDC) {
@@ -59,7 +63,7 @@ function readingsTable(data: CheckedDC) {
         label.title = "Component ID · " + part.id;
         reading(row, part.voltage_v, "V");
         reading(row, part.current_a, "A");
-        row.insertCell().textContent = currentDirection(!!part.current_vector);
+        row.insertCell().textContent = currentDirection(part.kind);
       }
     } else {
       for (const { name, value, pins } of data.rows) {
@@ -67,7 +71,7 @@ function readingsTable(data: CheckedDC) {
         const voltage = name.startsWith("v(");
         row.insertCell().textContent = name.toUpperCase();
         reading(row, value, voltage ? "V" : "A");
-        row.insertCell().textContent = voltage ? "Ground (0)" : "Into source (+)";
+        row.insertCell().textContent = voltage ? "Ground (0)" : name.startsWith("i(l") ? "Into pin 1" : "Into source (+)";
         row.insertCell().textContent = pins.join(" · ");
       }
     }

@@ -27,6 +27,12 @@ npm ci --ignore-scripts
 npm run check
 ```
 
+## Capacitor and inductor checks
+
+The full suite includes the [two-layer LC project](examples/two-layer-lc-divider.piespice.json). For a focused rerun, use `python -m pytest tests/test_operating_point.py -k lc_divider` and `npm run test:browser -- -g "LC |capacitor|capacitance"` with the same environment. Check the exported SI values explicitly because ideal DC readings alone cannot establish capacitance or inductance.
+
+The solver tests check both inductor orientations against [hand calculations](PHYSICS.md#ideal-capacitor-and-inductor-at-dc) with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in SI units. A wrong branch name must fail. Browser checks cover the catalog, placement, rejected input, undo and redo, project identity, DC checks, device and vector tables, both probe methods and invalidation after editing. The model suite covers bypassed plates, shorted inductors, floating networks and parallel branches with and without a unique DC solution.
+
 <a id="two-layer-divider-verification"></a>
 
 ## One-layer and two-layer divider verification

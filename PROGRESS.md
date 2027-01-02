@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 30 of 80.** Verified the one-layer divider against the two-layer stack, both in series and with R2 bypassed.
+**Step 31 of 80.** Added ideal capacitors and inductors to the 3D stack and planar editor, project files, netlists, DC checks, results and probes.
 
 | Step | Completed work |
 | --- | --- |
@@ -34,6 +34,7 @@
 | 28 | Classified solver and convergence failures, added navigation to recognized targets, protected failed-run evidence and tested clean retries. |
 | 29 | Verified a two-layer divider, an explicit midpoint bypass, undo, reopening and a shorted-source control. Added a saved example and a repeatable command with local reports. |
 | 30 | Drew and saved single-layer examples with direct wires. Compared both topologies against hand calculations, separate console inputs and fresh two-layer simulations. |
+| 31 | Added capacitors and inductors. Verified a two-layer LC divider with ngspice and checked signed current after reversing the inductor leads. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -111,4 +112,8 @@ Each Windows ngspice 47 comparison report showed zero differences at the returne
 
 The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53275846069) passed both divider workflows and 107/108 browser tests. An existing mouse probe test received a null bounding box for a resistor terminal after switching to 2D. A redraw can replace the selected SVG child between lookup and measurement. The test now queries and measures the current target together from the persistent projection. It passed 12/12 repeated local checks using software rendering. Probe behavior, expected readings and tolerances are unchanged.
 
-**Next step upon request** — Step 31. Add capacitors and inductors.
+Step 31 passed Ruff, strict TypeScript, 105/105 model tests, 63/63 solver and service tests and 113/113 browser tests in each of Chrome and Edge. The [LC divider](examples/two-layer-lc-divider.piespice.json) was wired and saved in the editor. Windows ngspice 47 gave 150 mV across C1 and 5 µA through L1 at zero drop. C1 current is zero by the steady DC model. Reversing L1 gave −5 µA. A corrupted branch name was rejected. Both netlist generators preserved 1 µF and 1 mH. The tests cover ideal DC behavior only. Transient, AC and measured-device validation remain pending.
+
+An initial screenshot script looked for a button named “3D” and timed out after the successful solve. Using the displayed “3D stack” label completed the check. At low zoom labels can overlap, so the saved example opens zoomed in on Layer 2.
+
+**Next step upon request** — Step 32. Add current and controlled sources.

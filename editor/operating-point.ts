@@ -6,14 +6,10 @@ import { checkedResults, requestDigest, type DCReport } from "./dc-results";
 import { failureActions, failureRecord, failureTitle, validFailure, type Locate } from "./solver-failure";
 import { checkCircuit } from "./diagnostics";
 import type { WorkspaceObjects } from "./objects";
+import { measurement, voltageGain } from "./readings";
+import { waveforms } from "./waveforms";
 
-export function measurement(value: number, unit: string) {
-  const magnitude = Math.abs(value);
-  for (const [scale, prefix] of [[1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"], [1e-12, "p"]] as const) {
-    if (magnitude >= scale) return Number((value / scale).toPrecision(9)) + " " + prefix + unit;
-  }
-  return Number(value.toPrecision(9)) + " " + unit;
-}
+export { measurement };
 
 export type CheckedDC = ReturnType<typeof checkedResults>[number];
 
@@ -54,6 +50,7 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
     picker.selectedIndex = index;
     data = points[index];
     updateProbes(data);
+    if (view === 3) return plot!.move(index);
     if (view !== 2) return render(view);
     table.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
     table.tBodies[0].rows[index].querySelector("button")!.setAttribute("aria-pressed", "true");
@@ -73,14 +70,22 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
       select(picker.selectedIndex);
       if (view === 2) table.tBodies[0].rows[picker.selectedIndex].scrollIntoView({ block: "nearest" });
     };
-    device.onchange = () => render(2);
+    device.onchange = () => {
+      changedDevice = true;
+      render(2);
+    };
   }
   const table = document.createElement("table");
+  let changedDevice = false;
+  const plot = grid ? waveforms(points, grid, tools, device, select) : undefined;
+  const output = document.createElement("div");
+  if (timed || ac) output.className = "time-data";
+  output.append(table);
   const controls = document.createElement("div");
   controls.className = "dc-views";
   controls.setAttribute("role", "group");
   controls.setAttribute("aria-label", ac ? "AC result view" : timed ? "Transient result view" : "DC result view");
-  const buttons = (grid ? ["SPICE", "Devices", ac ? "Frequency" : timed ? "Time" : "Sweep"] : ["SPICE", "Devices"]).map((title, index) => {
+  const buttons = (grid ? ["SPICE", "Devices", ac ? "Frequency" : timed ? "Time" : "Sweep", "Waveforms"] : ["SPICE", "Devices"]).map((title, index) => {
     const button = document.createElement("button");
     button.textContent = title;
     button.onclick = () => render(index);
@@ -106,7 +111,18 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
     const sweep = view === 2;
     device.hidden = !sweep;
     buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === view)));
-    if ((timed || ac) && table.parentElement) table.parentElement.scrollTop = 0;
+    output.hidden = view === 3;
+    if (view === 3) {
+      plot!.show(picker.selectedIndex, changedDevice);
+      changedDevice = false;
+      return;
+    }
+    const fromWaveform = plot && !plot.host.hidden;
+    if (fromWaveform) {
+      plot.hide();
+      output.before(tools);
+    }
+    output.scrollTop = 0;
     table.replaceChildren();
     table.classList.toggle("sweep-table", sweep);
     table.classList.toggle("devices", devices);
@@ -138,12 +154,13 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
         reading(row, part.voltage_v, "V", angles?.v);
         reading(row, part.current_a, "A", angles?.i);
         if (gain) {
-          const db = 20 * (Math.log10(part.voltage_v) - Math.log10(grid.spec.magnitude));
+          const db = voltageGain(part.voltage_v, grid.spec.magnitude);
           const cell = row.insertCell();
           cell.textContent = Number.isFinite(db) ? String(Number(db.toFixed(6))) : "−∞";
           cell.title = "Voltage magnitude across " + part.reference + " relative to " + grid.reference;
         }
       }
+      if (fromWaveform) body.rows[picker.selectedIndex].scrollIntoView({ block: "nearest" });
     } else if (devices) {
       for (const part of data.devices) {
         const row = body.insertRow();
@@ -169,13 +186,8 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
     }
   }
   render(view);
-  if (timed || ac) {
-    const scroll = document.createElement("div");
-    scroll.className = "time-data";
-    scroll.append(table);
-    return [controls, tools, scroll];
-  }
-  return grid ? [controls, tools, table] : [controls, table];
+  const content = plot ? [tools, output, plot.host] : [table];
+  return { controls, content, dispose: plot?.hide };
 }
 
 export function installOperatingPoint(
@@ -186,10 +198,13 @@ export function installOperatingPoint(
 ) {
   const results = document.getElementById("results-view")!;
   let submitted: string | undefined;
+  let disposePlot: (() => void) | undefined;
   const analysis = installAnalysis(items, play, run);
   play.title = session ? "Run DC operating point (.op) on all layers" : "Open Start-PieSPICE.cmd to simulate";
 
   function message(state: string, title: string, detail: string) {
+    disposePlot?.();
+    disposePlot = undefined;
     results.dataset.state = state;
     const heading = document.createElement("strong");
     heading.textContent = title;
@@ -305,9 +320,10 @@ export function installOperatingPoint(
       const pulse = ac ? grid.reference + " · " + grid.spec.magnitude + (grid.reference[0].toUpperCase() === "V" ? " V " : " A ") + phaseLabel(grid.spec.phase_deg) + " · " : timed && grid.reference ? grid.reference + " pulse · " : "";
       const drive = (ac || timed) && grid.drive ? grid.reference + " " + grid.drive + " · " : "";
       message(count ? "warning" : "ready", title, pulse + note);
-      const [controls, ...tables] = readingsTable(checked, updateProbes, grid);
-      results.prepend(controls);
-      results.append(...tables);
+      const view = readingsTable(checked, updateProbes, grid);
+      disposePlot = view.dispose;
+      results.prepend(view.controls);
+      results.append(...view.content);
       results.scrollTop = 0;
       updateProbes(checked[0]);
       const execution = data.analysis === ".ac" && data.executed !== data.command ?

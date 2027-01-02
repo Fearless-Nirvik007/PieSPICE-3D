@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 36 of 80.** Added small-signal AC analysis, frequency tables and probes for both views.
+**Step 37 of 80.** Added interactive waveforms for transient, DC sweep and AC results.
 
 | Step | Completed work |
 | --- | --- |
@@ -40,6 +40,7 @@
 | 34 | Ran ascending and descending sweeps across layers. Verified grids, signed source and device readings, per-point probes and agreement with separate operating points. |
 | 35 | Added graphical and text transient settings. Verified finite-slope RC and RL responses, pulsed current controls and signed probes. |
 | 36 | Added graphical and directive AC sweeps. Checked complex RC and RL responses, phased drives, signed currents and cutoff gain. |
+| 37 | Added two-trace plots, zoom, reference measurements and a cursor shared with tables and probes. Verified the plotted RC samples against ngspice. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -143,4 +144,8 @@ Initial testing exposed an early `.end` and rejected ngspice's `grid=3` metadata
 
 The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53297318205) passed 146/161 solver and service tests and 131/134 browser tests. ngspice 42 emitted a nonzero unused field on the real frequency axis. The [reader](ARCHITECTURE.md#ac-analysis) now checks the physical frequency against the grid and requires a finite numeric pair while ignoring the unused value. Both parts of every voltage and current remain mandatory. Added regression checks for axis padding and partial decade sweeps across solver versions.
 
-**Next step upon request** — Step 37. Display interactive waveforms.
+Step 37 passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and service tests and 138/138 browser tests in each of Chrome and Edge. The [waveform checks](TESTING.md#waveform-checks) cover adaptive timing, descending DC sweeps, log frequencies, phase wrapping, the single-point RC cutoff, undefined phase, input methods, probe synchronization and stale clearing.
+
+In the [two-layer RC walkthrough](docs/workspace.md#inspect-waveforms) with Windows ngspice 47 and a 1440 × 1000 Chrome viewport, all 423 plotted samples matched the checked data. Converting SVG coordinates back to time and voltage gave maximum absolute differences below 2e−18 s and 3e−16 V before rasterization. These are display transformation checks only. Accuracy between samples and agreement with measured devices remain unverified. The viewer supports two traces of one quantity, using session-only settings.
+
+**Next step upon request** — Step 38. Sweep parameters.

@@ -6,7 +6,7 @@ The planned application runs locally. The editor uses TypeScript, Three.js and V
 
 1. The editor places devices, terminals, conductors and vias with stable identifiers. Spatial position alone never defines an electrical connection.
 2. The circuit model records named nets, explicit connections, device orientation, layers and SI quantities in versioned project data.
-3. The local Python service runs installation checks, DC operating points, DC source sweeps and transient analyses. The editor and Python core generate circuit descriptions independently. The service validates structured circuit data and regenerates its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
+3. The local Python service runs installation checks, DC operating points, DC source sweeps, transient and AC analyses. The editor and Python core generate circuit descriptions independently. The service validates structured circuit data and regenerates its own solver input. Run ngspice in an isolated job directory with explicit arguments, logs and a timeout.
 4. Match signed results to component IDs and the circuit revision. Reject missing outputs and mark results stale after electrical changes. Planar and 3D views share the same data.
 
 ## Circuit model
@@ -153,6 +153,12 @@ Transient samples have an adaptive time axis. The [reader](core/dc_results.py) e
 The [AC form](editor/ac.ts) and `.ac` text produce one structured request. The [solver planner](core/ac.py) validates the selected source UUID, excitation, frequency grid and sample budget. The private deck keeps the drawn DC bias, adds the selected AC excitation and inserts ideal series current sensors where required. Explicit `.save` lines exclude internal sensor nodes. The title binds the circuit revision, requested sweep, source reference, magnitude and phase.
 
 The [reader](core/dc_results.py) requires one complex AC plot and checks every frequency, vector and input phasor. The [AC solver](https://github.com/imr/ngspice/blob/ngspice-42/src/spicelib/analysis/cktacdum.c#L26-L39) sets a real frequency and the [batch writer](https://github.com/imr/ngspice/blob/ngspice-42/src/frontend/outitf.c#L616-L623) emits a complex pair. Require two finite numeric fields, using only the first for the frequency axis. For voltages and currents the reader maps the real and imaginary parts separately to the same stable circuit IDs. The [editor](editor/dc-results.ts) checks each mapping and the excitation again before combining the parts into magnitudes and angles. Device voltage differences and controlled-source equations use signed components before conversion to polar form. Tables and probes share the selected sample. The circuit file and exported netlist are unchanged.
+
+## Interactive waveforms
+
+The [waveform controls](editor/waveforms.ts) receive a single verified series and a callback for selecting a sample. Device UUIDs identify menu items and resolve to the same checked device order at each point. Voltage vectors identify nodes within one result only. The sample picker, plot, tables and probe share one index. The [reading helpers](editor/readings.ts) keep SI formatting and voltage gain consistent with the tables.
+
+The [SVG renderer](editor/wave-plot.ts) projects the real analysis coordinates into the current chart width, preserving adaptive spacing and descending sweeps. It draws every selected sample in the visible interval and searches the projected coordinates for the nearest sample. Cursor movement updates only the markers and readouts while the view is unchanged. Zoom, resizing and quantity changes redraw the affected plot. The expanded dialog reuses the same panel. Hiding the view or replacing results disconnects the resize observer. The viewer makes no network requests and stores no project or solver data on disk.
 
 ## Planned simulation controls
 

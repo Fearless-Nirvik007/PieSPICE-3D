@@ -864,6 +864,208 @@ test.describe("local solver workspace", () => {
     }
   });
 
+  async function plotRC(page: Page) {
+    await page.locator("#open-project").setInputFiles("examples/two-layer-rc-pulse.piespice.json");
+    await expect(page.locator(".capacitor")).toHaveCount(1);
+  }
+  const quantity = (page: Page) => page.getByLabel("Waveform quantity");
+  const chart = (page: Page) => page.getByRole("slider", { name: "Waveform cursor" });
+  const legend = (page: Page) => page.locator(".wave-legend");
+
+  test("Waveforms use every native time coordinate and share the sample with probes and tables", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await plotRC(page);
+      await openTransient(page);
+      await page.locator("#tran-command").fill(".tran 20u 8m");
+      await page.locator("#pulse-source").selectOption({ index: 1 });
+      await page.locator("#pulse-command").fill("PULSE(0 1 1m 100u 100u 3m 10m)");
+      let jobs = 0;
+      page.on("request", req => { if (req.url().includes("/ngspice/")) jobs++; });
+      const response = page.waitForResponse("**/ngspice/tran");
+      await button(page, "Run transient").click();
+      const data = await (await response).json();
+      await button(page, "Waveforms").click();
+      await page.getByLabel("Compare trace").selectOption({ label: "V1 · voltage" });
+      await expect(legend(page)).toContainText("V(C1) 0 V");
+      await expect(legend(page)).toContainText("V(V1) 0 V");
+      await expect(chart(page).locator(".wave-series path")).toHaveCount(2);
+      const geometry = await chart(page).evaluate(svg => {
+        const path = svg.querySelector(".series-0 path")!.getAttribute("d")!;
+        const coords = path.slice(1).split("L").map(v => v.split(" ").map(Number));
+        const grid = svg.querySelector("rect")!;
+        const tick = (value: string) => {
+          const label = Array.from(svg.querySelectorAll("text")).find(t => t.textContent === value)!;
+          return Number(label.previousElementSibling!.getAttribute("y1"));
+        };
+        return { coords, zero: tick("0 V"), one: tick("1 V"),
+          x: Number(grid.getAttribute("x")), w: Number(grid.getAttribute("width")) };
+      });
+      expect(geometry.coords).toHaveLength(data.points.length);
+      const maxError = Math.max(...geometry.coords.map(([x], i) =>
+        Math.abs((x - geometry.x) / geometry.w - data.points[i].time_s / 0.008)));
+      expect(maxError).toBeLessThan(1e-10);
+      const capacitor = data.points[0].mapping.devices;
+      const id = await page.getByLabel("Primary trace").inputValue();
+      expect(capacitor[id].voltage_v).toBe(0);
+      const voltageError = Math.max(...geometry.coords.map(([, y], i) =>
+        Math.abs((y - geometry.zero) / (geometry.one - geometry.zero) - data.points[i].mapping.devices[id].voltage_v)));
+      expect(voltageError).toBeLessThan(1e-10);
+      await button(page, "Set reference").click();
+      await button(page, "2D layer").click();
+      await page.locator("#plan-layer").selectOption("2");
+      await button(page, "Probe").click();
+      await page.locator("#probe-target").selectOption({ label: "V · C1.1" });
+      const index = data.points.findIndex((p: { time_s: number }) => p.time_s >= 0.002);
+      await page.getByLabel("Time sample", { exact: true }).selectOption({ index });
+      const reading = await page.locator("#probe-reading strong").innerText();
+      expect(reading).toMatch(/^6\d\d.*mV$/);
+      await expect(legend(page).locator(".series-0")).toHaveText("V(C1) " + reading + " · Δ " + reading);
+      await expect(chart(page)).toHaveAttribute("aria-valuenow", String(index + 1));
+      await button(page, "Zoom in waveform").click();
+      await expect(button(page, "Fit waveform")).toBeEnabled();
+      await button(page, "Expand waveforms").click();
+      await expect(page.getByRole("dialog", { name: "Expanded waveforms" })).toBeVisible();
+      await chart(page).press("End");
+      await expect(chart(page)).toHaveAttribute("aria-valuenow", String(data.points.length));
+      await page.keyboard.press("Escape");
+      await expect(button(page, "Expand waveforms")).toBeVisible();
+      await button(page, "Fit waveform").click();
+      await button(page, "Clear reference").click();
+      await expect(legend(page)).not.toContainText("Δ");
+      await button(page, "Time").click();
+      await expect(button(page, "Inspect point " + data.points.length)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#results-view tbody tr").last().locator("td").nth(2))
+        .toHaveText(await page.locator("#probe-reading strong").innerText());
+      await page.locator("#probe-done").click();
+      await expect(page.locator("#unsaved")).toBeHidden();
+      expect(jobs).toBe(1);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("Waveforms inspect signed DC currents, ground-referenced nodes, drag and stale clearing", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await load(page);
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view tbody tr")).toHaveCount(3);
+      await expect(button(page, "Waveforms")).toHaveCount(0);
+      await openSweep(page);
+      await page.locator("#sweep-command").fill(".dc V1 0.2 -0.2 -0.1");
+      await button(page, "Run sweep").click();
+      await button(page, "Waveforms").click();
+      await quantity(page).selectOption("i");
+      await expect(legend(page)).toHaveText("I(V1) -5 µA");
+      await button(page, "Set reference").click();
+      const plot = chart(page);
+      await plot.scrollIntoViewIfNeeded();
+      const box = (await plot.locator(".wave-grid rect").boundingBox())!;
+      await page.mouse.move(box.x, box.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width, box.y + 12, { steps: 5 });
+      await page.mouse.up();
+      await expect(legend(page)).toContainText("I(V1) 5 µA · Δ 10 µA");
+      await expect(legend(page)).toContainText("From #1 · Δ -400 mV");
+      await plot.press("ArrowLeft");
+      await expect(plot).toHaveAttribute("aria-valuenow", "4");
+      await button(page, "Clear reference").click();
+      await quantity(page).selectOption("v");
+      const node = page.getByLabel("Primary trace").locator("option").filter({ hasText: "R2.1" });
+      await page.getByLabel("Primary trace").selectOption((await node.getAttribute("value"))!);
+      await expect(legend(page)).toHaveText(/V\(N\d+\)\s+-75 mV/);
+      await button(page, "Devices").click();
+      await expect(page.locator("#results-view tbody tr").nth(1)).toContainText("-75 mV");
+      await button(page, "Waveforms").click();
+      await expect(plot).toHaveAttribute("aria-valuenow", "4");
+      await editSource(page);
+      await expect(page.locator("#results-view")).toContainText("Circuit changed");
+      await expect(page.locator(".wave-host")).toHaveCount(0);
+      await expect(button(page, "Probe")).toBeDisabled();
+    } finally {
+      await stop();
+    }
+  });
+
+  test("Waveforms check logarithmic spacing, RC gain and phase, single samples and failed retries", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await plotRC(page);
+      await openAC(page);
+      await page.locator("#ac-command").fill(".ac dec 1 1 10k");
+      await page.locator("#ac-phase").fill("-150");
+      await button(page, "Run AC").click();
+      await button(page, "Waveforms").click();
+      const plot = chart(page);
+      const dots = plot.locator(".wave-series circle");
+      await expect(dots).toHaveCount(5);
+      const x = await dots.evaluateAll(items => items.map(dot => Number(dot.getAttribute("cx"))));
+      for (let i = 1; i < x.length; i++) expect(x[i] - x[i-1]).toBeCloseTo((x[4] - x[0]) / 4, 7);
+      await expect(plot).toContainText("10 kHz");
+      await quantity(page).selectOption("v-phase");
+      // Crossing −180° must begin a new path segment.
+      await expect(plot.locator(".wave-series path")).toHaveAttribute("d", /^M.+M/);
+      await button(page, "Analysis settings").click();
+      await page.locator("#ac-phase").fill("0");
+      await page.locator("#ac-command").fill(".ac lin 1 159.15494309189535 159.15494309189535");
+      await button(page, "Run AC").click();
+      await button(page, "Waveforms").click();
+      await expect(dots).toHaveCount(1);
+      await expect(button(page, "Zoom in waveform")).toBeDisabled();
+      await expect(legend(page)).toHaveText("V(C1) 707.106781 mV");
+      await quantity(page).selectOption("gain");
+      await expect(legend(page)).toHaveText("V(C1) -3.0103 dB");
+      await quantity(page).selectOption("v-phase");
+      await expect(legend(page)).toHaveText("V(C1) -45°");
+      await quantity(page).selectOption("i-phase");
+      await expect(legend(page)).toHaveText("I(C1) 45°");
+      await page.route("**/ngspice/ac", route => route.fulfill({ status: 422 }));
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view")).toHaveAttribute("data-state", "error");
+      await expect(page.locator(".wave-host")).toHaveCount(0);
+    } finally {
+      await stop();
+    }
+  });
+
+  test.describe("Waveforms on touch screens", () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 760 } });
+    test("current drive, undefined phase, octave spacing and tap selection", async ({ page }) => {
+      const stop = await start(page);
+      try {
+        await page.locator("#open-project").setInputFiles("examples/controlled-sources.piespice.json");
+        await expect(page.locator(".ccvs")).toHaveCount(1);
+        await openAC(page);
+        const source = page.locator("#ac-source option").filter({ hasText: "I1" });
+        await page.locator("#ac-source").selectOption((await source.getAttribute("value"))!);
+        await page.locator("#ac-command").fill(".ac oct 1 100 1600");
+        await button(page, "Run AC").click();
+        await button(page, "Waveforms").click();
+        await expect(quantity(page).locator("option[value=gain]")).toHaveCount(0);
+        await page.getByLabel("Primary trace").selectOption({ label: "V1 · voltage" });
+        await quantity(page).selectOption("v-phase");
+        await expect(legend(page)).toContainText("V(V1) —");
+        await expect(chart(page)).toContainText("Phase undefined at zero");
+        await expect(chart(page).locator(".wave-series path")).toHaveAttribute("d", "");
+        await quantity(page).selectOption("i");
+        await page.getByLabel("Compare trace").selectOption({ label: "F1 · current" });
+        const bounds = (await chart(page).locator(".wave-grid rect").boundingBox())!;
+        await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + 8);
+        await expect(chart(page)).toHaveAttribute("aria-valuenow", "3");
+        await expect(chart(page)).toHaveAttribute("aria-valuetext", /^400 Hz/);
+        await button(page, "Expand waveforms").click();
+        await expect(page.locator(".wave-dialog")).toBeVisible();
+        expect(await page.locator(".wave-dialog").evaluate(d => d.scrollWidth <= d.clientWidth)).toBe(true);
+        await button(page, "Close expanded waveforms").click();
+        await expect(page.locator(".wave-dialog")).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      } finally {
+        await stop();
+      }
+    });
+  });
+
   for (const analysis of ["op", "dc", "tran", "ac"]) {
     test("edits during an actual solver request discard its late response · ." + analysis, async ({ page }) => {
       const stop = await start(page);

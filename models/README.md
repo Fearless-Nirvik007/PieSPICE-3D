@@ -17,9 +17,12 @@ Include only models with documented origin, license, version, terminal order, pa
 | `builtin.vccs.v1` | `+`, `-`, `C+`, `C-` | `transconductance` in `S` | Voltage-controlled current source (G) |
 | `builtin.cccs.v1` | `+`, `-` | `gain` in `1` | Current-controlled current source (F) |
 | `builtin.ccvs.v1` | `+`, `-` | `transresistance` in `ohm` | Current-controlled voltage source (H) |
+| `builtin.diode.v1` | `A`, `K` | `is` in `A`, `n` in `1` | Junction diode (D) |
+| `builtin.npn.v1`, `builtin.pnp.v1` | `C`, `B`, `E` | `is` in `A`, `bf` in `1` | Bipolar transistor (Q) |
+| `builtin.nmos.v1`, `builtin.pmos.v1` | `D`, `G`, `S`, `B` | `vto` in `V`, `kp` in `A/V²`, `w` and `l` in `m` | Level 1 MOSFET (M) |
 | `builtin.ground.v1` | `0` | None | Voltage reference |
 
-Source values and gains are finite signed numbers. Unit `1` means dimensionless. F and H require a [control link](../docs/project-format.md#controlled-sources) for simulation.
+Semiconductor inputs must be finite and positive except for signed `vto`. See [bias assumptions](../PHYSICS.md#semiconductor-dc-models). Source values and gains are finite signed numbers. Unit `1` means dimensionless. F and H require a [control link](../docs/project-format.md#controlled-sources) for simulation.
 
 Catalog schema 1 requires a unique versioned kind for each entry. Keep the kind stable for a given electrical definition. A change to terminal semantics, units, value domain or electrical law requires a new versioned kind and regression tests. The editor and netlist generators enforce the reference prefix. No numeric input is defaulted.
 

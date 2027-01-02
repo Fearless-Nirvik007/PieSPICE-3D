@@ -12,9 +12,22 @@ export const definitions = {
   vccs: catalog.components.find(part => part.symbol === "vccs")!,
   cccs: catalog.components.find(part => part.symbol === "cccs")!,
   ccvs: catalog.components.find(part => part.symbol === "ccvs")!,
+  diode: catalog.components.find(part => part.symbol === "diode")!,
+  npn: catalog.components.find(part => part.symbol === "npn")!,
+  pnp: catalog.components.find(part => part.symbol === "pnp")!,
+  nmos: catalog.components.find(part => part.symbol === "nmos")!,
+  pmos: catalog.components.find(part => part.symbol === "pmos")!,
   ground: catalog.components.find(part => part.symbol === "ground")!,
 };
 export type ComponentType = keyof typeof definitions;
+export type Semiconductor = "diode" | "npn" | "pnp" | "nmos" | "pmos";
+export function isSemiconductor(type: ComponentType): type is Semiconductor {
+  return type === "diode" || type === "npn" || type === "pnp" || type === "nmos" || type === "pmos";
+}
+export function semiconductorKind(kind: string) {
+  return (["diode", "npn", "pnp", "nmos", "pmos"] as const).find(type => definitions[type].kind === kind);
+}
+
 export type ComponentValues = { name: string } & (
   | { type: "capacitor"; farads: number }
   | { type: "inductor"; henries: number }
@@ -23,6 +36,7 @@ export type ComponentValues = { name: string } & (
   | { type: "current"; amps: number }
   | { type: "vcvs" | "vccs"; gain: number }
   | { type: "cccs" | "ccvs"; gain: number; controlId?: string }
+  | { type: Semiconductor; model: readonly number[] }
   | { type: "ground" }
 );
 
@@ -53,7 +67,7 @@ export function createComponent(values: ComponentValues, layer: Layer, point: Gr
   };
 }
 
-export function valueSI(item: Exclude<ComponentValues, { type: "ground" }>) {
+export function valueSI(item: Exclude<ComponentValues, { type: "ground" | Semiconductor }>) {
   switch (item.type) {
     case "capacitor": return item.farads;
     case "inductor": return item.henries;
@@ -64,7 +78,7 @@ export function valueSI(item: Exclude<ComponentValues, { type: "ground" }>) {
   }
 }
 
-export function valuedComponent(type: Exclude<ComponentType, "ground">, name: string, value: number, controlId?: string): ComponentValues {
+export function valuedComponent(type: Exclude<ComponentType, "ground" | Semiconductor>, name: string, value: number, controlId?: string): ComponentValues {
   switch (type) {
     case "capacitor": return { type, name, farads: value };
     case "inductor": return { type, name, henries: value };
@@ -78,11 +92,9 @@ export function valuedComponent(type: Exclude<ComponentType, "ground">, name: st
 
 export function componentRecord(item: Component) {
   const part = definitions[item.type];
-  const parameters = [];
-  if (item.type !== "ground") {
-    const { name, unit } = part.parameters[0];
-    parameters.push({ name, unit, value_si: valueSI(item) });
-  }
+  const parameters = item.type === "ground" ? [] : part.parameters.map(({ name, unit }, index) => ({
+    name, unit, value_si: "model" in item ? item.model[index] : valueSI(item),
+  }));
   return {
     id: item.id, kind: part.kind, reference: item.name, layer_id: item.layer.uuid,
     x: item.x, y: item.y, rotation_deg: item.angle, terminals: item.terminals.map(pin => ({ ...pin })),
@@ -93,6 +105,7 @@ export function componentRecord(item: Component) {
 
 export function componentLabel(item: Component) {
   if (item.type === "ground") return "Ground";
+  if ("model" in item) return definitions[item.type].name;
   if (item.type === "source") return item.volts + " V";
   if (item.type === "vcvs" || item.type === "cccs") return "×" + item.gain;
   return engineeringLabel(item.type, valueSI(item));
@@ -191,4 +204,27 @@ function engineeringLabel(type: Passive | "current" | "vccs" | "ccvs", value: nu
 
 export function pinOffset(angle: number) {
   return [[2, 0], [0, 2], [-2, 0], [0, -2]][angle / 90];
+}
+
+// Drain/collector, gate/base, source/emitter, then MOS body.
+export function transistorOffset(angle: number, index: number) {
+  return pinOffset((angle + 90 * (index + 1)) % 360);
+}
+
+export function parseModelValue(input: string, rule: { label: string; unit: string; domain: string }) {
+  const { label, unit, domain } = rule;
+  const text = input.trim().replace(/^−/, "-").replace("A/V^2", "A/V²");
+  // A bare m in a geometry field denotes metres. Use mm for millimetres.
+  const numeric = unit !== "1" && text.endsWith(unit) ? text.slice(0, -unit.length).trim() : text;
+  const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(?:[eE]([+-]?\d+))?\s*(meg|Meg|[fpnuµμmkG]?)$/u.exec(numeric);
+  if (input.length > 64 || !match || (unit === "1" && match[3])) {
+    return "Enter " + label.toLowerCase() + (unit === "1" ? " without units." : " in " + unit + ".");
+  }
+  const [, digits, exponent, prefix] = match;
+  const power = prefix === "f" ? -15 : powers[prefix.toLowerCase()];
+  const value = Number(digits + "e" + (Number(exponent ?? 0) + power));
+  if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER ||
+      (value === 0 && /[1-9]/.test(digits))) return label + " is outside the numeric range.";
+  if (domain === "positive" && value <= 0) return label + " must be positive.";
+  return value || 0;
 }

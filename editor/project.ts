@@ -1,4 +1,4 @@
-import { definitions, valuedComponent, pinOffset, validReference, type Component } from "./components";
+import { definitions, isSemiconductor, valuedComponent, pinOffset, validReference, type Component } from "./components";
 import { limit, presets, viewFor } from "./coordinates";
 import { Junction } from "./junctions";
 import { LayerStack, type Layer } from "./layers";
@@ -63,8 +63,16 @@ function component(part: Device, layer: Layer): Component {
     p.name === spec.parameters[i].name && p.unit === spec.parameters[i].unit), "Invalid parameter or unit on " + name + ".");
   const base = { id, name, layer, x, y, angle, terminals };
   if (type === "ground") return { ...base, type };
-  const [dx, dy] = terminals.length === 4 ? [2, 2] : pinOffset(angle);
+  const [dx, dy] = terminals.length >= 3 ? [2, 2] : pinOffset(angle);
   check(Math.abs(x) + Math.abs(dx) <= limit && Math.abs(y) + Math.abs(dy) <= limit, name + " extends outside the grid.");
+  if (isSemiconductor(type)) {
+    const model = parameters.map(({ value_si }, i) => {
+      const rule = spec.parameters[i];
+      check(rule.domain !== "positive" || value_si > 0, rule.label + " must be positive on " + name + ".");
+      return value_si;
+    });
+    return { ...base, type, model };
+  }
   const value = parameters[0].value_si;
   const parameter = spec.parameters[0];
   check(parameter.domain !== "positive" || value > 0, parameter.label + " must be positive on " + name + ".");

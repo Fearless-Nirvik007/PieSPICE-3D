@@ -160,6 +160,9 @@ aside .session-note { margin-top: 10px; font-size: 12px; color: var(--dim); }
 .via.invalid { color: #ff8178; }
 #projection .via text { fill: currentColor; text-anchor: start; font-weight: bold; }
 #component-dialog label { display: block; background: none; border: 0; padding: 0; margin: 16px 0 6px; color: var(--soft); }
+#model-fields { border: 0; margin: 10px 0; padding: 0; min-width: 0; }
+#model-fields button { color: var(--accent); padding-left: 0; }
+#component-dialog #model-fields label { margin-top: 8px; }
 #component-dialog input, #control-source { width: 100%; padding: 10px; background: #0f1824; border: 1px solid #3c536c; border-radius: 6px; }
 #component-dialog [aria-invalid] { border-color: #ffb6ae; }
 #value-help, #component-error { font-size: 13px; margin-top: 7px; }
@@ -290,6 +293,7 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .direction.selected .ring { fill: none; stroke-width: 1; }
 #projection .direction text { fill: currentColor; font-weight: bold; text-anchor: start; }
 .component { color: #c1d6ff; }
+.component:is(.npn, .pnp, .nmos, .pmos, .diode) { color: #a2defa; }
 .component.controlled { color: #6bddcd; }
 .component.source, .component.current { color: #ffcc86; }
 .component.ground { color: #d2b3ff; }

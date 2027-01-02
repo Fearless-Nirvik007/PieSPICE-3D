@@ -1,4 +1,4 @@
-import { definitions, validReference } from "./components";
+import { definitions, semiconductorKind, validReference } from "./components";
 import type { ConnectionContext, ElectricalNode } from "./connectivity";
 import { checkCircuit } from "./diagnostics";
 
@@ -40,6 +40,7 @@ export function generateNetlist({ snapshot, nodes }: Pick<ConnectionContext, "sn
   const { names, byPin, parts } = numberNodes(snapshot, nodes);
   const devices = new Map(parts.map(part => [part.id, part]));
   const lines = ["* PieSPICE 3D"];
+  const models: string[] = [];
   for (const part of parts) {
     if (part.kind === definitions.ground.kind) continue;
     const spec = Object.values(definitions).find(item => item.kind === part.kind);
@@ -47,6 +48,22 @@ export function generateNetlist({ snapshot, nodes }: Pick<ConnectionContext, "sn
     if (!spec || !validReference(part.reference, spec.prefix) ||
         !Number.isFinite(value) || (spec.parameters[0].domain === "positive" && value <= 0)) throw new Error("Unsupported netlist device");
     const tokens = [part.reference, ...part.terminals.map(pin => names.get(byPin.get(pin.id)!)!)];
+    const type = semiconductorKind(part.kind);
+    if (type) {
+      const model = "PS_" + part.reference;
+      const family = type === "diode" ? "D" : type.toUpperCase();
+      const fields = spec.prefix === "M" ? ["LEVEL=1"] : [];
+      tokens.push(model);
+      for (const [i, rule] of spec.parameters.entries()) {
+        const number = part.parameters[i]?.value_si;
+        if (!Number.isFinite(number) || (rule.domain === "positive" && number <= 0)) throw new Error("Invalid model");
+        const target = rule.name === "w" || rule.name === "l" ? tokens : fields;
+        target.push(rule.name.toUpperCase() + "=" + number);
+      }
+      models.push(".model " + model + " " + family + " (" + fields.join(" ") + ")");
+      lines.push(tokens.join(" "));
+      continue;
+    }
     if (spec.prefix === "V" || spec.prefix === "I") tokens.push("DC");
     if (spec.prefix === "F" || spec.prefix === "H") {
       const control = devices.get(part.control_id ?? "");
@@ -55,6 +72,7 @@ export function generateNetlist({ snapshot, nodes }: Pick<ConnectionContext, "sn
     }
     lines.push([...tokens, value].join(" "));
   }
+  for (const model of models) lines.push(model);
   lines.push(".end");
-  return { text: lines.join("\n") + "\n", errors, warnings, devices: lines.length - 2 };
+  return { text: lines.join("\n") + "\n", errors, warnings, devices: lines.length - models.length - 2 };
 }

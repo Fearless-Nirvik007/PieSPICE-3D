@@ -1,5 +1,5 @@
 import type { SolverFailure } from "./solver-failure";
-import { definitions } from "./components";
+import { definitions, semiconductorKind, type Semiconductor } from "./components";
 import { extractNodes, type ConnectionContext } from "./connectivity";
 import { numberNodes } from "./netlist";
 
@@ -47,6 +47,7 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
   const voltages = mapping.voltage_by_id;
   const vectors = new Map<string, string[]>();
   const devices = [];
+  const modelVectors = new Map<string, Semiconductor>();
   const byId = new Map(parts.map(p => [p.id, p]));
   let linked = 0;
   function checkLink(id: string, key: string) {
@@ -78,12 +79,19 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
     requireMatch(Array.isArray(device.terminal_ids) && device.terminal_ids.length === part.terminals.length &&
       part.terminals.every((pin, i) => device.terminal_ids[i] === pin.id));
     const potential = (id: string) => voltages[id] === "0" ? 0 : readings[voltages[id]];
-    const drop = potential(a.id) - potential(b.id);
     const { kind } = part;
+    const type = semiconductorKind(kind);
+    const drop = potential(a.id) - potential(type && c ? c.id : b.id);
     const value = part.parameters[0].value_si;
     let current: number;
     let vector: string | null = null;
-    if (kind === definitions.resistor.kind) current = drop / value;
+    if (type) {
+      const key = type === "npn" || type === "pnp" ? "ic" : "id";
+      vector = "i(@" + part.reference.toLowerCase() + "[" + key + "])";
+      vectors.set(vector, [part.reference + "." + a.name]);
+      modelVectors.set(vector, type);
+      current = readings[vector] * (type === "pmos" ? -1 : 1);
+    } else if (kind === definitions.resistor.kind) current = drop / value;
     else if (kind === definitions.capacitor.kind) current = 0;
     else if (kind === definitions.current.kind) current = value;
     else if (kind === definitions.vccs.kind) current = value * (potential(c.id) - potential(d.id));
@@ -104,7 +112,7 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
   requireMatch(vectors.size === Object.keys(readings).length);
   const rows = Array.from(vectors, ([name, pins]) => {
     requireMatch(Number.isFinite(readings[name]));
-    return { name, pins, value: readings[name] };
+    return { name, pins, type: modelVectors.get(name), value: readings[name] };
   });
   return { rows, devices, voltages, readings };
 }

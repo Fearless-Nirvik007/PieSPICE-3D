@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import ngspice
 from .circuit import Circuit, ModelError
-from .dc_results import dc_title, parse_dc_results
+from .dc_results import dc_title, device_vectors, parse_dc_results
 from .netlist import generate_netlist
 from .ngspice import SolverError
 
@@ -16,10 +16,17 @@ def run_operating_point(circuit: Circuit, root: Path = ngspice.RUNS) -> dict:
     if not netlist.nodes:
         raise ModelError("All device terminals are grounded. No unknown DC voltages.")
     _, lines = netlist.text.split("\n", 1)
+    vectors = device_vectors(circuit)
+    saves = ""
+    if vectors:
+        saves = ".temp 27\n.options tnom=27\n.save all\n" + "".join(
+            f".save {name}\n" for name in vectors.values()
+        )
     deck = (
         dc_title(netlist.revision)
         + "\n"
         + lines.removesuffix(".end\n")
+        + saves
         + ".options filetype=ascii\n.op\n.end\n"
     )
     root.mkdir(parents=True, exist_ok=True)

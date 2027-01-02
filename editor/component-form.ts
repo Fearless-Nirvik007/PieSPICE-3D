@@ -1,6 +1,6 @@
 import type { WorkspaceObjects } from "./objects";
 import {
-  definitions, partName, parsePassive, parseSourceValue, parseVoltage, valuedComponent, valueSI, validReference,
+  definitions, isSemiconductor, parseModelValue, partName, parsePassive, parseSourceValue, parseVoltage, valuedComponent, valueSI, validReference,
   type Component, type ComponentType, type ComponentValues,
 } from "./components";
 
@@ -17,12 +17,18 @@ const help = {
   ground: "Pin 0 is the voltage reference. Place it at any grid point on the active layer.",
 };
 
+const illustrative = {
+  diode: ["1e-14", "1"], npn: ["1e-15", "100"], pnp: ["1e-15", "100"],
+  nmos: ["0.5", "100u", "10u", "1u"], pmos: ["-0.5", "100u", "10u", "1u"],
+};
+
 export function installComponentForm(items: WorkspaceObjects) {
   const dialog = document.querySelector<HTMLDialogElement>("#component-dialog")!;
   const form = dialog.querySelector("form")!;
   const name = dialog.querySelector<HTMLInputElement>("#component-name")!;
   const value = dialog.querySelector<HTMLInputElement>("#component-value")!;
   const control = dialog.querySelector<HTMLSelectElement>("#control-source")!;
+  const fields = dialog.querySelector<HTMLFieldSetElement>("#model-fields")!;
   const error = document.getElementById("component-error")!;
   const preview = document.getElementById("si-value")!;
   const confirm = document.getElementById("confirm-component")!;
@@ -37,7 +43,7 @@ export function installComponentForm(items: WorkspaceObjects) {
   return (type: ComponentType, apply: (result: ComponentValues) => void, original?: Component) => {
     const { prefix, parameters, name: title } = definitions[type];
     const parse = (text: string) => type === "source" ? parseVoltage(text) :
-      type === "ground" ? "" : type === "resistor" || type === "capacitor" || type === "inductor" ?
+      type === "ground" || isSemiconductor(type) ? "" : type === "resistor" || type === "capacitor" || type === "inductor" ?
         parsePassive(type, text) : parseSourceValue(type, text);
     const linked = type === "cccs" || type === "ccvs";
     control.hidden = control.disabled = control.labels![0].hidden = !linked;
@@ -51,20 +57,55 @@ export function installComponentForm(items: WorkspaceObjects) {
     const unit = parameters[0]?.unit;
     const suffix = unit === "ohm" ? " Ω" : unit === "1" ? "" : " " + unit;
     const ground = type === "ground";
+    fields.replaceChildren();
+    fields.hidden = !isSemiconductor(type);
+    const inputs: HTMLInputElement[] = [];
+    if (isSemiconductor(type)) {
+      const example = document.createElement("button");
+      example.type = "button";
+      example.textContent = "Load illustrative values";
+      fields.append(example);
+      for (const [i, rule] of parameters.entries()) {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.id = label.htmlFor = "model-" + rule.name;
+        label.textContent = rule.label + " · " + rule.name.toUpperCase() + (rule.unit === "1" ? "" : " (" + rule.unit + ")");
+        input.placeholder = "e.g. " + illustrative[type][i];
+        input.autocomplete = "off";
+        input.setAttribute("aria-describedby", "component-error value-help");
+        if (original && "model" in original) input.value = String(original.model[i]);
+        fields.append(label, input);
+        inputs.push(input);
+      }
+      example.onclick = () => {
+        inputs.forEach((input, i) => input.value = illustrative[type][i]);
+        update();
+      };
+    }
     document.getElementById("component-title")!.textContent = original ? "Edit " + original.name : "Place " + partName(title);
     confirm.textContent = original ? "Apply changes" : "Choose position";
     name.value = original?.name ?? items.nextReference(prefix);
-    value.disabled = value.hidden = value.labels![0].hidden = preview.hidden = ground;
+    value.disabled = value.hidden = value.labels![0].hidden = ground || isSemiconductor(type);
+    preview.hidden = ground;
     value.labels![0].textContent = parameters[0]?.label ?? "";
     value.placeholder = type === "source" ? "e.g. 200 mV" :
       type === "capacitor" ? "e.g. 100 nF" : type === "inductor" ? "e.g. 2.2 mH" :
       type === "current" ? "e.g. 2 mA" : type === "vccs" ? "e.g. 2 mS" : unit === "1" ? "e.g. −2" : "e.g. 4.7k";
-    value.value = original && original.type !== "ground" ? String(valueSI(original)) : "";
-    document.getElementById("value-help")!.textContent = help[type];
+    value.value = original && original.type !== "ground" && !("model" in original) ? String(valueSI(original)) : "";
+    document.getElementById("value-help")!.textContent = isSemiconductor(type) ?
+      definitions[type].description + " Illustrative model at 27 °C. Use SI values or prefixes such as µ and n." : help[type];
 
     function update() {
       const number = ground ? null : parse(value.value);
       preview.textContent = typeof number === "number" ? number + suffix : "";
+      if (inputs.length) {
+        preview.textContent = inputs.flatMap((input, i) => {
+          input.removeAttribute("aria-invalid");
+          const rule = parameters[i];
+          const parsed = parseModelValue(input.value, rule);
+          return typeof parsed === "number" ? [rule.name.toUpperCase() + "=" + parsed] : [];
+        }).join(" · ");
+      }
       error.textContent = "";
       name.removeAttribute("aria-invalid");
       value.removeAttribute("aria-invalid");
@@ -81,7 +122,16 @@ export function installComponentForm(items: WorkspaceObjects) {
       if (items.referenceTaken(reference, original)) return reject(name, "This reference is already in use.");
       let result: ComponentValues;
       if (type === "ground") result = { type, name: reference };
-      else {
+      else if (isSemiconductor(type)) {
+        const model: number[] = [];
+        for (const [i, input] of inputs.entries()) {
+          const parsed = parseModelValue(input.value, parameters[i]);
+          if (typeof parsed === "string") return reject(input, parsed);
+          model.push(parsed);
+        }
+        const unchanged = original && "model" in original && model.every((v, i) => v === original.model[i]);
+        result = { type, name: reference, model: unchanged ? original.model : model };
+      } else {
         const number = parse(value.value);
         if (typeof number === "string") return reject(value, number);
         if (linked && !control.value) {
@@ -93,6 +143,6 @@ export function installComponentForm(items: WorkspaceObjects) {
       apply(result);
     };
     dialog.showModal();
-    (ground ? name : value).select();
+    (ground ? name : inputs[0] ?? value).select();
   };
 }

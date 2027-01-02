@@ -16,6 +16,10 @@ A `.piespice.json` file contains one UTF-8 JSON object, up to 10 MiB. Use the [t
 
 The editor checks references by UUID. Overlapping lines or coincident XY positions cannot create a connection on import. Routes stay on their wire’s layer. Grid coordinates are integers from −10 through 10 in XY. Layer heights are nonnegative multiples of five in ascending order. All distances are schematic. See [electrical conventions](../PHYSICS.md).
 
+## Semiconductor models
+
+Schema 1 stores [semiconductor parameters](../models/README.md#built-in-library) by name and exact SI unit on each device. Ordered pin IDs survive parameter edits. Each MOSFET has four distinct pins, even when S and B are wired to the same node. Generated model names and SPICE statements stay out of the file.
+
 ## Controlled sources
 
 An E or G source stores four ordered pin UUIDs for `+`, `-`, `C+` and `C-`. An F or H source stores the two output pins and an optional `control_id`. When present it must identify an independent voltage source in the same circuit, including on another layer. The editor clears the link on deletion. An incomplete drawing can be saved without the field and repaired using Edit. Export and simulation require a valid link. Explicit nulls, arbitrary reference strings and links on other device types are rejected.

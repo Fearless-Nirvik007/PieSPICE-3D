@@ -211,6 +211,8 @@
       <h3>Wire a layer</h3>
       <p>Choose Wire or press L on the grid. Pick two pins or via contacts on the same layer. Click empty points along the way to add bends. Rotate or R changes the next bend. Backspace steps back and Esc cancels. Use arrows and Enter for precise placement.</p>
       <p>Only the two chosen endpoints are joined. Crossings and bends alone never add a junction. Select a wire on the grid or in Objects to inspect or delete it. Moving or rotating a part keeps its wires attached.</p>
+      <h3>Diodes and transistors</h3>
+      <p>Search D, Q or M. Enter SI parameters or load illustrative values and review them before placement. Wire the MOSFET body B explicitly. Device readings show VAK, VCE or VDS and the current entering A, C or D. These DC models use 27 °C.</p>
       <h3>Current and controlled sources</h3>
       <p>Positive current follows the arrow from + to −. VCVS (E) and VCCS (G) sense the voltage from C+ to C−. For CCCS (F) and CCVS (H), select an independent voltage source on any layer. Use a 0 V source in series to sense a branch current. The positive direction enters its + pin.</p>
       <h3>Switch between 3D and 2D</h3>
@@ -287,6 +289,7 @@
       <select id="control-source" aria-describedby="value-help component-error" hidden></select>
       <label for="component-value">Resistance</label>
       <input id="component-value" autofocus placeholder="e.g. 4.7k" autocomplete="off" aria-describedby="value-help component-error">
+      <fieldset id="model-fields" hidden></fieldset>
       <p id="value-help"></p>
       <output id="si-value" for="component-value" aria-label="Converted SI value"></output>
       <p role="alert" id="component-error"></p>

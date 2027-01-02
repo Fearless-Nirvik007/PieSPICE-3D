@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 32 of 80.** Added independent DC current and four linear controlled sources in the 3D and planar editor, projects, netlists, wiring checks, results and probes.
+**Step 33 of 80.** Added editable diode, BJT and MOSFET models in both views, circuit export and local DC simulation.
 
 | Step | Completed work |
 | --- | --- |
@@ -36,6 +36,7 @@
 | 30 | Drew and saved single-layer examples with direct wires. Compared both topologies against hand calculations, separate console inputs and fresh two-layer simulations. |
 | 31 | Added capacitors and inductors. Verified a two-layer LC divider with ngspice and checked signed current after reversing the inductor leads. |
 | 32 | Added I, E, G, F and H sources, including four-pin sensing, UUID links across layers, DC feedback checks and an editable controlled-source example. |
+| 33 | Added D, NPN, PNP, NMOS and PMOS with explicit pins, per-device model cards and signed anode, collector and drain currents. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -123,4 +124,6 @@ Direct ngspice checks showed that simple source-loop and ground-path rules would
 
 The [first Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53282455390) passed 119/119 browser and 68/69 solver and service tests. An invalid upload received HTTP 409 instead of 422 when the previous request had delivered its rejection before releasing the solver lock. The service now releases the lock before sending the response. A regression test held the first handler open after the rejection. It failed on the previous implementation and passed 10/10 repeated checks after the fix.
 
-**Next step upon request** — Step 33. Support diodes and transistor models.
+Step 33 passed Ruff, strict TypeScript, 117/117 model tests, 78/78 solver and service tests and 122/122 browser tests in each of Chrome and Edge. Built and saved the [two-layer bias example](examples/semiconductor-bias.piespice.json) in the editor. Windows ngspice 47 gave 118.72 µA at the diode anode, ±11.87 µA at the collectors and ±125 µA at the drains. Independent series sensors confirmed the PMOS sign conversion. A printed PNP reading initially failed due to rounding. Increasing the console precision in the test fixture resolved the discrepancy. The [checks](TESTING.md#semiconductor-checks) use illustrative DC parameters at 27 °C. Measured-device validation remains pending.
+
+**Next step upon request** — Step 34. Run DC sweeps.

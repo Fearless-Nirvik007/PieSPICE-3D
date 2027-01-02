@@ -137,6 +137,55 @@ test.describe("local solver workspace", () => {
     }
   });
 
+  test("semiconductor currents match pin conventions across both layers and views", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/semiconductor-bias.piespice.json");
+      await expect(page.locator(".npn")).toHaveCount(1);
+      await page.locator("#netlist").click();
+      await expect(page.locator("#netlist-text")).toContainText(".model PS_Q2 PNP (IS=1e-15 BF=100)");
+      const response = page.waitForResponse("**/ngspice/op");
+      await button(page, "Run").click();
+      const reply = await response;
+      const data = await reply.json();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(13);
+      await expect(rows.filter({ hasText: "PMOS" })).toContainText("−ID");
+      await button(page, "Devices").click();
+      await expect(rows).toHaveCount(9);
+      for (const [ref, amps, method] of [
+        ["D1", 118.72e-6, "VAK · into A"], ["M1", 125e-6, "VDS · into D"],
+        ["M2", -125e-6, "VDS · into D"], ["Q1", 11.872e-6, "VCE · into C"],
+        ["Q2", -11.872e-6, "VCE · into C"],
+      ] as const) {
+        const cells = rows.filter({ hasText: ref }).locator("td");
+        await expect(cells.nth(3)).toHaveText(method);
+        expect(Number.parseFloat((await cells.nth(2).getAttribute("title"))!)).toBeCloseTo(amps, 8);
+      }
+      await button(page, "3D stack").click();
+      await button(page, "Probe").click();
+      const target = page.locator("#probe-target");
+      const reading = page.locator("#probe-reading strong");
+      await target.selectOption({ label: "I · Q2" });
+      await expect(reading).toHaveText(/^-11\.87.*µA/);
+      await button(page, "2D layer").click();
+      await page.locator("#plan-layer").selectOption("1");
+      await target.selectOption({ label: "V · M1.G" });
+      await expect(reading).toHaveText("1 V");
+      await target.selectOption({ label: "I · M2" });
+      await expect(reading).toHaveText(/^-125.*µA/);
+      await page.locator("#probe-done").click();
+      const id = reply.request().postDataJSON().components.find((p: { reference: string }) => p.reference === "M2").id;
+      data.mapping.devices[id].current_a *= -1;
+      await page.route("**/ngspice/op", route => route.fulfill({ json: data }), { times: 1 });
+      await button(page, "Run").click();
+      await expect(page.locator("#results-view")).toContainText("do not match this circuit");
+      await expect(button(page, "Probe")).toBeDisabled();
+    } finally {
+      await stop();
+    }
+  });
+
   test("Simulate checks the executable without submitting the open drawing or changing results", async ({ page }) => {
     const stop = await start(page);
     try {

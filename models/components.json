@@ -119,6 +119,80 @@
       "description": "Current-controlled voltage source. Multiply the sensed voltage source current by a gain in ohms."
     },
     {
+      "kind": "builtin.diode.v1",
+      "name": "Diode",
+      "category": "Semiconductors",
+      "prefix": "D",
+      "symbol": "diode",
+      "terminals": ["A", "K"],
+      "parameters": [
+        {"name": "is", "label": "Saturation current", "unit": "A", "domain": "positive"},
+        {"name": "n", "label": "Emission coefficient", "unit": "1", "domain": "positive"}
+      ],
+      "equation": "I = IS · (exp(VAK / (N · VT)) − 1)",
+      "description": "PN junction diode. A is the anode and K the cathode. The bar marks K."
+    },
+    {
+      "kind": "builtin.npn.v1",
+      "name": "NPN",
+      "category": "Semiconductors",
+      "prefix": "Q",
+      "symbol": "npn",
+      "terminals": ["C", "B", "E"],
+      "parameters": [
+        {"name": "is", "label": "Saturation current", "unit": "A", "domain": "positive"},
+        {"name": "bf", "label": "Forward beta", "unit": "1", "domain": "positive"}
+      ],
+      "equation": "NPN · IS, BF",
+      "description": "NPN bipolar junction transistor (BJT). Wire collector, base and emitter. Probe reads current into C."
+    },
+    {
+      "kind": "builtin.pnp.v1",
+      "name": "PNP",
+      "category": "Semiconductors",
+      "prefix": "Q",
+      "symbol": "pnp",
+      "terminals": ["C", "B", "E"],
+      "parameters": [
+        {"name": "is", "label": "Saturation current", "unit": "A", "domain": "positive"},
+        {"name": "bf", "label": "Forward beta", "unit": "1", "domain": "positive"}
+      ],
+      "equation": "PNP · IS, BF",
+      "description": "PNP bipolar junction transistor (BJT). Wire collector, base and emitter. Probe reads current into C."
+    },
+    {
+      "kind": "builtin.nmos.v1",
+      "name": "NMOS",
+      "category": "Semiconductors",
+      "prefix": "M",
+      "symbol": "nmos",
+      "terminals": ["D", "G", "S", "B"],
+      "parameters": [
+        {"name": "vto", "label": "Threshold voltage", "unit": "V", "domain": "finite"},
+        {"name": "kp", "label": "Process gain", "unit": "A/V²", "domain": "positive"},
+        {"name": "w", "label": "Channel width", "unit": "m", "domain": "positive"},
+        {"name": "l", "label": "Channel length", "unit": "m", "domain": "positive"}
+      ],
+      "equation": "Level 1 · VTO, KP, W/L",
+      "description": "NMOS field-effect transistor (MOSFET). Wire drain, gate, source and body explicitly. Probe reads current into D."
+    },
+    {
+      "kind": "builtin.pmos.v1",
+      "name": "PMOS",
+      "category": "Semiconductors",
+      "prefix": "M",
+      "symbol": "pmos",
+      "terminals": ["D", "G", "S", "B"],
+      "parameters": [
+        {"name": "vto", "label": "Threshold voltage", "unit": "V", "domain": "finite"},
+        {"name": "kp", "label": "Process gain", "unit": "A/V²", "domain": "positive"},
+        {"name": "w", "label": "Channel width", "unit": "m", "domain": "positive"},
+        {"name": "l", "label": "Channel length", "unit": "m", "domain": "positive"}
+      ],
+      "equation": "Level 1 · VTO, KP, W/L",
+      "description": "PMOS field-effect transistor (MOSFET). Wire drain, gate, source and body explicitly. Probe reads current into D."
+    },
+    {
       "kind": "builtin.ground.v1",
       "name": "Ground",
       "category": "References",

@@ -1,6 +1,7 @@
 """DC integration with ngspice, including independent hand calculations."""
 
 import json
+import math
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -544,3 +545,109 @@ def test_controlled_source_feedback(tmp_path):
     )
     result = run_operating_point(model, tmp_path)
     assert result["readings"] == pytest.approx({"v(n1)": 0, "v(n2)": -1}, rel=1e-10, abs=1e-15)
+
+
+@pytest.fixture
+def semiconductor_bias():
+    path = Path(__file__).parents[1] / "examples" / "semiconductor-bias.piespice.json"
+    return Circuit.from_json(json.dumps(json.loads(path.read_bytes())["circuit"]))
+
+
+def test_semiconductor_bias_and_raw_vectors(tmp_path, semiconductor_bias):
+    model = semiconductor_bias
+    result = run_operating_point(model, tmp_path)
+    assert result["passed"] and not result["warnings"], result
+    # Ideal junction, forward active BJT and long-channel saturation.
+    thermal = 1.380649e-23 * 300.15 / 1.602176634e-19
+    junction = math.expm1(0.6 / thermal)
+    saturation = 0.5 * 1e-4 * 10 * (1 - 0.5) ** 2
+    expected = {
+        "D1": (0.6, 1e-14 * junction, "id"),
+        "Q1": (1, 1e-15 * junction, "ic"),
+        "Q2": (-1, -1e-15 * junction, "ic"),
+        "M1": (1, saturation, "id"),
+        "M2": (-1, -saturation, "id"),
+    }
+    for part in model.components:
+        if part.reference not in expected:
+            continue
+        volts, amps, quantity = expected[part.reference]
+        device = result["mapping"]["devices"][part.id]
+        assert device["terminal_ids"] == [t.id for t in part.terminals]
+        assert device["current_vector"] == f"i(@{part.reference.lower()}[{quantity}])"
+        assert device["voltage_v"] == pytest.approx(volts, abs=1e-12)
+        assert device["current_a"] == pytest.approx(amps, rel=1e-4, abs=2e-12)
+    devices = {
+        p.reference: result["mapping"]["devices"][p.id]
+        for p in model.components
+        if len(p.terminals) > 1
+    }
+    # Each via feeds a BJT collector from the rail shared by a MOSFET.
+    for rail in ("1", "2"):
+        assert abs(sum(devices[key + rail]["current_a"] for key in "VMQ")) < 3e-12
+    folder = tmp_path / result["job"] / "dc"
+    raw = folder / "op.raw"
+    raw.write_bytes(raw.read_bytes().replace(b"@q1[ic]", b"@q1[ib]"))
+    with pytest.raises(ngspice.SolverError, match="variables"):
+        parse_dc_results(raw, model, generate_netlist(model))
+
+
+@pytest.mark.parametrize(
+    ("ref", "key", "value", "reading", "ratio"),
+    [
+        ("M1", "w", 20e-6, "M1", 2),
+        ("M2", "kp", 5e-5, "M2", 0.5),
+        ("Q2", "bf", 200, "V4", 0.5),
+        ("Q1", "is", 2e-15, "Q1", 2),
+        ("D1", "is", 2e-14, "D1", 2),
+    ],
+)
+def test_semiconductor_parameter_response(
+    tmp_path, semiconductor_bias, ref, key, value, reading, ratio
+):
+    original = semiconductor_bias
+
+    def edit(p):
+        if p.reference != ref:
+            return p
+        return replace(
+            p,
+            parameters=tuple(
+                replace(v, value_si=value) if v.name == key else v for v in p.parameters
+            ),
+        )
+
+    changed = replace(original, components=tuple(map(edit, original.components)))
+    assert changed.revision != original.revision
+    uid = next(p.id for p in original.components if p.reference == reading)
+
+    def current(model):
+        report = run_operating_point(model, tmp_path)
+        assert report["passed"], report
+        return report["mapping"]["devices"][uid]["current_a"]
+
+    assert current(changed) == pytest.approx(current(original) * ratio, rel=1e-5, abs=3e-12)
+
+
+def test_semiconductor_reverse_bias_and_cutoff(tmp_path, semiconductor_bias):
+    def bias(part):
+        values = {"V1": 0.2, "V2": -0.2, "V3": -0.2, "V4": 0}
+        if part.reference not in values:
+            return part
+        return replace(
+            part, parameters=(replace(part.parameters[0], value_si=values[part.reference]),)
+        )
+
+    model = replace(
+        semiconductor_bias, components=tuple(map(bias, semiconductor_bias.components))
+    )
+    result = run_operating_point(model, tmp_path)
+    assert result["passed"], result
+    currents = {
+        p.reference: result["mapping"]["devices"][p.id]["current_a"]
+        for p in model.components
+        if len(p.terminals) > 1
+    }
+    assert -1e-12 < currents["D1"] < 0
+    for name in ("M1", "M2", "Q1", "Q2"):
+        assert abs(currents[name]) < 1e-12

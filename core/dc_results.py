@@ -16,6 +16,24 @@ _BRANCHES = {
 }
 
 
+_SEMICONDUCTOR_CURRENTS = {
+    "builtin.diode.v1": "id",
+    "builtin.npn.v1": "ic",
+    "builtin.pnp.v1": "ic",
+    "builtin.nmos.v1": "id",
+    "builtin.pmos.v1": "id",
+}
+
+
+def device_vectors(circuit: Circuit) -> dict[str, str]:
+    """Names for ngspice .save, only after the netlist has checked references."""
+    return {
+        part.id: f"@{part.reference.lower()}[{_SEMICONDUCTOR_CURRENTS[part.kind]}]"
+        for part in sorted(circuit.components, key=lambda p: p.reference.upper())
+        if part.kind in _SEMICONDUCTOR_CURRENTS
+    }
+
+
 def dc_title(revision: str) -> str:
     return "* PieSPICE 3D " + revision
 
@@ -81,6 +99,9 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
         if part.kind in _BRANCHES:
             expected[f"i({part.reference.lower()})"] = "current"
 
+    extra = device_vectors(circuit)
+    for name in extra.values():
+        expected[f"i({name})"] = "current"
     readings = _single_point(path, expected, netlist.revision)
     voltage_by_id = {
         uid: "0" if node == "0" else f"v({node.lower()})" for uid, node in netlist.node_by_id
@@ -93,9 +114,15 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
             continue
         pins = [pin.id for pin in part.terminals]
         nodes = [potentials[voltage_by_id[pin]] for pin in pins]
-        drop = nodes[0] - nodes[1]
+        # Transistor voltages are VCE or VDS. The control pin is second.
+        drop = nodes[0] - nodes[2 if part.id in extra and len(nodes) > 2 else 1]
         vector = None
-        if part.kind in _BRANCHES:
+        if part.id in extra:
+            vector = f"i({extra[part.id]})"
+            # MOS1 reports a type-normalized drain current. Preserve the raw
+            # vector and use current entering the drain for Devices and Probe.
+            current = readings[vector] * (-1 if part.kind == "builtin.pmos.v1" else 1)
+        elif part.kind in _BRANCHES:
             vector = f"i({part.reference.lower()})"
             current = readings[vector]
         elif part.kind == "builtin.dc_current.v1":

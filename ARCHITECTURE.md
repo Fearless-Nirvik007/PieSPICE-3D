@@ -94,7 +94,7 @@ The orthographic camera orbits the midpoint of the visible stack. Azimuth is mea
 
 The [editor generator](editor/netlist.ts) works offline. It shares node numbering with Trace net and consumes the committed snapshot and connectivity used by Checks. The [panel](editor/netlist-panel.ts) invalidates its cached output on each object refresh. Visible previews update immediately. Both export controls use the current generation and never mark the project as saved.
 
-The independent [Python generator](core/netlist.py) validates the library and wiring before returning circuit text, warnings and the input revision. Both implementations visit devices in ASCII order by uppercase reference, preserving spelling and ordered pins. Only editor-safe resistor, capacitor, inductor and source identifiers can enter a device line. Assign `0` to global ground and `N1`, `N2`, … to other groups on first encounter. Unused groups appear only in the inspector. Names, coordinates, angles and layer visibility never create electrical connections.
+The independent [Python generator](core/netlist.py) validates the library and wiring before returning circuit text, warnings and the input revision. Both implementations visit devices in ASCII order by uppercase reference, preserving spelling and ordered pins. Only editor-safe resistor, capacitor, inductor, source and semiconductor identifiers can enter a device line. Assign `0` to global ground and `N1`, `N2`, … to other groups on first encounter. Unused groups appear only in the inspector. Names, coordinates, angles and layer visibility never create electrical connections.
 
 Both versions emit the same ASCII title, device lines with decimal SI values and final `.end` with LF termination. Errors prevent generation. The checks and export are independent of the local service. The circuit export contains no analysis directives.
 
@@ -108,7 +108,9 @@ The [editor](editor/solver-panel.ts) displays fixed reference readings only in L
 
 ## DC operating point
 
-[Run](editor/operating-point.ts) checks a committed snapshot across all layers. Python independently reconstructs a schema 1 circuit, checks the library and wiring, and regenerates the device lines. The [DC runner](core/operating_point.py) adds a fixed ASCII output option and `.op` before `.end`. The adapter requests a fresh raw file in the job directory. Only one real point with a complete, finite set of expected node voltages and branch currents for voltage outputs and inductors can reach Results.
+[Run](editor/operating-point.ts) checks a committed snapshot across all layers. Python independently reconstructs a schema 1 circuit, checks the library and wiring, and regenerates the device lines. The [DC runner](core/operating_point.py) adds a fixed ASCII output option and `.op` before `.end`. The adapter requests a fresh raw file in the job directory. Only one real point with a complete, finite set of expected node voltages, branch currents and requested device currents can reach Results.
+
+For D, Q and M both generators derive a separate `PS_<reference>` model from the shared catalog and named SI values. MOS geometry belongs on the instance. The internal deck adds 27 °C operating and nominal temperatures, `.save all` and one device current request per semiconductor. Only that deck includes analysis and save commands. The browser checks raw vectors and signed pin readings against the submitted circuit before display. See [model conventions](PHYSICS.md#semiconductor-dc-models).
 
 The local report records ngspice vector names and the circuit revision. The editor compares submitted circuit content on committed changes and before rendering. It clears superseded readings and drops late responses. Changing the camera, visibility or selection preserves readings. The project format stays unchanged.
 

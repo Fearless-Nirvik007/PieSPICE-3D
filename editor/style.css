@@ -712,3 +712,23 @@ header #layout { margin-left: 0; }
   .wave-panel .wave-actions { margin-left: 0; }
   .wave-panel .wave-actions button { min-height: 34px; padding-inline: 9px; }
 }
+
+#analysis-form #step-toggle {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; border-top: 1px solid var(--line); padding-top: 12px;
+}
+#step-toggle #step-enabled { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#analysis-dialog:has(#step-fields:not([hidden])) { width: min(536px, 94vw); max-height: 94dvh; overflow: auto; }
+#step-fields p { margin: 6px 0; color: var(--soft); font-size: 12px; }
+#analysis-form #step-fields label { margin-top: 9px; }
+#step-constants, #step-command, #step-values { font: 13px Consolas, monospace; }
+#analysis-summary { overflow-wrap: anywhere; }
+@media (max-width: 500px) {
+  #analysis-dialog:has(#step-fields:not([hidden])) { padding: 14px; }
+}
+
+.parameter-run {
+  max-width: 100%; display: block; clear: both; margin-top: 7px; padding: 5px 8px;
+  background: #0f1824; border: 1px solid #387b78; border-radius: 6px; color: var(--light);
+}
+#log-view p { white-space: pre-line; }
+.wave-settings select:has(option[value^="case:"]:checked) { max-width: min(100%, 36ch); }

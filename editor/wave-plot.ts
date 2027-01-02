@@ -1,6 +1,6 @@
 // Chart geometry uses the checked abscissas, including adaptive time steps.
 type Axis = { samples: number[]; unit: string; base?: number };
-type Trace = { values: (number | null)[]; unit: string };
+type Trace = { values: (number | null)[]; unit: string; overlay?: { samples: number[]; indices: number[] } };
 
 const ns = "http://www.w3.org/2000/svg";
 function shape(parent: SVGElement, name: string, attrs: Record<string, number | string>) {
@@ -11,6 +11,7 @@ function shape(parent: SVGElement, name: string, attrs: Record<string, number | 
 }
 
 function tick(value: number, unit: string) {
+  if (!unit) return String(Number(value.toPrecision(5)));
   if (unit === "°" || unit === "dB" || !value) return Number(value.toPrecision(4)) + " " + unit;
   const k = Math.floor(Math.log10(Math.abs(value)) / 3);
   const prefix = ["p", "n", "µ", "m", "", "k", "M", "G"][k + 4];
@@ -41,7 +42,17 @@ export function drawPlot(svg: SVGSVGElement, axis: Axis, traces: Trace[], start:
   const x = (v: number) => a === b ? (left + right) / 2 : left + (v - a) / (b - a) * (right - left);
   const at = (i: number) => x(scale(samples[i]));
   const unit = traces[0].unit;
-  const finite = traces.flatMap(t => t.values.slice(start, end + 1).filter((v): v is number => v !== null));
+  const windows = traces.map(trace => {
+    if (!trace.overlay) return { first: start, last: end, position: at };
+    const times = trace.overlay.samples;
+    const min = Math.min(samples[start], samples[end]), max = Math.max(samples[start], samples[end]);
+    let first = 0, last = times.length - 1;
+    while (first <= last && (times[first] < min || times[first] > max)) first++;
+    while (last >= first && (times[last] < min || times[last] > max)) last--;
+    return { first, last, position: (i: number) => x(scale(times[i])) };
+  });
+  const finite = traces.flatMap((t, i) => t.values.slice(windows[i].first, windows[i].last + 1)
+    .filter((v): v is number => v !== null));
   // Scale first so opposite signs near the numeric limit cannot overflow the span.
   const factor = Math.max(...finite.map(Math.abs)) || 1;
   const low = finite.length ? Math.min(...finite) / factor : 0;
@@ -81,18 +92,19 @@ export function drawPlot(svg: SVGSVGElement, axis: Axis, traces: Trace[], start:
   }
   for (const [n, trace] of traces.entries()) {
     const layer = shape(svg, "g", { class: "wave-series series-" + n });
+    const { first, last, position } = windows[n];
     const connected = (i: number, j: number) => {
       const p = trace.values[i], q = trace.values[j];
-      return i >= start && j <= end && p !== null && q !== null && (unit !== "°" || Math.abs(p - q) <= 180);
+      return i >= first && j <= last && p !== null && q !== null && (unit !== "°" || Math.abs(p - q) <= 180);
     };
     let path = "";
-    for (let i = start; i <= end; i++) {
+    for (let i = first; i <= last; i++) {
       const value = trace.values[i];
       if (value === null) continue;
-      const px = at(i), py = y(value);
+      const px = position(i), py = y(value);
       const join = connected(i - 1, i);
       path += (join ? "L" : "M") + px + " " + py;
-      if (end - start < 25 || (!join && !connected(i, i + 1))) {
+      if (last - first < 25 || (!join && !connected(i, i + 1))) {
         shape(layer, "circle", { cx: px, cy: py, r: 2.5 });
       }
     }
@@ -118,7 +130,7 @@ export function drawPlot(svg: SVGSVGElement, axis: Axis, traces: Trace[], start:
       const px = at(index);
       shape(overlay, "line", { x1: px, x2: px, y1: top, y2: bottom });
       for (const [n, trace] of traces.entries()) {
-        const value = trace.values[index];
+        const value = trace.values[trace.overlay?.indices[index] ?? index] ?? null;
         if (value !== null) shape(overlay, "circle", { class: "series-" + n, cx: px, cy: y(value), r: 4.5 });
       }
     },

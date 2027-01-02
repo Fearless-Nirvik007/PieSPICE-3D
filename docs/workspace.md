@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 37** adds [interactive waveforms](#inspect-waveforms) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 38** adds [parameter sweeps](#sweep-a-parameter) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -12,6 +12,32 @@
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Sweep a parameter
+
+Choose **Simulate → Parameter sweep** in the [local workspace](#check-the-ngspice-installation). You can also turn on **Sweep a parameter** below any analysis in **Analysis settings**. PieSPICE 3D runs that analysis once for each value in a separate copy. Components, pins, model parameters and layer connections keep their existing identities. The drawing and its exported circuit keep their original values.
+
+### Check a load range
+
+1. Open the [two-layer divider](../examples/two-layer-divider.piespice.json). Choose **DC operating point** and set **Component parameter** to **R2 · Resistance** on Layer 2.
+2. Select **Linear range**. Enter `10k` for **First**, `50k` for **Last** and `10k` for **Increment**. The directive reads `.step param R2 10k 50k 10k`. Negative increments sweep down. The last value must be reached exactly.
+3. Choose **Run parameter sweep**. The **Parameters** table lists five operating points. Across R2 expect 100 mV at 10 kΩ, 150 mV at 30 kΩ and about 166.67 mV at 50 kΩ. The source stays at 0.2 V. Change the device to inspect its signed readings at the same resistances.
+4. Use **Waveforms** to inspect voltage or current against resistance. Select Layer 2 and probe R2. Moving the cursor to 30 kΩ selects the 5 µA reading. Use **Log** to find each case's directory and circuit revision.
+
+For uneven spacing choose **List of values** and enter `10k 17k 30k`. The equivalent directive is `.step param R2 list 10k 17k 30k`. To reuse numbers, enter `.param low=10k high=30k` under **Constants** and `.step param R2 list {low} 17k {high}` under **Parameter directive**. Reference every constant. Expressions, dependent constants and arbitrary netlist text are unsupported.
+
+### Compare responses
+
+Open the [RC example](../examples/two-layer-rc-pulse.piespice.json). Select **AC analysis** with V1 at 1 V and 0°, then `.ac dec 10 1 10k`. Sweep `.step param C1 list 10n 100n 1u`. Each run uses the same DC bias. In Results choose a **Parameter run**, then **Waveforms → Voltage gain (dB)** for C1. In the comparison list choose **Same signal** for another capacitance. Increasing the capacitance lowers the cutoff frequency.
+
+For a transient or DC sweep, configure the underlying analysis in the same way. You cannot vary the DC setting of a source overridden by a pulse or the inner DC sweep. The active run controls probes and the sample cursor. Changing runs preserves an exactly matching coordinate, otherwise it selects the first sample. Transient overlays use each run's actual time grid. **No sample** means there is no observation at the primary cursor time. No interpolated measurement is shown.
+
+### Inputs and limits
+
+- Select one numeric field. Single-field devices use the component reference, such as `R2` or `I1`. Use the displayed field for a multi-parameter device, such as `M1.kp` or `Q1.bf`. Model changes apply only to that instance.
+- Enter numbers in the indicated SI unit without a unit suffix. Supported multipliers include `f`, `p`, `n`, `u`, `m`, `k`, `Meg` and `G`. Both `m` and `M` mean milli. Use `Meg` for mega. Use lowercase `f` for femto. For 100 nF enter `100n`. Values must fit the device domain. Use 2–32 distinct values in increasing or decreasing order. See [numerical limits](../PHYSICS.md#parameter-sweeps).
+- PieSPICE 3D interprets these supported `.param` and `.step param` forms locally and sends checked numeric circuit copies to the existing solver. A failure stops further cases and withholds the whole series. Earlier job records can remain on disk. A circuit edit discards stale results.
+- **Run** repeats the current configuration. To return to the original component values, open **Analysis settings**, clear **Sweep a parameter** and run. Settings are session-only.
 
 ## Inspect waveforms
 
@@ -402,9 +428,9 @@ Use left and right arrows to switch between Results, Netlist, Log and Checks. A 
 | Simulate voltages and currents over time | `.tran` | 35 |
 | Compute small-signal frequency response | `.ac` | 36 |
 | Inspect plotted results | Waveform viewer | 37 |
-| Define parameters and vary their values across runs | `.param` defines a value. A sweep requires additional run control. | 38 |
+| Define parameters and vary their values across runs | [`.param` and `.step param`](#sweep-a-parameter) | 38 |
 
-The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op`, single-source `.dc`, `.tran` with an optional pulse and `.ac` with one excitation. Each dialog accepts its own supported syntax. More analyses and a general directive editor remain pending.
+The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op`, single-source `.dc`, `.tran` with an optional pulse and `.ac` with one excitation. Each dialog accepts its own supported syntax. A [parameter sweep](#sweep-a-parameter) can repeat any of these analyses. More analyses and a general directive editor remain pending.
 
 ## Compatibility goal
 

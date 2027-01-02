@@ -1,5 +1,7 @@
 # Examples
 
+For a [parameter sweep](../docs/workspace.md#sweep-a-parameter), open the [two-layer divider](two-layer-divider.piespice.json). At the operating point use `.step param R2 list 10k 20k 30k`. The R2 voltage should increase from 100 mV to 150 mV. Use the RC example with `.step param C1 list 10n 100n 1u` to compare AC responses.
+
 To [compare waveforms](../docs/workspace.md#inspect-waveforms), run the RC pulse below, then choose **Waveforms → Voltage**. Plot C1 with V1 as the comparison. Use **Δ Measure** at the start of the pulse to inspect charging.
 
 For a frequency response, open the [same RC drawing](two-layer-rc-pulse.piespice.json) and follow the [AC instructions](../docs/workspace.md#run-an-ac-analysis). With a 1 V AC drive on V1 at 0°, C1 reads about 707.1 mV at −45° at the 159.155 Hz cutoff.

@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 37 of 80.** Added interactive waveforms for transient, DC sweep and AC results.
+**Step 38 of 80.** Added single-parameter sweeps, numeric constants and comparisons across independent solver runs.
 
 | Step | Completed work |
 | --- | --- |
@@ -41,6 +41,7 @@
 | 35 | Added graphical and text transient settings. Verified finite-slope RC and RL responses, pulsed current controls and signed probes. |
 | 36 | Added graphical and directive AC sweeps. Checked complex RC and RL responses, phased drives, signed currents and cutoff gain. |
 | 37 | Added two-trace plots, zoom, reference measurements and a cursor shared with tables and probes. Verified the plotted RC samples against ngspice. |
+| 38 | Added ranges, lists, .param constants and .step param input for all four analyses. Verified independent divider runs, AC responses, transient overlays and a model coefficient. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -148,4 +149,10 @@ Step 37 passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and 
 
 In the [two-layer RC walkthrough](docs/workspace.md#inspect-waveforms) with Windows ngspice 47 and a 1440 × 1000 Chrome viewport, all 423 plotted samples matched the checked data. Converting SVG coordinates back to time and voltage gave maximum absolute differences below 2e−18 s and 3e−16 V before rasterization. These are display transformation checks only. Accuracy between samples and agreement with measured devices remain unverified. The viewer supports two traces of one quantity, using session-only settings.
 
-**Next step upon request** — Step 38. Sweep parameters.
+Step 38 passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and service tests and 146/146 tests in each of Chrome and Edge. The [eight sweep tests](TESTING.md#parameter-sweep-checks) cover both projections and the four analysis types. Windows ngspice 47 matched five separately written console decks for loads from 10 to 50 kΩ. Maximum differences were below 3e−17 V and 5e−22 A. Differences against the analytical divider were below 6e−17 V and 3e−21 A.
+
+The initial rename test selected a component on an inactive layer. Selecting Layer 2 first resolved the test. The first full Chrome run passed 145/146 tests because a new help example triggered the empty-workspace check. Clarified the example to identify the component directly. The independent console check reported a missing spinit file on the first pass. Pointing that process to the installed scripts directory removed the warning and gave the same values. No system settings changed.
+
+The [sweep controls](docs/workspace.md#sweep-a-parameter) support one numeric field, 2–32 ordered cases and numeric constants local to the sweep. The editor runs validated numeric circuit copies sequentially. No general-purpose expression evaluation or measured-device validation is claimed.
+
+**Next step upon request** — Step 39. Import and export supported SPICE models.

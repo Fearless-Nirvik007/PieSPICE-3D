@@ -126,7 +126,7 @@ The [process classifier](core/solver_errors.py) checks both output streams and t
 
 The editor checks the request digest and report shape before offering diagnostic actions. The [failure controls](editor/solver-failure.ts) resolve a reported target against the editor’s independently numbered pins and reuse wiring navigation. A failed attempt cannot populate the probe mapping. An edit invalidates the actions and a retry creates a new job. Browser timeouts, invalid responses and service rejection stay separate from convergence findings.
 
-For an authenticated request rejected for format or contention, the loopback service returns the HTTP status before discarding a bounded upload outside the solver lock. This reduces connection resets while a client is still sending data. Oversized and ambiguously framed requests remain excluded from this handling.
+After a solver operation or input error the service releases the lock before sending response headers, so an immediate retry can proceed. For an authenticated request rejected for format or contention, the loopback service returns the HTTP status before discarding a bounded upload outside the solver lock. This reduces connection resets while a client is still sending data. Oversized and ambiguously framed requests remain excluded from this handling.
 
 ## DC probes
 

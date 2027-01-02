@@ -27,6 +27,8 @@ npm ci --ignore-scripts
 npm run check
 ```
 
+The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
+
 ## Current and controlled source checks
 
 The full suite opens the [two-layer example](examples/controlled-sources.piespice.json) and compares the two generators to fixed device lines. Run `python -m pytest tests/test_operating_point.py -k controlled` for the ngspice cases. Run `npm run test:browser -- -g "controlled source|source coefficients"` for focused browser checks.

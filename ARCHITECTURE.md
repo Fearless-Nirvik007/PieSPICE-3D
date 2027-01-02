@@ -90,6 +90,12 @@ The workspace starts in 3D. Both modes share the layer stack, active layer, grid
 
 The orthographic camera orbits the midpoint of the visible stack. Azimuth is measured from −Y toward +X. Elevation spans −90° to +90°. An explicit rotation defines the camera basis at both poles. The fitted scale covers the projected XY footprint, visible Z span and axis tips. Pan offsets and zoom anchors use fractions of the viewport relative to its center. Rotation, zoom and pan change only the projection. Edge-on views suppress ambiguous XY pointer hits.
 
+## Model libraries
+
+`editor/spice-models.ts` parses a restricted numeric grammar against the component catalog. Validate every logical card, field and unique name before replacing the in-memory preset list. `editor/model-panel.ts` reviews local text and decodes files with a byte limit and strict UTF-8. A later selection, text edit or dialog session supersedes pending reads. The device form copies compatible coefficients into its draft. Existing project validation, IDs, history and solver boundaries apply on commit. Project schema and local service endpoints are unchanged.
+
+Standalone project export and the circuit netlist share one card writer. Export reads the committed snapshot across the stack without requiring complete wiring. It uses one `PS_<reference>` card per device. Preset export retains the imported identifier. No source text, foreign model names, commands or filesystem paths are interpolated into solver input. The Python core emits its own cards from numeric parameters.
+
 ## Circuit netlist
 
 The [editor generator](editor/netlist.ts) works offline. It shares node numbering with Trace net and consumes the committed snapshot and connectivity used by Checks. The [panel](editor/netlist-panel.ts) invalidates its cached output on each object refresh. Visible previews update immediately. Both export controls use the current generation and never mark the project as saved.

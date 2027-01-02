@@ -2,6 +2,8 @@ import type { GridPoint, gridProjection } from "./coordinates";
 import type { Layer, LayerStack } from "./layers";
 import { WorkspaceObjects, position, type WorkspaceItem } from "./objects";
 import { createComponent, componentLabel, definitions, partName, type Component, type ComponentType } from "./components";
+import { installModelPanel } from "./model-panel";
+import type { ModelCard } from "./spice-models";
 import { installComponentForm } from "./component-form";
 import { drawComponent } from "./component-view";
 import { terminal, wireLabel, type Wire } from "./wires";
@@ -28,7 +30,8 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   const nets = installNetPanel(items, redraw);
   const checks = installChecks();
   const netlist = installNetlist();
-  const openForm = installComponentForm(items);
+  const models = installModelPanel(items, placeComponent);
+  const openForm = installComponentForm(items, models);
   const button = (id: string) => document.querySelector<HTMLButtonElement>("#" + id)!;
   const list = document.querySelector<HTMLSelectElement>("#object-list")!;
   const dialog = document.querySelector<HTMLDialogElement>("#object-dialog")!;
@@ -275,13 +278,13 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     select(item);
   }
 
-  function placeComponent(type: ComponentType) {
+  function placeComponent(type: ComponentType, preset?: ModelCard) {
     openForm(type, values => {
       items.selected = undefined;
       pending = createComponent(values, stack.active, cursor());
       setTool("component");
       surface.scrollIntoView({ block: "nearest" });
-    });
+    }, undefined, preset);
   }
   const editComponent = {
     label: "Edit component", key: "E", disabled: () => !items.selected || items.selected.type === "marker" || items.selected.type === "junction",
@@ -478,7 +481,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
-    checks, netlist, history, items, probes,
+    checks, netlist, models, history, items, probes,
     locate(id: string) {
       const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
       if (!item) return;

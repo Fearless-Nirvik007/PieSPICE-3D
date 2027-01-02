@@ -1,5 +1,7 @@
 # Editor
 
+`spice-models.ts` parses and writes the [supported model cards](../docs/workspace.md#accepted-model-cards). `model-panel.ts` manages local preview, session presets and downloads. `component-form.ts` applies numeric coefficients to drafts and preserves independent MOS dimensions.
+
 `netlist.ts` assigns the node labels shared by Trace net and the circuit preview. `netlist-panel.ts` renders the current committed deck and controls offline export. Keep the output identical to the Python generator, including line endings and signed numeric values. The export contains no analysis requests.
 
 `solver-panel.ts` exposes the fixed installation check through the Simulate menu and Analysis section. Only the local launcher supplies a session. The standalone editor displays startup guidance without issuing requests. The Log panel shows the latest check or solver job.

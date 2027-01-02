@@ -1,3 +1,4 @@
+import { deviceCard, geometry, modelLine } from "./spice-models";
 import { definitions, semiconductorKind, validReference } from "./components";
 import type { ConnectionContext, ElectricalNode } from "./connectivity";
 import { checkCircuit } from "./diagnostics";
@@ -50,17 +51,12 @@ export function generateNetlist({ snapshot, nodes }: Pick<ConnectionContext, "sn
     const tokens = [part.reference, ...part.terminals.map(pin => names.get(byPin.get(pin.id)!)!)];
     const type = semiconductorKind(part.kind);
     if (type) {
-      const model = "PS_" + part.reference;
-      const family = type === "diode" ? "D" : type.toUpperCase();
-      const fields = spec.prefix === "M" ? ["LEVEL=1"] : [];
-      tokens.push(model);
-      for (const [i, rule] of spec.parameters.entries()) {
-        const number = part.parameters[i]?.value_si;
-        if (!Number.isFinite(number) || (rule.domain === "positive" && number <= 0)) throw new Error("Invalid model");
-        const target = rule.name === "w" || rule.name === "l" ? tokens : fields;
-        target.push(rule.name.toUpperCase() + "=" + number);
+      const card = deviceCard(type, part.reference, part.parameters);
+      tokens.push(card.name);
+      for (const { name, value_si } of part.parameters) {
+        if (geometry(name)) tokens.push(name.toUpperCase() + "=" + value_si);
       }
-      models.push(".model " + model + " " + family + " (" + fields.join(" ") + ")");
+      models.push(modelLine(card));
       lines.push(tokens.join(" "));
       continue;
     }

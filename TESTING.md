@@ -29,6 +29,17 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## Model library checks
+
+Run `npm run test:browser -- spice-models.spec.ts` with the console solver installed. The [six checks](tests/browser/spice-models.spec.ts) cover these cases.
+
+- Round-trip model values, names, continuation lines, comments and multiplier case. Reject malformed, ambiguous, out-of-range or unsupported cards including commands, missing fields and extra coefficients.
+- Reject a bad replacement, invalid UTF-8 and oversized files while preserving prior presets. Compare single and whole downloads with their previews. Check family filtering and explicit geometry at 320 pixels.
+- Require the downloaded project library to equal the five hand-written reference cards before including it in an independent ngspice deck. At 27 °C, sense anode, collector and drain currents by negating the corresponding separate bias source currents. Compare signed readings with the [analytical estimates](PHYSICS.md#semiconductor-dc-models) within 10⁻⁴ relative error.
+- For [the bias project](examples/semiconductor-bias.piespice.json), change only M1.KP to 200 µA/V². Check undo, redo, all-layer netlist agreement and unchanged identities and geometry in the saved circuit. After reopen, require the local operating point to agree with 250 µA within 3 pA, allowing for solver leakage.
+
+These tests establish interchange for the supported cases. Independent measurements and model-specific benchmarks are still needed for research claims.
+
 ## Parameter sweep checks
 
 Run `npm run test:browser -- parameters.spec.ts` with ngspice installed. Use the [walkthrough](docs/workspace.md#sweep-a-parameter) for inspection.

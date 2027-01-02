@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 38** adds [parameter sweeps](#sweep-a-parameter) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 39** adds [SPICE model libraries](#import-and-export-spice-models) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -12,6 +12,28 @@
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Import and export SPICE models
+
+1. Choose **File → Import SPICE models**. Open the [example library](../examples/semiconductor-models.lib) or paste one or more `.model` cards. Review the normalized coefficients in SI units. An error names the starting line of the affected card. Fix the library before continuing.
+2. Choose **Import models** to replace the presets in this tab. **Import and place** also opens the selected device for placement. For a new MOSFET, supply both channel width and length, for example `10u` and `1u` for the example. Click **Choose position** and place the device on the active layer.
+3. To reuse a preset, place a compatible part or select one and press **E**. Choose an imported model. For a one-off edit, choose **Import model** inside this form and then **Use model**. This copies only the matching selection into the form and leaves your preset library intact. Check units and existing geometry. **Apply changes** commits the edit. Use **Ctrl+Z** to undo it.
+4. Save the project to preserve the applied numbers. Each device has its own copy. Replacing presets leaves existing devices unchanged. Reloading clears presets. Retain original files, licenses and model versions for attribution and reproducibility.
+5. Choose **File → Export SPICE models**. Choose project devices across all layers or the current presets. Select one model or all, inspect the exact text and choose **Download .lib**. Project cards use the netlist names such as `PS_M1`. Preset export keeps imported names. Comments and formatting are regenerated. For connections and MOS dimensions, use **Export netlist** separately.
+
+### Accepted model cards
+
+| Family | Required coefficients | Example |
+| --- | --- | --- |
+| D | IS in A, dimensionless N | `.model DemoD D (IS=10f N=1)` |
+| NPN or PNP | IS in A, dimensionless BF | `.model DemoQ NPN (IS=1f BF=100)` |
+| NMOS or PMOS | LEVEL=1, signed VTO in V, KP in A/V² | `.model DemoM NMOS (LEVEL=1 VTO=0.5 KP=100u)` |
+
+Use positive values except for VTO, which also accepts zero and negative values. Only Level 1 is supported. It is implicit for diodes and bipolar transistors. Model names are case-insensitively unique, up to 64 ASCII letters, digits, underscores, dots or hyphens, starting with a letter, digit or underscore.
+
+Use literal decimals, scientific notation or SPICE multipliers `T G Meg k m u n p f` without unit labels. Case is ignored, so **M means milli**. Use **Meg** for mega. Both micro signs `µ` and `μ` are accepted as an input convenience. Separate fields with whitespace or commas. Parentheses are optional. Use `*` for a comment line, `;`, `$` or `//` for a trailing comment and a leading `+` to continue a card.
+
+Each UTF-8 library can contain up to 512 models in 256 KiB. Each joined card may use up to 1,024 characters and each number up to 64. Magnitudes must be at most 9,007,199,254,740,991. Nonzero values that round to zero are rejected. For larger projects, select an individual device to export. Unsupported fields, expressions, duplicate names or fields, subcircuits, include directives and analysis commands block the whole import. Keep the source intact if a model requires unsupported physics. See [model assumptions](../PHYSICS.md#spice-model-interchange) and [verification](../TESTING.md#model-library-checks).
 
 ## Sweep a parameter
 

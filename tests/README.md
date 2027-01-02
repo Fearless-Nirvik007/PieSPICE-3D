@@ -1,5 +1,7 @@
 # Tests
 
+- [Model library checks](../TESTING.md#model-library-checks) exercise SPICE text, preset selection, project persistence, direct inclusion of the downloaded file in ngspice and the effect of a changed coefficient.
+
 - [Parameter sweep checks](../TESTING.md#parameter-sweep-checks) cover independent component variants, all four analyses, cross-run comparisons and failed or stale batches.
 - [Waveform checks](../TESTING.md#waveform-checks) compare plotted coordinates against solver samples, verify probe and table synchronization and exercise keyboard, mouse and touch controls.
 - [AC checks](../TESTING.md#ac-checks) cover complex transfer functions, phase, grid integrity, signed terminal currents, cutoff gain and agreement between graphical controls and `.ac`.

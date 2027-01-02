@@ -103,6 +103,12 @@ An ideal resistive branch contributes a conductance of 1/R in siemens. If two co
 
 The operating point uses the existing ngspice settings. PieSPICE 3D never inserts shunts or adjusts tolerances in response to a failed run. The adapter rejects recognized convergence diagnostics and solver warnings, including those followed by a fallback solution. This is a conservative acceptance rule for the current ideal model. It provides no error bound for accepted results.
 
+## SPICE model interchange
+
+The [ngspice device model syntax](https://nmg.gitlab.io/ngspice-manual/circuitdescription/modeldevicemodels.html) separates named models from device instances. PieSPICE accepts the [documented numeric subset](docs/workspace.md#accepted-model-cards). IS is in amperes, N and BF are dimensionless, VTO is in volts and KP is in A/V². W and L remain instance lengths in metres. Multipliers scale a literal by powers of ten before conversion to binary64. The solver uses the same model defaults and 27 °C conditions as manual entry. An unknown coefficient blocks import because omitting it could change the physical model.
+
+At the example NMOS bias, changing KP from 100 to 200 µA/V² at fixed W/L = 10 and overdrive 0.5 V gives ID ≈ 200 × 10⁻⁶ × 10 × 0.5² / 2 A = 250 µA. The [interchange tests](TESTING.md#model-library-checks) check this prediction and the five reference operating points. File conversion provides no evidence about a fabricated device or accuracy at other biases.
+
 ## Semiconductor DC models
 
 The [ngspice manual](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf) describes junction diodes, bipolar junction transistors and MOSFETs in chapters 7–9. The [catalog](models/README.md#built-in-library) exposes a subset of the parameters. Each device gets its own generated `.model` card. MOS width and length are instance values. The local solver fixes TEMP and TNOM at 27 °C (300.15 K) for circuits containing these devices. Other parameters retain ngspice defaults. The exported circuit omits analysis settings. Match these temperatures when comparing external runs.

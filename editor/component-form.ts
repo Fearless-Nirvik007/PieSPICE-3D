@@ -1,3 +1,5 @@
+import type { installModelPanel } from "./model-panel";
+import { geometry, type ModelCard } from "./spice-models";
 import type { WorkspaceObjects } from "./objects";
 import {
   definitions, isSemiconductor, parseModelValue, partName, parsePassive, parseSourceValue, parseVoltage, valuedComponent, valueSI, validReference,
@@ -22,7 +24,7 @@ const illustrative = {
   nmos: ["0.5", "100u", "10u", "1u"], pmos: ["-0.5", "100u", "10u", "1u"],
 };
 
-export function installComponentForm(items: WorkspaceObjects) {
+export function installComponentForm(items: WorkspaceObjects, models: ReturnType<typeof installModelPanel>) {
   const dialog = document.querySelector<HTMLDialogElement>("#component-dialog")!;
   const form = dialog.querySelector("form")!;
   const name = dialog.querySelector<HTMLInputElement>("#component-name")!;
@@ -40,7 +42,7 @@ export function installComponentForm(items: WorkspaceObjects) {
     field.focus();
   }
 
-  return (type: ComponentType, apply: (result: ComponentValues) => void, original?: Component) => {
+  return (type: ComponentType, apply: (result: ComponentValues) => void, original?: Component, preset?: ModelCard) => {
     const { prefix, parameters, name: title } = definitions[type];
     const parse = (text: string) => type === "source" ? parseVoltage(text) :
       type === "ground" || isSemiconductor(type) ? "" : type === "resistor" || type === "capacitor" || type === "inductor" ?
@@ -64,7 +66,20 @@ export function installComponentForm(items: WorkspaceObjects) {
       const example = document.createElement("button");
       example.type = "button";
       example.textContent = "Load illustrative values";
-      fields.append(example);
+      const load = document.createElement("button");
+      load.type = "button";
+      load.textContent = "Import model";
+      const actions = document.createElement("section");
+      actions.className = "preset-actions";
+      actions.append(load, example);
+      fields.append(actions);
+      const choices = document.createElement("select");
+      choices.id = "model-preset";
+      choices.setAttribute("aria-label", "Imported model");
+      const cards = models.presets(type);
+      choices.add(new Option("Choose imported model…", ""));
+      for (const card of cards) choices.add(new Option(card.name, card.name));
+      if (cards.length) fields.append(choices);
       for (const [i, rule] of parameters.entries()) {
         const label = document.createElement("label");
         const input = document.createElement("input");
@@ -75,9 +90,24 @@ export function installComponentForm(items: WorkspaceObjects) {
         input.setAttribute("aria-describedby", "component-error value-help");
         if (original && "model" in original) input.value = String(original.model[i]);
         fields.append(label, input);
+        if (!geometry(rule.name)) input.oninput = () => { choices.value = ""; };
         inputs.push(input);
       }
+      const use = (card: ModelCard) => {
+        choices.value = cards.includes(card) ? card.name : "";
+        let index = 0;
+        parameters.forEach((rule, i) => {
+          if (!geometry(rule.name)) inputs[i].value = String(card.values[index++]);
+        });
+        update();
+      };
+      load.onclick = () => models.openImport(type, use);
+      choices.onchange = () => {
+        if (choices.selectedIndex > 0) use(cards[choices.selectedIndex - 1]);
+      };
+      if (preset) use(preset);
       example.onclick = () => {
+        choices.value = "";
         inputs.forEach((input, i) => input.value = illustrative[type][i]);
         update();
       };
@@ -93,7 +123,7 @@ export function installComponentForm(items: WorkspaceObjects) {
       type === "current" ? "e.g. 2 mA" : type === "vccs" ? "e.g. 2 mS" : unit === "1" ? "e.g. −2" : "e.g. 4.7k";
     value.value = original && original.type !== "ground" && !("model" in original) ? String(valueSI(original)) : "";
     document.getElementById("value-help")!.textContent = isSemiconductor(type) ?
-      definitions[type].description + " Illustrative model at 27 °C. Use SI values or prefixes such as µ and n." : help[type];
+      definitions[type].description + " Verify coefficients at 27 °C. Use SI values or prefixes such as µ and n." : help[type];
 
     function update() {
       const number = ground ? null : parse(value.value);

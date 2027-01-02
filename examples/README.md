@@ -12,6 +12,8 @@ For [DC sweep instructions](../docs/workspace.md#run-a-dc-sweep), try the two-la
 
 ## Two-layer semiconductor bias
 
+[semiconductor-models.lib](semiconductor-models.lib) supplies the five illustrative models in this example. Use [File → Import SPICE models](../docs/workspace.md#import-and-export-spice-models) to inspect them independently. To reproduce the gain check, edit M1 and import `.model Test NMOS (LEVEL=1 VTO=.5 KP=200u)`. Keep W and L fixed. Run the operating point again. The expected drain current increases from 125 µA to 250 µA.
+
 Open [semiconductor-bias.piespice.json](semiconductor-bias.piespice.json) in the launched workspace. Choose **Check**, **Run**, then **Devices**. Layer 1 provides ±1 V to the MOSFETs and, through two vias, to the BJT collectors on Layer 2. V3 biases the diode and the NPN base at +0.6 V. V4 biases the PNP base at −0.6 V.
 
 | Device | Pin voltage difference | Current entering first pin |

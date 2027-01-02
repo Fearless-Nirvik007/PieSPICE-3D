@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added offline [SPICE model import and export](docs/workspace.md#import-and-export-spice-models) for diodes, NPN and PNP transistors and Level 1 NMOS and PMOS devices. Preview libraries, use a preset or copy a model into one device. Download individual cards or a complete supported library.
+
 - Added [parameter sweeps](docs/workspace.md#sweep-a-parameter) across operating point, DC sweep, transient and AC analyses. Choose one component field, enter a range or ordered list and compare checked responses across runs. Includes numeric `.param` constants and `.step param` input.
 
 - Added [interactive waveforms](docs/workspace.md#inspect-waveforms) for DC sweeps, transients and AC analysis. Compare two signals, zoom, measure differences and share a sample cursor with tables and probes in either circuit view.

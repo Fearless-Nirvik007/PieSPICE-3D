@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 38 of 80.** Added single-parameter sweeps, numeric constants and comparisons across independent solver runs.
+**Step 39 of 80.** Added offline SPICE model libraries and verified exported models with ngspice.
 
 | Step | Completed work |
 | --- | --- |
@@ -42,6 +42,7 @@
 | 36 | Added graphical and directive AC sweeps. Checked complex RC and RL responses, phased drives, signed currents and cutoff gain. |
 | 37 | Added two-trace plots, zoom, reference measurements and a cursor shared with tables and probes. Verified the plotted RC samples against ngspice. |
 | 38 | Added ranges, lists, .param constants and .step param input for all four analyses. Verified independent divider runs, AC responses, transient overlays and a model coefficient. |
+| 39 | Added preview, import, reuse and export of model cards for five semiconductor families. Verified numeric round trips, project edits and an independent five-device bias deck. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -157,4 +158,8 @@ The [first Ubuntu check](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actio
 
 The [sweep controls](docs/workspace.md#sweep-a-parameter) support one numeric field, 2–32 ordered cases and numeric constants local to the sweep. The editor runs validated numeric circuit copies sequentially. No general-purpose expression evaluation or measured-device validation is claimed.
 
-**Next step upon request** — Step 39. Import and export supported SPICE models.
+Step 39 added [model library exchange](docs/workspace.md#import-and-export-spice-models). Imported presets are local to the tab. The project stores the coefficients applied to each device. Source formatting, comments and original model names are outside the project format. The [six focused checks](TESTING.md#model-library-checks) include a downloaded library in a separately written ngspice deck. Windows ngspice 47 agreed with all five expected currents within 0.01%. Doubling M1.KP and reopening the saved project gave 250 µA within 3 pA. These examples use illustrative coefficients.
+
+The first full Chrome run passed 151/152 tests. Chrome blocked the randomly assigned port 6000 before an existing DC sweep test could load. Restarted the full suite with fresh local workspaces as described in [known issues](KNOWN_ISSUES.md). The complete run passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and service tests and 152/152 tests in each of Chrome and Edge. An additional Chrome check verified 512 cards at 320 pixels and confirmed a delayed file read could not overwrite a later manual edit.
+
+**Next step upon request** — Step 40. Show voltage and current heatmaps in 3D.

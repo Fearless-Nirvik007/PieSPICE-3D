@@ -195,6 +195,8 @@
       <p>Choose File → Save or press Ctrl+S to download a project copy. Save as lets you change the name. Check your downloads before closing. Choose File → Open project or press Ctrl+O to reopen a .piespice.json file. Only placed objects and finished wires are included. A new or opened project starts with empty undo history.</p>
       <h3>Browse components</h3>
       <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, terminal order and inputs. Press Enter in the search box to inspect the first match.</p>
+      <h3>SPICE models</h3>
+      <p>Use File → Import SPICE models to preview .model cards for diodes, bipolar transistors and Level 1 MOSFETs. Choose a preset when placing or editing a matching device. Applied coefficients are saved with the project. Use File → Export SPICE models to save a separate library.</p>
       <h3>Place and edit components</h3>
       <p>Choose a resistor, capacitor, inductor, source or ground under Place or Components. Enter a unique reference and any required value. Click <strong>Choose position</strong>, then click on the active layer or use the arrow keys and Enter. R rotates the preview. Esc cancels it.</p>
       <p>Press E to edit the selected part. The source sets V(+) − V(−). Ground has one pin, labeled 0, at the placement point. Drag to move it. All pins must stay on the grid. Overlapping pins have no electrical connection. Reloading clears the circuit.</p>
@@ -377,6 +379,37 @@
         <button class="primary" id="analysis-run" type="submit">Run analysis</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="models-dialog" aria-labelledby="models-title">
+    <h2 id="models-title">SPICE models</h2>
+    <section id="models-import">
+      <p>Load a UTF-8 model library or paste cards below. All cards must pass before import.</p>
+      <div class="model-file">
+        <button id="models-open" data-icon="code">Choose file</button>
+        <input type="file" id="models-file" accept=".lib,.mod,.model,.inc,.txt" hidden>
+        <span id="models-filename"></span>
+      </div>
+      <label for="models-source">SPICE text</label>
+      <textarea id="models-source" rows="5" spellcheck="false" placeholder=".model Example NPN (IS=1e-15 BF=100)"></textarea>
+      <p class="model-rules">D · IS, N &nbsp; / &nbsp; NPN, PNP · IS, BF &nbsp; / &nbsp; NMOS, PMOS · LEVEL=1, VTO, KP<br>Use m for milli and Meg for mega. W and L stay on the device.</p>
+    </section>
+    <section id="models-export" hidden>
+      <p>Export model definitions without wiring, geometry or simulation commands.</p>
+      <label for="models-library">Model source</label>
+      <select id="models-library"></select>
+    </section>
+    <p id="models-status" role="status"></p>
+    <section id="models-review" hidden>
+      <label for="models-select" id="models-selection">Review model</label>
+      <select id="models-select"></select>
+      <pre id="models-preview" aria-label="Normalized SPICE preview" tabindex="0"></pre>
+    </section>
+    <p id="models-note"></p>
+    <div class="models-actions">
+      <button id="models-cancel">Cancel</button>
+      <button id="models-place">Import and place</button>
+      <button id="models-accept" class="primary">Import models</button>
+    </div>
   </dialog>
   <dialog id="component-dialog" aria-labelledby="component-title">
     <form novalidate>

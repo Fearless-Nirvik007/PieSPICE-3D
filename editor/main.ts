@@ -198,7 +198,7 @@ edits.onChange();
 const check = { label: "Check connections", run: () => showOutput("checks") };
 byId("check").onclick = check.run;
 const closeMenu = installMenus({
-  File: [...projects.commands, grid.objects.netlist.actions(showOutput, notify)],
+  File: [...projects.commands, ...grid.objects.models.commands(notify), grid.objects.netlist.actions(showOutput, notify)],
   Edit: [undo, redo, ...grid.objects.edit, "Select all"],
   View: [...grid.modes, ...panelCommands, focusMode, grid.lines, grid.origin, {
     label: "Reset layout",

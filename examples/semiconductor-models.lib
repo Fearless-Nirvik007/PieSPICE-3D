@@ -1,0 +1,7 @@
+* PieSPICE 3D - illustrative coefficients for semiconductor-bias at 27 C
+* Original MIT-licensed examples. No measured device fit.
+.model DemoD D (IS=10f N=1)
+.model DemoNPN NPN (IS=1f BF=100)
+.model DemoPNP PNP (IS=1f BF=100)
+.model DemoNMOS NMOS (LEVEL=1 VTO=0.5 KP=100u)
+.model DemoPMOS PMOS (LEVEL=1 VTO=-0.5 KP=100u)

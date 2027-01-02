@@ -2,6 +2,10 @@
 
 Include only models with documented origin, license, version, terminal order, parameter units, operating range and validation evidence. Do not commit restricted foundry files.
 
+## Example model cards
+
+The original [example library](../examples/semiconductor-models.lib) uses the MIT-licensed built-in coefficients for the [two-layer bias case](../examples/README.md#two-layer-semiconductor-bias). The matching catalog below defines device versions, terminals and units. Scope is limited to the stated 27 °C bias checks in [PHYSICS.md](../PHYSICS.md#semiconductor-dc-models). The [library tests](../TESTING.md#model-library-checks) check numerical interchange. No measured operating range is established. Keep third-party provenance and permissions with the original files.
+
 ## Built-in library
 
 [components.json](components.json) is the shared catalog for the Python core and the offline editor. The original definitions and symbol drawings are by the PieSPICE 3D contributors under the repository's [MIT license](../LICENSE). They implement the project conventions in [PHYSICS.md](../PHYSICS.md). No vendor files or fitted data are included.

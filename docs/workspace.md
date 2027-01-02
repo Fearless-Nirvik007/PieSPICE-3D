@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 33** adds [diodes and transistors](#place-diodes-and-transistors) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 34** adds [DC voltage and current sweeps](#run-a-dc-sweep) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -13,10 +13,22 @@
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
 
+## Run a DC sweep
+
+1. Start the [local workspace](../README.md#open-the-workspace) and open [two-layer-divider.piespice.json](../examples/two-layer-divider.piespice.json). Check the wiring.
+2. Choose **Simulate → DC sweep**, or open **Analysis settings** and choose **DC sweep**. Select V1. Enter `-200mV` for Start, `200mV` for Stop and `100mV` for Step. Check the preview for five points across all layers.
+3. Alternatively, enter `.dc V1 -0.2 0.2 0.1` in **SPICE directive**. Each field updates from that line. Use a single source name followed by three values separated by spaces. Use `m` for milli, `u` for micro and `Meg` for mega. In the directive, uppercase `M` also means milli. The service receives the source ID and numeric SI settings. It builds the solver input itself.
+4. Choose **Run sweep**. Select R2 in the **Sweep** table to see its voltage rise from −150 mV to +150 mV and its current rise from −5 µA to +5 µA. Select a numbered row or use **Point** to inspect one bias in **SPICE**, **Devices** or **Probe**. An active probe updates when the point changes. The drawing continues to show the original source setting.
+5. **Run** repeats the selected analysis. To restore the original bias, choose **Analysis settings → DC operating point → Run operating point**. The divider returns to 150 mV across R2. Sweep settings are local to this session. Removing the selected source or switching circuits clears the selection.
+
+For a descending current sweep, open [controlled-sources.piespice.json](../examples/controlled-sources.piespice.json) and use `.dc I1 1m -1m -500u`. At the last point, F1 should read −3 mA. To explore a nonlinear response, open [semiconductor-bias.piespice.json](../examples/semiconductor-bias.piespice.json), run `.dc V3 0.4 0.6 0.05` and select D1. The illustrative anode current rises from about 52 nA to 119 µA.
+
+Use 2 to 1,001 evenly spaced points with both endpoints included. The signed step must reach the stop value. Large circuits may require fewer points. Review [numerical limits](../PHYSICS.md#dc-source-sweeps) before interpreting very small readings. **Log** identifies the `runs/dc-…/` folder. It retains the circuit, normalized settings, executed deck, process logs, raw output when available and report. The **Netlist** tab and circuit export remain independent of analysis settings.
+
 ## Run a DC operating point
 
 1. Use the launched workspace as above. The installation check is optional. Choose **File → Open project** and select the [two-layer divider](../examples/two-layer-divider.piespice.json), or draw a circuit with resistors, capacitors, inductors, independent DC sources, controlled sources and ground. Finish any pending edits.
-2. Choose **Check**. Resolve wiring errors and review warnings. Choose **Circuit → View netlist** to inspect the device lines. **Run** adds the fixed `.op` request to its own input. Export still saves the circuit without analysis directives.
+2. Choose **Check**. Resolve wiring errors and review warnings. Choose **Circuit → View netlist** to inspect the device lines. The default **Run** action adds `.op` to its own input. Export still saves the circuit without analysis directives.
 3. Choose **Run** on the toolbar or **Simulate → Run**. This sends only the committed circuit to the local launcher. The solver includes hidden layers, even in 2D. Wiring errors reopen Checks before submission. Each job needs a non-ground device node.
 4. Read **Results**. In the example, expect V(N1) = 200 mV, V(N2) = 150 mV and I(V1) = −5 µA. Node voltages use ground as the reference. The positive current direction enters the positive terminal of a source. Negative current here means V1 supplies the divider. Compare names with **Trace net**. These labels can change with edits.
 5. Change V1 to −0.4 V and apply the edit. The old readings clear. Run again to see −400 mV, −300 mV and +10 µA. Undo and run again to restore the original readings. No results are embedded in a saved project.
@@ -339,7 +351,7 @@ Use left and right arrows to switch between Results, Netlist, Log and Checks. A 
 | Inspect plotted results | Waveform viewer | 37 |
 | Define parameters and vary their values across runs | `.param` defines a value. A sweep requires additional run control. | 38 |
 
-The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. Only the fixed DC operating point is currently available. Direct entry of commands is pending.
+The [ngspice tutorial](https://ngspice.sourceforge.io/ngspice-tutorial.html) illustrates the solver input and plots. See the [roadmap](../ROADMAP.md) for sequencing. The workspace supports `.op` and single-source `.dc`. The sweep dialog accepts one `.dc` line. More analyses and a general directive editor remain pending.
 
 ## Compatibility goal
 

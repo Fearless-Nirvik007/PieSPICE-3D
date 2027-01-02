@@ -29,6 +29,16 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## DC sweep checks
+
+Run `python -m pytest tests -k sweep` for focused solver checks and `npm run test:browser -- -g "DC sweep|late response"` for browser coverage. The full suite also checks the loopback endpoint and malformed uploads. See [equations, units and limits](PHYSICS.md#dc-source-sweeps).
+
+- Compare ascending, descending and 1,001-point divider traces against analytical voltages and source current within 10⁻¹⁰ relative or 10⁻¹⁵ absolute in SI units. Check the original snapshot and retained command. Sweep I1 from +1 to −1 mA and check the signed current source, F1 and H1.
+- Compare seven V3 biases in the semiconductor circuit against separate `.op` runs at the returned biases. Use 10⁻⁶ relative or 3 pA / 3 pV absolute. Both paths use ngspice. This checks consistency across analyses, with no experimental device calibration.
+- In the [semiconductor example](examples/semiconductor-bias.piespice.json), run V3 through the form at 400 mV to 600 mV by 50 mV. Repeat with `.dc v3 400m 600m 50m`. Compare the two jobs' `dc/input.cir` files and `points` arrays. Windows ngspice 47 produced identical decks and all five points matched.
+- Reject invalid sources, grids, oversized jobs, wrong identities, corrupted values, missing points and late replies. Check signed probes while changing points, hidden layers, narrow screens, edits and switching to `.op`. A narrow-screen test initially waited for a symbol on the hidden layer. It now waits for the visible layer's H source.
+- A 1 µV step on a −1 V node initially failed when the grid precision was also applied to a difference of two pin voltages. Verify the corrected subtraction allowance with that case and reject unresolved 10⁻¹⁶ V steps at the same bias.
+
 ## Semiconductor checks
 
 Run `python -m pytest tests -k semiconductor` and `npm run test:browser -- -g semiconductor` for focused coverage. Use the full commands above for regression checks. The [two-layer example](examples/semiconductor-bias.piespice.json) uses all five devices. Check with the [analytical estimates](PHYSICS.md#semiconductor-dc-models) and a separately written ngspice deck in `test_ngspice.py` with 0 V series sensors oriented into A, C and D.
@@ -113,7 +123,7 @@ The combined command stops at the first failed stage. Rerun a single stage with 
 | `npm run lint` | Ruff checks Python code and formatting under core and tests. It leaves source files unchanged. |
 | `npm run typecheck` | Strict TypeScript checks cover editor, browser fixtures and Playwright configuration. |
 | `npm run test:model` | pytest checks immutable circuit snapshots, in-memory data exchange, built-in component definitions, terminal order, SI units, parameter domains electrical connectivity and circuit netlists without a solver or browser. |
-| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling, local service, generated circuit listing and DC operating points. |
+| `npm run test:solver` | pytest checks both [analytical references](PHYSICS.md), the executable adapter, failure handling, local service, generated circuit listing, DC operating points and sweeps. |
 | `npm run test:browser` | Builds the standalone application. Playwright checks offline loading, empty states, keyboard controls, panel recovery, blocked storage and layout across eight widths. A separate Three.js fixture checks pixels, WebGL errors and unexpected requests. |
 
 Library browser checks verify offline search, symbol and pin labels, required inputs, keyboard focus, touch layout and preservation of workspace state. The reference solver tests use independent hand-written inputs.

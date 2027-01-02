@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [DC sweeps](docs/workspace.md#run-a-dc-sweep) of independent voltage and current sources. Configure the range graphically or with a `.dc` line, compare signed readings by device and probe individual bias points in either view.
+
 - Added editable diode, NPN, PNP, NMOS and PMOS models, generated SPICE model cards, signed operating-point probes and a [two-layer bias example](examples/semiconductor-bias.piespice.json).
 
 - Fixed a false busy response when a new request arrived immediately after an invalid circuit was rejected.

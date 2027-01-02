@@ -211,7 +211,7 @@ const closeMenu = installMenus({
   }, ...grid.camera, layers.isolate, layers.showAll],
   Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.junction, grid.objects.via],
   Circuit: [layers.add, layers.manage, check, trace, netlist],
-  Simulate: [solver.check, "Analysis settings", "SPICE directives", solver.op, "Stop", grid.objects.probes.command,
+  Simulate: [solver.check, solver.settings, solver.sweep, solver.op, "Stop", grid.objects.probes.command,
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],
   Help: Object.values(help),

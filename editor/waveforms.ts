@@ -1,12 +1,13 @@
 import type { Spectrum } from "./ac";
 import type { Grid } from "./dc-sweep";
 import type { Timeline } from "./transient";
-import type { CheckedDC } from "./operating-point";
+import type { Steps } from "./parameters";
+import type { CheckedDC, ParameterRun } from "./operating-point";
 import { renderIcons } from "./icons";
 import { measurement, voltageGain } from "./readings";
 import { drawPlot } from "./wave-plot";
 
-type Series = Grid | Timeline | Spectrum;
+type Series = Grid | Timeline | Spectrum | Steps;
 type Signal = { name: string; device: number; node?: string };
 
 function signalOptions(first: CheckedDC) {
@@ -47,7 +48,7 @@ function format(value: number | null, unit: string) {
 }
 
 export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement, device: HTMLSelectElement,
-  select: (index: number) => void) {
+  select: (index: number) => void, runs?: ParameterRun[], selected = 0) {
   const host = document.createElement("div");
   host.className = "wave-host";
   host.hidden = true;
@@ -80,7 +81,7 @@ export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement,
   const range = document.createElement("span");
   const title = document.createElement("div");
   title.className = "wave-title";
-  title.textContent = "Waveforms  ·  " + grid.command;
+  title.textContent = "Waveforms  ·  " + grid.command + (runs ? "  ·  " + runs[selected].label : "");
   const summary = document.createElement("div");
   summary.className = "wave-summary";
   summary.append(legend, actions);
@@ -91,7 +92,8 @@ export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement,
   const ac = grid.kind === "ac";
   const base = ac && grid.spec.scale !== "lin" ? grid.spec.scale === "dec" ? 10 : 2 : undefined;
   const axis = { samples: points.map(p => p.bias!), unit: grid.unit, base };
-  const name = ac ? "Frequency" + (base ? " · log" : "") : grid.kind === "tran" ? "Time" : grid.reference + " bias";
+  const name = ac ? "Frequency" + (base ? " · log" : "") : grid.kind === "tran" ? "Time" :
+    grid.kind === "step" ? grid.reference : grid.reference + " bias";
   const signals = signalOptions(points[0]);
   function menu(label: string) {
     const el = document.createElement("select");
@@ -119,13 +121,17 @@ export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement,
       primary.add(new Option(label, key));
       compare.add(new Option(label, key));
     }
+    runs?.forEach((r, i) => {
+      if (i !== selected) compare.add(new Option("Same signal · " + r.label, "case:" + i));
+    });
     primary.value = previous;
     if (!primary.value) primary.value = device.value;
     compare.value = other;
     refreshTraces();
   }
 
-  let traces: ReturnType<typeof series>[] = [];
+  type Trace = ReturnType<typeof series> & { overlay?: { samples: number[]; indices: number[] } };
+  let traces: Trace[] = [];
   let cursor = 0, start = 0, end = points.length - 1;
   let anchor: number | undefined;
   let graph: ReturnType<typeof drawPlot>;
@@ -133,8 +139,21 @@ export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement,
     if (!compare.value || compare.value === primary.value) compare.value = "";
     for (const option of compare.options) option.disabled = option.value === primary.value;
     if (!signals.get(primary.value)!.node) device.value = primary.value;
-    traces = [primary.value, compare.value].filter(Boolean)
-      .map(key => series(points, signals.get(key)!, mode.value, ac ? grid.spec.magnitude : 1));
+    const signal = signals.get(primary.value)!;
+    const drive = ac ? grid.spec.magnitude : 1;
+    traces = [series(points, signal, mode.value, drive)];
+    if (runs && compare.value.startsWith("case:")) {
+      const other = runs[Number(compare.value.slice(5))];
+      const trace = series(other.points, signal, mode.value, drive);
+      const samples = other.points.map(p => p.bias!);
+      // A transient sweep may produce different sample times for every value.
+      const lookup = new Map(samples.map((t, i) => [t, i]));
+      const indices = axis.samples.map(t => lookup.get(t) ?? -1);
+      traces[0].name += " · " + runs[selected].label;
+      traces.push({ ...trace, name: trace.name + " · " + other.label, overlay: { samples, indices } });
+    } else if (compare.value) {
+      traces.push(series(points, signals.get(compare.value)!, mode.value, drive));
+    }
     redraw();
   }
   mode.onchange = refreshOptions;
@@ -197,13 +216,14 @@ export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement,
     for (const [n, trace] of traces.entries()) {
       const item = document.createElement("span");
       item.className = "series-" + n;
-      const value = trace.values[cursor];
-      const text = trace.name + "  " + format(value, trace.unit);
+      const at = trace.overlay?.indices[cursor] ?? cursor;
+      const value = trace.values[at] ?? null;
+      const text = trace.name + "  " + (at < 0 ? "No sample" : format(value, trace.unit));
       item.textContent = text;
       if (value !== null) item.title = value + " " + trace.unit;
       readings.push(text);
       if (anchor !== undefined) {
-        const from = trace.values[anchor];
+        const from = trace.values[trace.overlay?.indices[anchor] ?? anchor] ?? null;
         const delta = value === null || from === null ? NaN : value - from;
         item.append("  · Δ " + (Number.isFinite(delta) ? format(delta, trace.unit) : "—"));
       }
@@ -251,6 +271,14 @@ export function waveforms(points: CheckedDC[], grid: Series, tools: HTMLElement,
   const observer = new ResizeObserver(redraw);
   return {
     host,
+    selection: () => ({ mode: mode.value, primary: primary.value, compare: compare.value }),
+    restore(saved: { mode: string; primary: string; compare: string }) {
+      mode.value = saved.mode;
+      refreshOptions();
+      primary.value = saved.primary;
+      compare.value = saved.compare;
+      refreshTraces();
+    },
     show(index: number, resetDevice: boolean) {
       host.hidden = false;
       toolsHome.append(tools);

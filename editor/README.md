@@ -6,6 +6,8 @@
 
 `operating-point.ts` handles Run, checks the snapshot, sends it to the local service and renders signed SI readings in engineering units. `dc-results.ts` checks returned identities and readings against the submitted snapshot. The SPICE and Devices views share one checked result. Both solver actions share a busy state. A changed snapshot clears prior readings and prevents stale responses from updating Results.
 
+`parameters.ts` validates one numeric parameter sweep and constructs temporary circuit variants. `operating-point.ts` submits each to the existing analysis endpoint, verifies each reply and presents only complete sweeps. See [parameter sweeps](../ARCHITECTURE.md#parameter-sweeps).
+
 `waveforms.ts` shares the selected sample with the results table and probe. `wave-plot.ts` draws the SVG axes, paths and markers at checked sample positions. `readings.ts` shares formatting and voltage gain between tables and plots. See the [waveform checks](../TESTING.md#waveform-checks).
 
 `project-panel.ts` handles the File commands, download requests, unsaved edits and replacement confirmations. `project-format.ts` checks the closed JSON schema. `project.ts` maps validated records to a detached graph and installs it after confirmation. Update both directions and the [file format](../docs/project-format.md) when a persisted field changes.

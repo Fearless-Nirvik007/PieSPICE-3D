@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added [parameter sweeps](docs/workspace.md#sweep-a-parameter) across operating point, DC sweep, transient and AC analyses. Choose one component field, enter a range or ordered list and compare checked responses across runs. Includes numeric `.param` constants and `.step param` input.
+
 - Added [interactive waveforms](docs/workspace.md#inspect-waveforms) for DC sweeps, transients and AC analysis. Compare two signals, zoom, measure differences and share a sample cursor with tables and probes in either circuit view.
 
 - Added [small-signal AC analysis](docs/workspace.md#run-an-ac-analysis) with graphical and `.ac` inputs, linear, decade and octave sweeps, voltage and current phasors, voltage gain and frequency probes in both views.

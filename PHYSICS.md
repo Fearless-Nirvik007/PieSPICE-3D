@@ -21,6 +21,14 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## Parameter sweeps
+
+Each case is a fresh solution with one independent change to the nominal values in the [built-in catalog](models/components.json). The target keeps its SI unit and physical sign convention. No device state carries over between runs. A DC voltage or current setting on an AC source changes its bias only. The small-signal amplitude remains a separate setting. See the [AC](#ac-response), [transient](#transient-response) and [DC](#dc-operating-point) assumptions for the underlying analyses.
+
+For a linear sweep use `pᵢ = first + i × increment`, from index 0 through `(last − first) / increment` inclusive. After SI conversion the planner represents each number's shortest decimal form in a common integer scale, checks divisibility and converts each resulting value back to a finite solver input. Lists use the supplied order. Require 2–32 strictly monotone values and the model's allowed domain. Zero is valid for signed fields. Nonzero numeric inputs must have magnitude from 1e−30 to 2⁵³ − 1. The sweep budget is 600,000 weighted entries across cases. Count devices, terminals, wires, junctions and vias per sample, doubled for complex AC. Adaptive transient runs also stop if total samples exceed four times the single-run [transient limit](#transient-response).
+
+For the [divider](#two-layer-divider-and-bypass) with load R2, `Vout = 0.2 R2 / (10,000 + R2)` V and `I(V1) = −0.2 / (10,000 + R2)` A, with resistances in Ω. For the [RC circuit](#ac-response), capacitor voltage gain is `−10 log10(1 + (2πfRC)²)` dB. The [NMOS example](#semiconductor-dc-models) uses fixed geometry and bias, so doubling KP doubles the ideal channel current. These relationships check parameter substitution. They do not establish measured-device accuracy.
+
 ## Waveform readings
 
 Use the checked SI values and sign conventions of each analysis below. Time is in s, DC bias in V or A and frequency in Hz. Plot the sample position `(s(x) − s(first)) / (s(last) − s(first))`, with `s(x) = x` for linear axes and `s(x) = log(x)` for logarithmic frequency axes. A single sample sits at the center. A device voltage is the terminal difference used in Devices. Node voltages are relative to ground. The [AC gain definition](#ac-response) applies to either voltage with the same drive.

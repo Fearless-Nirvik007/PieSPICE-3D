@@ -1,5 +1,6 @@
 # Tests
 
+- [Parameter sweep checks](../TESTING.md#parameter-sweep-checks) cover independent component variants, all four analyses, cross-run comparisons and failed or stale batches.
 - [Waveform checks](../TESTING.md#waveform-checks) compare plotted coordinates against solver samples, verify probe and table synchronization and exercise keyboard, mouse and touch controls.
 - [AC checks](../TESTING.md#ac-checks) cover complex transfer functions, phase, grid integrity, signed terminal currents, cutoff gain and agreement between graphical controls and `.ac`.
 - [Transient checks](../TESTING.md#transient-checks) cover finite-slope pulses, ideal RC and RL responses, current controls, time-series integrity, graphical and directive parity and point-by-point probes.

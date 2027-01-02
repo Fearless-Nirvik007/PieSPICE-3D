@@ -29,6 +29,16 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## Parameter sweep checks
+
+Run `npm run test:browser -- parameters.spec.ts` with ngspice installed. Use the [walkthrough](docs/workspace.md#sweep-a-parameter) for inspection.
+
+- Check the divider voltage and current against the [analytical equations](PHYSICS.md#parameter-sweeps) at 10, 20 and 30 kΩ with 12 and 15 decimal places respectively. Compare the graphical range with the named directive list and a standalone operating point at the original value. Check the 2D probe, waveform and unchanged drawing.
+- Compare RC gain at 1 kHz to the analytical response rounded to six decimals. Inspect each actual deck and the original netlist. Confirm that adaptive transient overlays keep their own sample counts and withhold unmatched readings.
+- Run a descending load sweep over a single-layer DC source sweep at 320 px width. Check an independent NMOS coefficient against the example currents. Exercise zero crossing, duplicate constants, invalid grids, conflicting sources, replayed data, retry, rename and a mid-run edit.
+
+For an independent console check, create one deck per load with a title, `Vinput in 0 0.2`, `Rfeed in out 10k` and `Rload out 0 10k`. Change only the load for 10 through 50 kΩ in 10 kΩ increments. Run an operating point and compare `V(out)` and `I(Vinput)` at full printed precision. Use absolute limits of 1e−12 V and 1e−15 A. Retain each deck and its process log locally.
+
 ## Waveform checks
 
 Run `npm run test:browser -- -g Waveforms` with the local solver. The [walkthrough](docs/workspace.md#inspect-waveforms) uses the same RC example. Test both browsers with the full suite.

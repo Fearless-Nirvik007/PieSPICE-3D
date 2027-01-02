@@ -1,3 +1,4 @@
+import type { Grid, Sweep } from "./dc-sweep";
 import type { SolverFailure } from "./solver-failure";
 import { definitions, semiconductorKind, type Semiconductor } from "./components";
 import { extractNodes, type ConnectionContext } from "./connectivity";
@@ -10,20 +11,31 @@ type DeviceReading = {
   current_vector: string | null;
 };
 
-export type DCReport = {
+type Point = {
+  readings: Record<string, number>;
+  mapping: {
+    schema_version: number;
+    circuit_id: string;
+    revision: string;
+    voltage_by_id: Record<string, string>;
+    devices: Record<string, DeviceReading>;
+  };
+};
+
+type Metadata = {
   job: string;
   version: string | null;
   revision: string;
-  analysis: string;
   request_sha256: string;
   warnings: string[];
-} & ({ passed: true; readings: Record<string, number>; mapping: {
-  schema_version: number;
-  circuit_id: string;
-  revision: string;
-  voltage_by_id: Record<string, string>;
-  devices: Record<string, DeviceReading>;
-} } | { passed: false; message: string; failure: SolverFailure });
+};
+
+export type DCReport = Metadata & (
+  ({ analysis: ".op"; passed: true } & Point) |
+  { analysis: ".dc"; passed: true; command: string; unit: string; sweep: Sweep;
+    points: (Point & { value_si: number })[] } |
+  { analysis: ".op" | ".dc"; passed: false; message: string; failure: SolverFailure }
+);
 
 function requireMatch(ok: boolean) {
   if (!ok) throw new Error("Inconsistent DC result");
@@ -37,13 +49,32 @@ export async function requestDigest(body: string) {
 // Cross-check the service against the committed editor graph before building any row.
 // A matching set of SPICE vector names alone cannot identify a circuit.
 export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: string,
-  report: DCReport & { passed: true }) {
-  const { mapping, readings } = report;
-  requireMatch(report.analysis === ".op" && report.request_sha256 === digest &&
-    mapping.schema_version === 1 && mapping.circuit_id === snapshot.id &&
-    /^[a-f0-9]{64}$/.test(report.revision) && mapping.revision === report.revision);
+  report: DCReport & { passed: true }, grid?: Grid) {
+  requireMatch(report.request_sha256 === digest && /^[a-f0-9]{64}$/.test(report.revision));
+  const nodes = numberNodes(snapshot, extractNodes(snapshot));
+  if (report.analysis === ".op") {
+    requireMatch(!grid && !("points" in report));
+    return [checkPoint(snapshot.id, nodes, report.revision, report)];
+  }
+  if (!grid) throw new Error("Unexpected DC sweep");
+  const { spec } = grid;
+  requireMatch(!("mapping" in report) && !("readings" in report) &&
+    report.unit === grid.unit && report.command === grid.command &&
+    report.sweep.source_id === spec.source_id && report.sweep.start === spec.start &&
+    report.sweep.stop === spec.stop && report.sweep.step === spec.step &&
+    Array.isArray(report.points) && report.points.length === grid.count);
+  return report.points.map((point, i) => {
+    const value = point.value_si;
+    requireMatch(Number.isFinite(value) && Math.abs(value - (spec.start + i * spec.step)) <= grid.tolerance);
+    return checkPoint(snapshot.id, nodes, report.revision, point, grid, value);
+  });
+}
 
-  const { names, parts, byPin } = numberNodes(snapshot, extractNodes(snapshot));
+function checkPoint(id: string, nodes: ReturnType<typeof numberNodes>, revision: string, point: Point,
+  grid?: Grid, bias?: number) {
+  const { mapping, readings } = point;
+  requireMatch(mapping.schema_version === 1 && mapping.circuit_id === id && mapping.revision === revision);
+  const { names, parts, byPin } = nodes;
   const voltages = mapping.voltage_by_id;
   const vectors = new Map<string, string[]>();
   const devices = [];
@@ -82,7 +113,13 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
     const { kind } = part;
     const type = semiconductorKind(kind);
     const drop = potential(a.id) - potential(type && c ? c.id : b.id);
-    const value = part.parameters[0].value_si;
+    const swept = part.id === grid?.spec.source_id;
+    const value = swept ? bias! : part.parameters[0].value_si;
+    if (swept && grid?.unit === "V") {
+      const scale = Math.max(Math.abs(potential(a.id)), Math.abs(potential(b.id)), Math.abs(value));
+      const limit = 16 * Number.EPSILON * scale;
+      requireMatch(limit < Math.abs(grid.spec.step) / 4 && Math.abs(drop - value) <= limit);
+    }
     let current: number;
     let vector: string | null = null;
     if (type) {
@@ -114,5 +151,5 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
     requireMatch(Number.isFinite(readings[name]));
     return { name, pins, type: modelVectors.get(name), value: readings[name] };
   });
-  return { rows, devices, voltages, readings };
+  return { rows, devices, voltages, readings, bias };
 }

@@ -11,10 +11,11 @@ import pytest
 
 from core import ngspice
 from core.circuit import Circuit, Junction, Layer, ModelError, Net, Wire
-from core.dc_results import parse_dc_results
+from core.dc_results import parse_dc_results, parse_sweep
+from core.dc_sweep import Sweep
 from core.library import definition
 from core.netlist import generate_netlist
-from core.operating_point import run_operating_point
+from core.operating_point import run_dc_sweep, run_operating_point
 
 
 @pytest.fixture
@@ -49,7 +50,7 @@ def test_dc_stack_and_evidence(tmp_path, divider, voltage, midpoint, source_curr
     assert (dc / "input.cir").read_bytes().endswith(b".options filetype=ascii\n.op\n.end\n")
 
 
-def test_multiple_sources_and_reversed_polarity(tmp_path):
+def voltage_pair():
     base = Layer(name="Base", z=0)
 
     def part(kind, ref, **values):
@@ -61,6 +62,11 @@ def test_multiple_sources_and_reversed_polarity(tmp_path):
     b = part("dc_voltage", "vBias", dc=1)
     r = part("resistor", "R1", resistance=3000)
     g = part("ground", "GND1")
+    return base, a, b, r, g
+
+
+def test_multiple_sources_and_reversed_polarity(tmp_path):
+    base, a, b, r, g = voltage_pair()
     model = Circuit(
         layers=(base,),
         components=(a, b, r, g),
@@ -651,3 +657,166 @@ def test_semiconductor_reverse_bias_and_cutoff(tmp_path, semiconductor_bias):
     assert -1e-12 < currents["D1"] < 0
     for name in ("M1", "M2", "Q1", "Q2"):
         assert abs(currents[name]) < 1e-12
+
+
+@pytest.mark.parametrize("start,stop,step", [(-0.3, 0.3, 0.1), (1, 0, -0.125), (0, 1, 0.001)])
+def test_voltage_sweep(tmp_path, divider, start, stop, step):
+    source = divider.components[0]
+    spec = Sweep(source.id, start, stop, step)
+    original = divider.to_json()
+    result = run_dc_sweep(divider, spec, tmp_path)
+    assert result["passed"] and result["analysis"] == ".dc", result.get("message")
+    assert result["unit"] == "V" and not result["warnings"]
+    assert result["revision"] == divider.revision and divider.to_json() == original
+    job = tmp_path / result["job"]
+    assert json.loads((job / "report.json").read_bytes()) == result
+    assert (job / "circuit.json").read_text(encoding="utf8") == original
+    assert (
+        (job / "dc" / "input.cir").read_text().endswith(f".dc V1 {start} {stop} {step}\n.end\n")
+    )
+    assert len(result["points"]) == round((stop - start) / step) + 1
+    for index, point in enumerate(result["points"]):
+        value = start + index * step
+        assert point["value_si"] == pytest.approx(value, abs=2e-14)
+        assert point["readings"] == pytest.approx(
+            {"v(n1)": value, "v(n2)": 0.75 * value, "i(v1)": -value / 40_000},
+            rel=1e-10,
+            abs=1e-15,
+        )
+        assert point["mapping"]["devices"][source.id]["voltage_v"] == pytest.approx(
+            value, abs=2e-14
+        )
+
+
+def test_current_sweep_and_controls(tmp_path, controlled_sources):
+    model = controlled_sources
+    ids = {p.reference: p.id for p in model.components}
+    result = run_dc_sweep(model, Sweep(ids["I1"], 1e-3, -1e-3, -5e-4), tmp_path)
+    assert result["passed"] and result["unit"] == "A", result
+    for amps, point in zip([1e-3, 5e-4, 0, -5e-4, -1e-3], result["points"], strict=True):
+        assert point["value_si"] == pytest.approx(amps, abs=1e-15)
+        devices = point["mapping"]["devices"]
+        assert devices[ids["I1"]]["current_a"] == point["value_si"]
+        assert devices[ids["F1"]]["current_a"] == pytest.approx(3 * amps)
+        assert devices[ids["H1"]]["voltage_v"] == pytest.approx(4000 * amps)
+
+
+def test_semiconductor_sweep_matches_separate_operating_points(tmp_path, semiconductor_bias):
+    model = semiconductor_bias
+    source = next(p for p in model.components if p.reference == "V3")
+    result = run_dc_sweep(model, Sweep(source.id, 0, 0.6, 0.1), tmp_path)
+    assert result["passed"] and len(result["points"]) == 7, result
+    for point in result["points"]:
+        bias = replace(source.parameters[0], value_si=point["value_si"])
+        edited = replace(
+            model,
+            components=tuple(
+                replace(p, parameters=(bias,)) if p.id == source.id else p
+                for p in model.components
+            ),
+        )
+        op = run_operating_point(edited, tmp_path)
+        assert point["readings"] == pytest.approx(op["readings"], rel=1e-6, abs=3e-12)
+
+
+@pytest.mark.parametrize(
+    "start,stop,step",
+    [
+        (0, 1, 0),
+        (0, 0, 1),
+        (2, 1, 1),
+        (0, 1, -1),
+        (0, 1, 0.3),
+        (0, 1, 0.9999999999),
+        (0, 1, 1e-5),
+        (1e12, 1e12 + 1, 0.5),
+        (0, 1e-32, 1e-32),
+        (0, 1, True),
+        (0, 1, "1"),
+        (0, 1, math.inf),
+    ],
+)
+def test_sweep_rejects_invalid_grid(tmp_path, divider, start, stop, step):
+    with pytest.raises(ModelError):
+        run_dc_sweep(divider, Sweep(divider.components[0].id, start, stop, step), tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_sweep_rejects_invalid_source(tmp_path, divider):
+    for uid in ("V1", "V1\n.end", divider.components[1].id):
+        with pytest.raises(ModelError, match="independent"):
+            run_dc_sweep(divider, Sweep(uid, 0, 1, 1), tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_sweep_results_require_the_whole_requested_grid(tmp_path, divider):
+    spec = Sweep(divider.components[0].id, 0, 1, 0.5)
+    result = run_dc_sweep(divider, spec, tmp_path)
+    path = tmp_path / result["job"] / "dc" / "op.raw"
+    netlist = generate_netlist(divider)
+    with pytest.raises(ngspice.SolverError, match="revision"):
+        parse_sweep(path, divider, netlist, replace(spec, step=0.25).checked(divider))
+    raw = path.read_text()
+    header, body = raw.split("Values:\n")
+    fields = body.split()
+    for broken in (
+        raw.replace("v(v-sweep)", "v(bias)"),
+        raw.replace("voltage", "current", 1),
+        raw + " 1",
+        raw[: raw.rfind(fields[-1])],
+        header + "Values:\n" + " ".join(fields[:7] + ["0.4"] + fields[8:]),
+        header + "Values:\n" + " ".join(fields[:6] + ["0.4"] + fields[7:]),
+        header + "Values:\n" + " ".join(fields[:5] + ["2"] + fields[6:]),
+        header + "Values:\n" + " ".join(fields[:-1] + ["NaN"]),
+    ):
+        path.write_text(broken)
+        with pytest.raises(ngspice.SolverError):
+            parse_sweep(path, divider, netlist, spec.checked(divider))
+
+
+def test_sweep_failure_has_no_partial_results(tmp_path, divider, monkeypatch):
+    monkeypatch.setenv("NGSPICE", str(tmp_path / "missing-solver"))
+    result = run_dc_sweep(divider, Sweep(divider.components[0].id, 0, 1, 1), tmp_path)
+    assert not result["passed"] and "points" not in result
+    assert result["failure"]["code"] == "missing_solver"
+    assert result["command"] == ".dc V1 0 1 1"
+
+
+def test_sweep_small_voltage_on_biased_node(tmp_path):
+    base, a, b, r, g = voltage_pair()
+    model = Circuit(
+        layers=(base,),
+        components=(a, b, r, g),
+        wires=tuple(
+            Wire(start_id=p.id, end_id=q.id)
+            for p, q in (
+                (a.terminals[0], r.terminals[0]),
+                (g.terminals[0], r.terminals[1]),
+                (a.terminals[1], b.terminals[1]),
+                (b.terminals[0], g.terminals[0]),
+            )
+        ),
+    )
+    result = run_dc_sweep(model, Sweep(a.id, 0, 2e-6, 1e-6), tmp_path)
+    assert result["passed"], result
+    for point in result["points"]:
+        expected = -1 + point["value_si"]
+        assert point["readings"]["v(n1)"] == pytest.approx(expected, abs=1e-14)
+        assert point["mapping"]["devices"][a.id]["voltage_v"] == pytest.approx(
+            point["value_si"], abs=1e-14
+        )
+
+    # Far below the precision available at this common bias, fail closed.
+    tiny = run_dc_sweep(model, Sweep(a.id, 0, 2e-16, 1e-16), tmp_path)
+    assert not tiny["passed"] and "points" not in tiny
+
+
+def test_sweep_size_budget_precedes_solver(tmp_path, divider):
+    model = replace(
+        divider,
+        junctions=divider.junctions
+        + tuple(Junction(x=x, y=0, layer_id=divider.layers[0].id) for x in range(150)),
+    )
+    with pytest.raises(ModelError, match="Too many sweep results"):
+        run_dc_sweep(model, Sweep(model.components[0].id, 0, 1, 0.001), tmp_path)
+    assert not list(tmp_path.iterdir())

@@ -1,12 +1,18 @@
 # Circuit core
 
-The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) supports fixed installation checks and DC operating points.
+The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) supports fixed installation checks, DC operating points and source sweeps.
 
 ## Local solver
 
 Run `python -m core.ngspice` to print the installation report and return a nonzero status on failure. Run `python -m core.workspace --no-browser` to serve an existing bundle and print its local URL. Omit `--no-browser` to open the default browser. See [setup and expected readings](../docs/workspace.md#check-the-ngspice-installation).
 
 `run_batch` accepts only trusted application-prepared input from Python callers. Always pass a fresh job directory. A successful process exit alone cannot validate a solution. `check_installation` independently verifies the two fixed readings per case. For a project, call `core.operating_point.run_operating_point(circuit)` with a validated schema 1 circuit. Wiring or model errors raise `ModelError` before any job. Check `passed` before reading the returned SI vector values in `readings`. Solver failures carry a message and no readings. The job directory retains the input snapshot, report, version check and DC process records. See [DC operating point](../ARCHITECTURE.md#dc-operating-point).
+
+## DC source sweeps
+
+Pass `core.dc_sweep.Sweep(source_id, start, stop, step)` and a validated circuit to `core.operating_point.run_dc_sweep(circuit, sweep)`. Use SI numbers and an independent source UUID. The local `/ngspice/dc` operation accepts exactly `circuit` and `sweep` in a JSON object. The latter has those four fields. The same parsing and request limits as `/ngspice/op` apply.
+
+A successful `.dc` report has `sweep`, `unit`, `command` and ordered `points`. Each point has the solver axis value `value_si` and the same `readings` and `mapping` as an operating point. Failed runs omit `points`. The raw file keeps the adapter's existing name `dc/op.raw`. See [checks and limits](../PHYSICS.md#dc-source-sweeps).
 
 ## Failed jobs
 
@@ -21,7 +27,7 @@ See [failure handling](../docs/workspace.md#diagnose-a-failed-run) before interp
 
 ## DC result mapping
 
-A successful `report.json` retains the original `readings` and a version 1 `mapping` for its `circuit_id` and `revision`. Load the same run’s `circuit.json` to look up names and units.
+A successful `.op` report retains the original `readings` and a version 1 `mapping` for its `circuit_id` and `revision`. Load the same run’s `circuit.json` to look up names and units.
 
 - `voltage_by_id` maps terminal, junction, wire, via and anchored net UUIDs to the corresponding voltage vector key in `readings`. Ground components and all grounded members use the special string `"0"` for a constant zero volts. A missing entry means no mapped voltage. Never substitute zero for an absent value.
 - `devices` maps each non-ground device UUID to ordered `terminal_ids`, signed `voltage_v`, signed `current_a` and `current_vector`. Voltage uses the first pin minus the second, except for Q and M which use the first minus the third. Current enters the first pin. D, Q and M name saved internal vectors. For PMOS the signed drain current equals the negative of that raw vector. V, E, H and L name a signed ngspice branch vector. A null vector denotes a derived current for R, C, I, G or F. See [current and controlled sources](../PHYSICS.md#current-and-controlled-sources).

@@ -456,32 +456,166 @@ test.describe("local solver workspace", () => {
     }
   });
 
-  test("edits during an actual solver request discard its late response", async ({ page }) => {
+  async function openSweep(page: Page) {
+    await button(page, "Simulate").click();
+    await page.getByRole("menuitem", { name: "DC sweep", exact: true }).click();
+    await expect(page.locator("#analysis-dialog")).toBeVisible();
+  }
+
+  test("DC sweep checks both layers, probes each bias, and returns to the original .op", async ({ page }) => {
     const stop = await start(page);
-    let release!: () => void;
-    const gate = new Promise<void>(resolve => { release = resolve; });
     try {
       await load(page);
-      await page.route("**/ngspice/op", async route => {
-        const response = await route.fetch();
-        await gate;
-        await route.fulfill({ response });
-      });
+      await button(page, "2D layer").click();
+      await button(page, "Isolate").click();
+      await openSweep(page);
+      await page.locator("#sweep-start").fill("-200mV");
+      await page.locator("#sweep-stop").fill("0.2 V");
+      await page.locator("#sweep-step").fill("100m");
+      await expect(page.locator("#sweep-command")).toHaveValue(".dc V1 -0.2 0.2 0.1");
+      await expect(page.locator("#analysis-summary")).toContainText("5 points");
+      const sent = page.waitForRequest("**/ngspice/dc");
+      await button(page, "Run sweep").click();
+      const body = (await sent).postDataJSON();
+      expect(body.circuit.vias).toHaveLength(2);
+      expect(body.sweep).toEqual({ source_id: body.circuit.components[0].id, start: -0.2, stop: 0.2, step: 0.1 });
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(5);
+      await expect(rows.nth(0).locator("td")).toHaveText(["1", "-200 mV", "-200 mV", "5 µA"]);
+      await page.getByLabel("Sweep device").selectOption({ index: 1 });
+      await expect(rows.nth(4).locator("td")).toHaveText(["5", "200 mV", "150 mV", "5 µA"]);
+      await button(page, "Probe").click();
+      await page.locator("#probe-target").selectOption({ label: "I · V1" });
+      await expect(page.locator("#probe-reading strong")).toHaveText("5 µA");
+      await button(page, "Inspect point 5").click();
+      await expect(page.locator("#probe-reading strong")).toHaveText("-5 µA");
+      await page.locator("#probe-done").click();
+      await button(page, "3D stack").click();
+      await button(page, "Devices").click();
+      await expect(rows.nth(1)).toContainText("150 mV");
+      await page.getByLabel("Sweep point").selectOption({ index: 1 });
+      await expect(rows.nth(1)).toContainText("-75 mV");
+      await button(page, "SPICE").click();
+      await expect(rows.nth(2)).toContainText("2.5 µA");
+      await expect(button(page, "Undo")).toBeDisabled();
+      await expect(page.locator("#unsaved")).toBeHidden();
       await button(page, "Run").click();
-      await expect(button(page, "Run")).toBeDisabled();
-      await expect(button(page, "Check ngspice")).toBeDisabled();
+      await expect(rows).toHaveCount(5);
       await editSource(page);
-      release();
-      await expect(button(page, "Run")).toBeEnabled();
-      await expect(page.locator("#results-view")).toContainText("Circuit changed");
-      await expect(page.locator("#results-view table")).toHaveCount(0);
+      await expect(rows).toHaveCount(0);
       await expect(button(page, "Probe")).toBeDisabled();
-      await expect(page.locator("#log-view")).toContainText("Discarded");
+      await button(page, "Undo").click();
+      await button(page, "Analysis settings").click();
+      await page.locator("#analysis-kind").selectOption("op");
+      await button(page, "Run operating point").click();
+      await expect(rows).toHaveCount(3);
+      await expect(rows.nth(1)).toContainText("150 mV");
     } finally {
-      release();
       await stop();
     }
   });
+
+  test("DC sweep directive and descending currents agree with the form on a narrow screen", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/controlled-sources.piespice.json");
+      await expect(page.locator(".ccvs")).toHaveCount(1);
+      await page.setViewportSize({ width: 320, height: 760 });
+      await openSweep(page);
+      const command = page.locator("#sweep-command");
+      await command.fill(".DC i1 1m -1m -500u");
+      await expect(page.locator("#analysis-summary")).toContainText("5 points");
+      await expect(page.locator("#sweep-step")).toHaveValue("-500u");
+      await expect(page.locator("#sweep-help")).toContainText("Amperes");
+      expect(await page.locator("#analysis-dialog").evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
+      await button(page, "Run sweep").click();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(5);
+      await expect(rows.last().locator("td").last()).toHaveText("-1 mA");
+      await expect(page.locator("#log-view")).toContainText(".dc I1 0.001 -0.001 -0.0005");
+      await button(page, "Inspect point 5").click();
+      await button(page, "Devices").click();
+      await expect(rows.filter({ hasText: "F1" })).toContainText("-3 mA");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("DC sweep blocks invalid directives and discards mismatched and incomplete results", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await openSweep(page);
+      await expect(page.locator("#analysis-summary")).toContainText("Place an independent");
+      await page.keyboard.press("Escape");
+      await load(page);
+      await openSweep(page);
+      const command = page.locator("#sweep-command");
+      const submit = button(page, "Run sweep");
+      for (const line of [".dc V1 0 1 0", ".dc V1 0 1 -1", ".dc V1 0 1 0.3", ".dc V1 0 1 1u",
+        ".dc R1 0 1 1", ".dc V1 0 1 1mA", ".dc V1 0 1 1 .op", ".shell cmd", ".dc V1 0 1 1;run"]) {
+        await command.fill(line);
+        await expect(submit).toBeDisabled();
+      }
+      await command.fill(".dc V1 0 1 0.5");
+      const response = page.waitForResponse("**/ngspice/dc");
+      await submit.click();
+      const original = await (await response).json();
+      const panel = page.locator("#results-view");
+      await expect(panel.locator("tbody tr")).toHaveCount(3);
+      for (const fault of ["step", "grid", "missing", "current", "bias", "digest"]) {
+        const data = structuredClone(original);
+        if (fault === "step") data.sweep.step *= 2;
+        if (fault === "bias") data.points[1] = { ...data.points[2], value_si: 0.5 };
+        if (fault === "grid") data.points[1].value_si = 0.51;
+        if (fault === "missing") data.points.pop();
+        if (fault === "current") data.points[2].mapping.devices[data.sweep.source_id].current_a = 0;
+        if (fault === "digest") data.request_sha256 = "0".repeat(64);
+        await page.route("**/ngspice/dc", route => route.fulfill({ json: data }), { times: 1 });
+        await button(page, "Run").click();
+        await expect(panel).toContainText("do not match this circuit");
+        await expect(panel.locator("table")).toHaveCount(0);
+        await expect(button(page, "Probe")).toBeDisabled();
+      }
+      await button(page, "Run").click();
+      await expect(panel.locator("tbody tr")).toHaveCount(3);
+    } finally {
+      await stop();
+    }
+  });
+
+  for (const analysis of ["op", "dc"]) {
+    test("edits during an actual solver request discard its late response · ." + analysis, async ({ page }) => {
+      const stop = await start(page);
+      let release!: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      try {
+        await load(page);
+        await page.route("**/ngspice/" + analysis, async route => {
+          const response = await route.fetch();
+          await gate;
+          await route.fulfill({ response });
+        });
+        if (analysis === "dc") {
+          await openSweep(page);
+          await page.locator("#sweep-command").fill(".dc V1 0 1 0.1");
+          await button(page, "Run sweep").click();
+        } else await button(page, "Run").click();
+        await expect(button(page, "Run")).toBeDisabled();
+        await expect(button(page, "Check ngspice")).toBeDisabled();
+        await editSource(page);
+        release();
+        await expect(button(page, "Run")).toBeEnabled();
+        await expect(page.locator("#results-view")).toContainText("Circuit changed");
+        await expect(page.locator("#results-view table")).toHaveCount(0);
+        await expect(button(page, "Probe")).toBeDisabled();
+        await expect(page.locator("#log-view")).toContainText("Discarded");
+      } finally {
+        release();
+        await stop();
+      }
+    });
+  }
 
   test("missing executable never produces an operating point", async ({ page }) => {
     const stop = await start(page, true);

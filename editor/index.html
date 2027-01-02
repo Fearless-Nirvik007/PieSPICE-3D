@@ -173,7 +173,7 @@
       <section>
         <h2 data-icon="wave">Analysis</h2>
         <p id="analysis-mode">Start the local workspace to run DC (.op).</p>
-        <button disabled data-icon="settings">Analysis settings</button>
+        <button id="analysis-settings" disabled data-icon="settings">Analysis settings</button>
         <button id="show-netlist" data-icon="code">View netlist</button>
         <button id="check-ngspice" data-icon="check">Check ngspice</button>
         <p class="session-note" id="solver-status" role="status"></p>
@@ -236,7 +236,7 @@
       <h3>Check ngspice</h3>
       <p>Open the local workspace with Start-PieSPICE.cmd or python -m core.workspace. Choose Simulate → Check ngspice to test two fixed reference circuits. See Log for the solver version, signed readings and record folder. Your drawing stays separate. Save your project before closing the workspace.</p>
       <h3>Understand a netlist</h3>
-      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds a fixed .op to the local solver input. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
+      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds the selected analysis to the local solver input. Choose Simulate → DC sweep to vary an independent source. Enter the range or a single directive such as <code>.dc V1 0 1 0.1</code>. Pick a point in Results to inspect its readings and probes. Use Analysis settings to return to .op. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
       <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and branch currents into source (+) or inductor pin 1. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Ideal capacitors carry zero DC current. Ideal inductors have zero DC drop. Check the Log for the local run folder. After an edit, run again.</p>
       <p>When a run fails, read Results and Log. If Locate is available, inspect the reported connection and its layers. Review values, units and wiring before running again. A solver warning can block readings even if ngspice wrote a file.</p>
@@ -255,7 +255,7 @@
     </div>
     <div id="about">
       <p>PieSPICE 3D · Development build</p>
-      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points for ideal resistors, capacitors, inductors and linear controlled or independent DC sources.</p>
+      <p>Local workspace for multilayer circuit research. The ngspice check runs fixed installation references. Run computes DC operating points and linear source sweeps, including circuits with diodes and transistors.</p>
     </div>
   </dialog>
   <dialog id="part-dialog" aria-labelledby="part-title">
@@ -279,6 +279,33 @@
     </dl>
     <p class="part-note" id="preview-only">Library preview only. Placement is unavailable in this build.</p>
     <button id="place-component" class="primary" data-icon="plus" hidden><span></span></button>
+  </dialog>
+  <dialog id="analysis-dialog" aria-labelledby="analysis-title">
+    <form id="analysis-form">
+      <h2 id="analysis-title">Analysis settings</h2>
+      <label for="analysis-kind">Analysis</label>
+      <select id="analysis-kind">
+        <option value="op">DC operating point · .op</option>
+        <option value="dc">DC sweep · .dc</option>
+      </select>
+      <section id="sweep-fields" hidden>
+        <label for="sweep-source">Independent source</label>
+        <select id="sweep-source"></select>
+        <div class="sweep-range">
+          <div><label for="sweep-start">Start</label><input id="sweep-start" maxlength="64" autocomplete="off"></div>
+          <div><label for="sweep-stop">Stop</label><input id="sweep-stop" maxlength="64" autocomplete="off"></div>
+          <div><label for="sweep-step">Step</label><input id="sweep-step" maxlength="64" autocomplete="off"></div>
+        </div>
+        <p id="sweep-help"></p>
+        <label for="sweep-command">SPICE directive</label>
+        <input id="sweep-command" spellcheck="false" autocomplete="off" maxlength="240" placeholder=".dc V1 0 1 0.1">
+      </section>
+      <p id="analysis-summary" role="status"></p>
+      <div class="analysis-actions">
+        <button type="button" id="analysis-cancel">Cancel</button>
+        <button class="primary" id="analysis-run" type="submit">Run analysis</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="component-dialog" aria-labelledby="component-title">
     <form novalidate>

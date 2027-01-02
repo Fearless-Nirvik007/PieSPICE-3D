@@ -14,6 +14,7 @@ const limit = (expected: number) => Math.max(tolerance.absolute_si, tolerance.re
 // Expected circuit and readings are independent of the application's graph and solver code.
 function verifyRun(circuit: Project["circuit"], report: DCReport, shunted: boolean, layers: Layers) {
   if (!report.passed) throw new Error(report.message);
+  if (report.analysis !== ".op") throw new Error("Expected a DC operating point");
   const { mapping, readings, warnings, revision, job, version } = report;
   expect(job).toMatch(/^op-[a-z0-9_-]+$/);
   const folder = join("runs", job);

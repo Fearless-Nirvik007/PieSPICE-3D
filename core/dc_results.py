@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from .circuit import Circuit
+from .dc_sweep import Grid
 from .netlist import Netlist
 from .ngspice import SolverError
 
@@ -38,12 +39,12 @@ def dc_title(revision: str) -> str:
     return "* PieSPICE 3D " + revision
 
 
-def _single_point(path: Path, expected: dict[str, str], revision: str) -> dict[str, float]:
-    """Accept only one complete real .op record, keyed by ngspice vector name."""
+def _raw_points(path: Path, expected: dict[str, str], revision: str, count_points: int = 1):
+    """Read one complete real plot with a known number of sequential points."""
     try:
         text = path.read_bytes().decode("ascii", errors="replace").replace("\r\n", "\n")
     except FileNotFoundError as exc:
-        raise SolverError("ngspice produced no operating-point file.") from exc
+        raise SolverError("ngspice produced no DC output file.") from exc
 
     header, _, body = text.partition("\nVariables:\n")
     definitions, _, data = body.partition("\nValues:\n")
@@ -57,41 +58,49 @@ def _single_point(path: Path, expected: dict[str, str], revision: str) -> dict[s
     ):
         raise SolverError("DC output does not match the submitted circuit revision.")
     for key, value in (
-        ("Plotname", "Operating Point"),
+        ("Plotname", "Operating Point" if count_points == 1 else "DC transfer characteristic"),
         ("Flags", "real"),
         ("No. Variables", str(count)),
-        ("No. Points", "1"),
+        ("No. Points", str(count_points)),
     ):
         entries = [
             s.split(":", 1)[1].strip() for s in header.splitlines() if s.startswith(key + ":")
         ]
         if entries != [value]:
-            raise SolverError("Expected one real DC operating point.")
-    if len(rows) != count or len(fields) != count + 1 or fields[0] != "0":
-        raise SolverError("Incomplete or extra operating-point data.")
+            raise SolverError("Unexpected DC analysis or point count.")
+    if len(rows) != count or len(fields) != (count + 1) * count_points:
+        raise SolverError("Incomplete or extra DC data.")
 
-    readings = {}
+    names = []
+    seen = set()
     for i, row in enumerate(rows):
         parts = row.lower().split()
         if len(parts) != 3 or parts[0] != str(i):
-            raise SolverError("Invalid operating-point variable list.")
+            raise SolverError("Invalid DC variable list.")
         _, name, quantity = parts
-        if name in readings or expected.get(name) != quantity:
-            raise SolverError("Operating-point variables do not match this circuit.")
-        token = fields[i + 1]
-        if not re.fullmatch(r"[+-]?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?", token):
-            raise SolverError("Invalid DC reading.")
-        value = float(token)
-        if not math.isfinite(value) or (
-            value == 0 and any(c in "123456789" for c in token.lower().partition("e")[0])
-        ):
-            raise SolverError("DC reading outside the numeric range.")
-        readings[name] = value
-    return {key: readings[key] for key in expected}
+        if name in seen or expected.get(name) != quantity:
+            raise SolverError("DC variables do not match this circuit.")
+        seen.add(name)
+        names.append(name)
+    for index in range(count_points):
+        offset = index * (count + 1)
+        if fields[offset] != str(index):
+            raise SolverError("Invalid DC point index.")
+        readings = {}
+        for i, name in enumerate(names):
+            token = fields[offset + i + 1]
+            if not re.fullmatch(r"[+-]?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?", token):
+                raise SolverError("Invalid DC reading.")
+            value = float(token)
+            if not math.isfinite(value) or (
+                value == 0 and any(c in "123456789" for c in token.lower().partition("e")[0])
+            ):
+                raise SolverError("DC reading outside the numeric range.")
+            readings[name] = value
+        yield {key: readings[key] for key in expected}
 
 
-def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[dict, dict]:
-    """Return the original SI vectors and their mapping for this exact input revision."""
+def _expected(circuit: Circuit, netlist: Netlist):
     if netlist.revision != circuit.revision:
         raise SolverError("Netlist and circuit revisions differ.")
     expected = {f"v({name.lower()})": "voltage" for name in netlist.nodes}
@@ -102,7 +111,33 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
     extra = device_vectors(circuit)
     for name in extra.values():
         expected[f"i({name})"] = "current"
-    readings = _single_point(path, expected, netlist.revision)
+    return expected
+
+
+def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[dict, dict]:
+    """Return the original SI vectors and their mapping for this exact input revision."""
+    expected = _expected(circuit, netlist)
+    (readings,) = _raw_points(path, expected, netlist.revision)
+    return readings, _mapping(circuit, netlist, readings)
+
+
+def parse_sweep(path: Path, circuit: Circuit, netlist: Netlist, grid: Grid) -> list[dict]:
+    expected = _expected(circuit, netlist)
+    axis = "v(v-sweep)" if grid.unit == "V" else "i(i-sweep)"
+    expected[axis] = "voltage" if grid.unit == "V" else "current"
+    points = []
+    raw = _raw_points(path, expected, grid.identity(netlist.revision), grid.count)
+    for index, readings in enumerate(raw):
+        value = readings.pop(axis)
+        if not grid.check_value(index, value):
+            raise SolverError("DC sweep scale differs from the requested grid.")
+        mapping = _mapping(circuit, netlist, readings, grid, value)
+        points.append({"value_si": value, "readings": readings, "mapping": mapping})
+    return points
+
+
+def _mapping(circuit, netlist, readings, grid: Grid | None = None, bias=0.0):
+    extra = device_vectors(circuit)
     voltage_by_id = {
         uid: "0" if node == "0" else f"v({node.lower()})" for uid, node in netlist.node_by_id
     }
@@ -116,6 +151,15 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
         nodes = [potentials[voltage_by_id[pin]] for pin in pins]
         # Transistor voltages are VCE or VDS. The control pin is second.
         drop = nodes[0] - nodes[2 if part.id in extra and len(nodes) > 2 else 1]
+        swept = grid is not None and grid.spec.source_id == part.id
+        if grid and swept and grid.unit == "V":
+            # Each pin is rounded separately before subtracting the common bias.
+            scale = max(abs(nodes[0]), abs(nodes[1]), abs(bias))
+            limit = 16 * math.ulp(1.0) * scale
+            if limit >= abs(grid.spec.step) / 4:
+                raise SolverError("Swept voltage steps cannot be resolved at this bias.")
+            if abs(drop - bias) > limit:
+                raise SolverError("Swept source voltage differs from the DC scale.")
         vector = None
         if part.id in extra:
             vector = f"i({extra[part.id]})"
@@ -126,7 +170,7 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
             vector = f"i({part.reference.lower()})"
             current = readings[vector]
         elif part.kind == "builtin.dc_current.v1":
-            current = part.parameters[0].value_si
+            current = bias if swept else part.parameters[0].value_si
         elif part.kind in ("builtin.vccs.v1", "builtin.cccs.v1"):
             if part.kind == "builtin.vccs.v1":
                 control = nodes[2] - nodes[3]
@@ -155,7 +199,7 @@ def parse_dc_results(path: Path, circuit: Circuit, netlist: Netlist) -> tuple[di
             "current_vector": vector,
         }
 
-    return readings, {
+    return {
         "schema_version": 1,
         "circuit_id": circuit.id,
         "revision": netlist.revision,

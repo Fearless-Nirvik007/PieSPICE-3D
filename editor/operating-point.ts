@@ -1,3 +1,4 @@
+import { installAnalysis, type Grid } from "./dc-sweep";
 import { definitions } from "./components";
 import { checkedResults, requestDigest, type DCReport } from "./dc-results";
 import { failureActions, failureRecord, failureTitle, validFailure, type Locate } from "./solver-failure";
@@ -12,7 +13,7 @@ export function measurement(value: number, unit: string) {
   return Number(value.toPrecision(9)) + " " + unit;
 }
 
-export type CheckedDC = ReturnType<typeof checkedResults>;
+export type CheckedDC = ReturnType<typeof checkedResults>[number];
 
 export function currentDirection(kind: string) {
   if (kind === definitions.diode.kind) return "VAK · into A";
@@ -27,16 +28,45 @@ export function currentDirection(kind: string) {
   return "1 → 2 · Ohm’s law";
 }
 
-function readingsTable(data: CheckedDC) {
+function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) => void, grid?: Grid) {
+  let data = points[0];
+  const tools = document.createElement("div");
+  tools.className = "sweep-tools";
+  const picker = document.createElement("select");
+  picker.setAttribute("aria-label", "Sweep point");
+  const device = document.createElement("select");
+  device.setAttribute("aria-label", "Sweep device");
+  let view = grid ? 2 : 0;
+  function select(index: number) {
+    picker.selectedIndex = index;
+    data = points[index];
+    updateProbes(data);
+    if (view !== 2) return render(view);
+    table.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+    table.tBodies[0].rows[index].querySelector("button")!.setAttribute("aria-pressed", "true");
+  }
+  if (grid) {
+    tools.append("Point", picker, device);
+    for (const [index, p] of points.entries()) {
+      picker.add(new Option((index + 1) + " · " + grid.reference + " = " + measurement(p.bias!, grid.unit)));
+    }
+    for (const part of data.devices) device.add(new Option(part.reference + " · " + currentDirection(part.kind), part.id));
+    device.value = grid.spec.source_id;
+    picker.onchange = () => {
+      select(picker.selectedIndex);
+      if (view === 2) table.tBodies[0].rows[picker.selectedIndex].scrollIntoView({ block: "nearest" });
+    };
+    device.onchange = () => render(2);
+  }
   const table = document.createElement("table");
   const controls = document.createElement("div");
   controls.className = "dc-views";
   controls.setAttribute("role", "group");
   controls.setAttribute("aria-label", "DC result view");
-  const buttons = ["SPICE", "Devices"].map((title, index) => {
+  const buttons = (grid ? ["SPICE", "Devices", "Sweep"] : ["SPICE", "Devices"]).map((title, index) => {
     const button = document.createElement("button");
     button.textContent = title;
-    button.onclick = () => render(index === 1);
+    button.onclick = () => render(index);
     controls.append(button);
     return button;
   });
@@ -45,13 +75,19 @@ function readingsTable(data: CheckedDC) {
     cell.textContent = measurement(value, unit);
     cell.title = value + " " + unit;
   }
-  function render(devices: boolean) {
-    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === Number(devices))));
+  function render(index: number) {
+    view = index;
+    const devices = view === 1;
+    const sweep = view === 2;
+    device.hidden = !sweep;
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === view)));
     table.replaceChildren();
+    table.classList.toggle("sweep-table", sweep);
     table.classList.toggle("devices", devices);
-    table.setAttribute("aria-label", devices ? "DC device readings" : "DC operating point");
+    table.setAttribute("aria-label", sweep ? "DC sweep readings" : devices ? "DC device readings" : "DC operating point");
     const head = table.createTHead().insertRow();
-    const titles = devices ? ["Device", "Voltage", "Current", "Direction · Method"] :
+    const ref = data.devices[device.selectedIndex]?.reference;
+    const titles = sweep ? ["Point", grid!.reference + " bias", ref + " voltage", ref + " current"] : devices ? ["Device", "Voltage", "Current", "Direction · Method"] :
       ["SPICE vector", "Value", "Reference", "Device pins"];
     for (const title of titles) {
       const column = document.createElement("th");
@@ -60,7 +96,21 @@ function readingsTable(data: CheckedDC) {
       head.append(column);
     }
     const body = table.createTBody();
-    if (devices) {
+    if (sweep) {
+      for (const [i, point] of points.entries()) {
+        const row = body.insertRow();
+        const part = point.devices[device.selectedIndex];
+        const pick = document.createElement("button");
+        pick.textContent = String(i + 1);
+        pick.setAttribute("aria-label", "Inspect point " + (i + 1));
+        pick.setAttribute("aria-pressed", String(point === data));
+        pick.onclick = () => select(i);
+        row.insertCell().append(pick);
+        reading(row, point.bias!, grid!.unit);
+        reading(row, part.voltage_v, "V");
+        reading(row, part.current_a, "A");
+      }
+    } else if (devices) {
       for (const part of data.devices) {
         const row = body.insertRow();
         row.dataset.componentId = part.id;
@@ -83,8 +133,8 @@ function readingsTable(data: CheckedDC) {
       }
     }
   }
-  render(false);
-  return [controls, table];
+  render(view);
+  return grid ? [controls, tools, table] : [controls, table];
 }
 
 export function installOperatingPoint(
@@ -95,7 +145,7 @@ export function installOperatingPoint(
 ) {
   const results = document.getElementById("results-view")!;
   let submitted: string | undefined;
-  if (session) document.getElementById("analysis-mode")!.textContent = "DC operating point · .op";
+  const analysis = installAnalysis(items, play, run);
   play.title = session ? "Run DC operating point (.op) on all layers" : "Open Start-PieSPICE.cmd to run DC";
 
   function message(state: string, title: string, detail: string) {
@@ -109,14 +159,15 @@ export function installOperatingPoint(
   }
 
   function changed() {
+    if (session) analysis.refresh();
     if (submitted !== undefined && submitted !== JSON.stringify(items.snapshot())) {
       submitted = undefined;
       updateProbes();
-      message("stale", "Circuit changed", "Run again to calculate the current DC operating point.");
+      message("stale", "Circuit changed", "Run again with the current drawing.");
     }
   }
 
-  function fail(detail: string, title = "DC operating point unavailable", record = "") {
+  function fail(detail: string, title = analysis.grid() ? "DC sweep unavailable" : "DC operating point unavailable", record = "") {
     // Keep the submitted snapshot so edits invalidate any diagnostic navigation.
     updateProbes();
     message("error", title, detail);
@@ -132,15 +183,18 @@ export function installOperatingPoint(
       return;
     }
 
-    const body = JSON.stringify(snapshot);
+    const grid = analysis.grid();
+    const name = grid ? "DC sweep" : "DC operating point";
+    const circuit = JSON.stringify(snapshot);
+    const body = grid ? JSON.stringify({ circuit: snapshot, sweep: grid.spec }) : circuit;
     updateProbes();
-    submitted = body;
+    submitted = circuit;
     busy(true);
     show("results");
-    message("busy", "Running DC operating point…", "All layers · Local ngspice");
-    log("busy", "DC operating point · .op", "Checking the circuit and running ngspice locally.");
+    message("busy", "Running " + name + "…", "All layers · Local ngspice");
+    log("busy", name + " · " + (grid?.command ?? ".op"), "Checking the circuit and running ngspice locally.");
     try {
-      const response = await fetch("/ngspice/op", {
+      const response = await fetch(grid ? "/ngspice/dc" : "/ngspice/op", {
         method: "POST", headers: { "Content-Type": "application/json", "X-PieSPICE-Session": session },
         body, redirect: "error", mode: "same-origin", signal: AbortSignal.timeout(35000),
       });
@@ -167,9 +221,9 @@ export function installOperatingPoint(
         log("info", "Circuit changed during the run", "Discarded the earlier result. Run the current drawing again.");
         return;
       }
-      if (!data || typeof data.passed !== "boolean" || data.analysis !== ".op" ||
+      if (!data || typeof data.passed !== "boolean" || data.analysis !== (grid ? ".dc" : ".op") ||
           data.request_sha256 !== digest || typeof data.revision !== "string" || !/^[0-9a-f]{64}$/.test(data.revision) ||
-          typeof data.job !== "string" || !/^op-[a-z0-9_-]+$/.test(data.job) || !Array.isArray(data.warnings)) {
+          typeof data.job !== "string" || !(grid ? /^dc-[a-z0-9_-]+$/ : /^op-[a-z0-9_-]+$/).test(data.job) || !Array.isArray(data.warnings)) {
         fail("The returned details do not match this circuit. Run again from the local workspace.",
           "Unverified solver response");
         return;
@@ -177,7 +231,7 @@ export function installOperatingPoint(
       const path = "Local records · runs/" + data.job + "/";
       if (!data.passed) {
         const failure = data.failure;
-        if (!validFailure(failure) || typeof data.message !== "string" || "mapping" in data || "readings" in data) {
+        if (!validFailure(failure) || typeof data.message !== "string" || "mapping" in data || "readings" in data || "points" in data) {
           fail("Unexpected failure report. Review the run records. " + path, "Unverified solver response");
           return;
         }
@@ -193,7 +247,7 @@ export function installOperatingPoint(
       let checked;
       try {
         if ("failure" in data) throw new Error("Conflicting solver status");
-        checked = checkedResults(snapshot, digest, data);
+        checked = checkedResults(snapshot, digest, data, grid);
       } catch {
         fail("The returned readings do not match this circuit. Review the run records. " + path);
         return;
@@ -201,14 +255,14 @@ export function installOperatingPoint(
       const count = data.warnings.length;
       const note = count ? count + (count === 1 ? " wiring warning" : " wiring warnings") + " · Review Checks" :
         "All layers · ngspice " + data.version;
-      message(count ? "warning" : "ready", "DC operating point", note);
-      const [controls, table] = readingsTable(checked);
+      message(count ? "warning" : "ready", grid ? grid.reference + " sweep · " + grid.count + " points" : name, note);
+      const [controls, ...tables] = readingsTable(checked, updateProbes, grid);
       results.prepend(controls);
-      results.append(table);
+      results.append(...tables);
       results.scrollTop = 0;
-      updateProbes(checked);
-      log("ready", "DC operating point complete · ngspice " + data.version,
-        path + " · Circuit revision " + data.revision);
+      updateProbes(checked[0]);
+      log("ready", name + " complete · ngspice " + data.version,
+        (grid ? grid.command + " · " : "") + path + " · Circuit revision " + data.revision);
     } catch (error) {
       if (submitted && error instanceof DOMException && error.name === "TimeoutError") {
         fail("The workspace did not respond in time. Check the local process before retrying.",
@@ -220,5 +274,5 @@ export function installOperatingPoint(
     }
   }
   play.onclick = run;
-  return { op: { label: "Run", run, disabled: () => play.disabled }, changed };
+  return { settings: analysis.settings, sweep: analysis.sweep, op: { label: "Run", run, disabled: () => play.disabled }, changed };
 }

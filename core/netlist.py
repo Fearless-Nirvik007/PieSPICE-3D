@@ -19,7 +19,7 @@ class Netlist:
     node_by_id: tuple[tuple[str, str], ...]
 
 
-def _number(value: float) -> str:
+def spice_number(value: float) -> str:
     # Match the editor's shortest decimal form, including its exponent thresholds.
     if value == 0:
         return "0"
@@ -73,13 +73,13 @@ def generate_netlist(circuit: Circuit) -> Netlist:
             tokens.append(model)
             family = "D" if prefix == "D" else spec.symbol.upper()
             fields = ["LEVEL=1"] if prefix == "M" else []
-            values = {p.name: _number(p.value_si) for p in part.parameters}
+            values = {p.name: spice_number(p.value_si) for p in part.parameters}
             for parameter in spec.parameters:
                 target = tokens if parameter.name in {"w", "l"} else fields
                 target.append(parameter.name.upper() + "=" + values[parameter.name])
             models.append(f".model {model} {family} ({' '.join(fields)})")
         else:
-            tokens.append(_number(part.parameters[0].value_si))
+            tokens.append(spice_number(part.parameters[0].value_si))
         lines.append(" ".join(tokens))
     lines.extend(models)
     lines.append(".end")

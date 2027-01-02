@@ -11,8 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .circuit import Circuit, ModelError
+from .dc_sweep import Sweep
 from .ngspice import RUNS, check_installation
-from .operating_point import run_operating_point
+from .operating_point import run_dc_sweep, run_operating_point
 
 MAX_CIRCUIT_BYTES = 10 * 1024 * 1024
 
@@ -72,7 +73,7 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
 
         def do_POST(self):
             if (
-                self.path not in ("/ngspice/check", "/ngspice/op")
+                self.path not in ("/ngspice/check", "/ngspice/op", "/ngspice/dc")
                 or self.headers.get("Host") != host
                 or self.headers.get("Origin") != "http://" + host
                 or self.headers.get("X-PieSPICE-Session") != session
@@ -111,8 +112,12 @@ def workspace(html: bytes, runs: Path = RUNS) -> ThreadingHTTPServer:
             body = self.rfile.read(length)
             if len(body) != length:
                 return 400, None
-            circuit = Circuit.from_json(body.decode("utf8"))
-            report = run_operating_point(circuit, runs)
+            if self.path == "/ngspice/dc":
+                circuit, spec = Sweep.request(body.decode("utf8"))
+                report = run_dc_sweep(circuit, spec, runs)
+            else:
+                circuit = Circuit.from_json(body.decode("utf8"))
+                report = run_operating_point(circuit, runs)
             # Bind the reply to the exact UTF-8 request as well as the revision.
             report["request_sha256"] = hashlib.sha256(body).hexdigest()
             return 200, report

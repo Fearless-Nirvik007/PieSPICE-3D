@@ -19,7 +19,8 @@ export function installProbes(items: WorkspaceObjects, redraw: () => void, toggl
     result = data;
     button.disabled = !data;
     button.title = data ? "Probe DC voltage or current (P)" : "Run a DC operating point first";
-    if (!bar.hidden) toggle(false, false);
+    if (!bar.hidden && data) show(target.value);
+    else if (!bar.hidden) toggle(false, false);
   }
 
   const command = { label: "Probe", key: "P", disabled: () => !result, run() {

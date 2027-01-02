@@ -270,19 +270,10 @@ class Circuit(Entity):
     @classmethod
     def from_json(cls, text: str) -> "Circuit":
         """Require every field on input so missing IDs never receive defaults."""
-        if type(text) is not str:
-            raise ModelError("Expected circuit JSON text")
-        try:
-            data = json.loads(
-                text,
-                object_pairs_hook=_distinct_fields,
-                parse_float=_parse_float,
-                parse_constant=_parse_float,
-            )
-        except ModelError:
-            raise
-        except (ValueError, RecursionError) as exc:
-            raise ModelError("Invalid circuit JSON") from exc
+        return cls.from_record(load_json(text))
+
+    @classmethod
+    def from_record(cls, data: object) -> "Circuit":
         return _decode_record(cls, data)
 
     @property
@@ -310,6 +301,24 @@ def _parse_float(text: str) -> float:
     ):
         raise ModelError("Number outside the finite floating-point range")
     return value
+
+
+def load_json(text: str):
+    """Decode structured solver input with the same numeric and duplicate-key rules."""
+    if type(text) is not str:
+        raise ModelError("Expected circuit JSON text")
+    try:
+        data = json.loads(
+            text,
+            object_pairs_hook=_distinct_fields,
+            parse_float=_parse_float,
+            parse_constant=_parse_float,
+        )
+    except ModelError:
+        raise
+    except (ValueError, RecursionError) as exc:
+        raise ModelError("Invalid circuit JSON") from exc
+    return data
 
 
 def _distinct_fields(pairs: list[tuple[str, object]]) -> dict:

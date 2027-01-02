@@ -201,6 +201,24 @@ def test_workspace_enforces_session_and_separate_request_formats(tmp_path):
         ):
             assert request("POST", op, api, invalid)[0] == 422
         assert not list(tmp_path.iterdir())
+        sweep = "/ngspice/dc"
+        spec = {"source_id": model["components"][0]["id"], "start": 0, "stop": 1, "step": 0.1}
+        upload = json.dumps({"circuit": model, "sweep": spec}).encode()
+        assert request("POST", sweep, api | {"Origin": "null"}, upload)[0] == 403
+        assert request("POST", sweep, headers, upload)[0] == 415
+        for bad in (
+            payload,
+            b"{}",
+            b".dc V1 0 1 0.1",
+            upload.replace(b'"step": 0.1', b'"step": 0.1, "step": 1'),
+            upload.replace(b'"step": 0.1', b'"step": 0.1, "command": ".op"'),
+            upload.replace(b'"step": 0.1', b'"step": 1e-999'),
+            upload.replace(b'"start": 0', b'"start": true'),
+        ):
+            assert request("POST", sweep, api, bad)[0] == 422
+        assert not list(tmp_path.iterdir())
+        status, body = request("POST", sweep, api, upload)
+        assert status == 200 and len(json.loads(body)["points"]) == 11
         status, body = request("POST", op, api, payload)
         assert status == 200 and json.loads(body)["readings"]["v(n2)"] == pytest.approx(0.15)
         status, body = request("POST", path, headers)

@@ -18,10 +18,11 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
   const status = document.getElementById("solver-status")!;
   const log = document.getElementById("log-view")!;
   const play = document.querySelector<HTMLButtonElement>("#run-op")!;
+  const settings = document.querySelector<HTMLButtonElement>("#analysis-settings")!;
   let running = false;
   function busy(value: boolean) {
     running = button.disabled = value;
-    play.disabled = !session || value;
+    settings.disabled = play.disabled = !session || value;
   }
   busy(false);
 
@@ -107,6 +108,6 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
   }
   button.onclick = run;
   const check = { label: "Check ngspice", run, disabled: () => running };
-  const { op, changed } = installOperatingPoint(items, session, play, updateProbes, busy, show, display, locate);
-  return { check, op, changed };
+  const analysis = installOperatingPoint(items, session, play, updateProbes, busy, show, display, locate);
+  return { check, ...analysis };
 }

@@ -1,5 +1,7 @@
 # Examples
 
+For [DC sweep instructions](../docs/workspace.md#run-a-dc-sweep), try the two-layer divider (`.dc V1 -0.2 0.2 0.1`), controlled sources (`.dc I1 1m -1m -500u`) or the semiconductor circuit (`.dc V3 0.4 0.6 0.05`).
+
 ## Two-layer semiconductor bias
 
 Open [semiconductor-bias.piespice.json](semiconductor-bias.piespice.json) in the launched workspace. Choose **Check**, **Run**, then **Devices**. Layer 1 provides ±1 V to the MOSFETs and, through two vias, to the BJT collectors on Layer 2. V3 biases the diode and the NPN base at +0.6 V. V4 biases the PNP base at −0.6 V.

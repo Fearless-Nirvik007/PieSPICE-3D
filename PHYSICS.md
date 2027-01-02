@@ -21,6 +21,16 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## DC source sweeps
+
+The [ngspice manual, section 11.3.2](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=330) describes `.dc` transfer analysis. PieSPICE varies one independent source in volts or amperes. For k = 0,…,N−1 the requested bias is xₖ = start + k × step, with N = 1 + (stop − start)/step. Keep the remaining source settings fixed. These are static solutions. No elapsed time, switching dynamics or capacitive charging is inferred. Nonlinear circuits may have multiple solutions and can depend on sweep direction.
+
+For the two-layer divider, V(R2) = 0.75 x and I(V1) = −x / (40 kΩ) for x in volts. For the controlled-source example, sweeping I1 at x amperes gives I(F1) = 3x and V(H1) = (4 kΩ) x. Use the actual ngspice axis value for the current source at each point. The original circuit setting remains in the project.
+
+- Require 2–1,001 points and an integer interval count to within 10⁻⁹. Nonzero settings must have magnitudes between 10⁻³⁰ and 2⁵³ − 1 in SI units. Cap the number of points times the total number of devices (including grounds), pins, wires, vias and junctions at 150,000 to bound result storage.
+- Floating-point addition can give tiny residuals near zero. Preserve the returned axis. Check each coordinate and the requested endpoint against the linear grid within 4N times the spacing of binary64 values at the largest input magnitude. Reject grids where this allowance exceeds 10⁻⁴ of a step.
+- The voltage across a source is a difference of two separately rounded pin voltages. Compare it to the solver bias within 16 × 2⁻⁵² times the largest absolute pin voltage or bias. Reject a run if this allowance reaches one quarter of a step. This is a numerical consistency check. It gives no estimate of physical measurement error.
+
 ## Two-layer divider and bypass
 
 In the [series drawing](examples/two-layer-divider.piespice.json), V1 supplies 0.2 V from Layer 1 through Via 1. Layer 2 holds R1 = 10 kΩ and R2 = 30 kΩ. Via 2 returns to the Layer 1 reference. The current is 0.2 V / 40 kΩ = 5 µA. The drops are 50 mV and 150 mV, so the midpoint is 150 mV above ground. R1 and R2 dissipate 0.25 µW and 0.75 µW.

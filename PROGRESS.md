@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 33 of 80.** Added editable diode, BJT and MOSFET models in both views, circuit export and local DC simulation.
+**Step 34 of 80.** Added single-source DC voltage and current sweeps, editable `.dc` settings, device tables and per-point probing.
 
 | Step | Completed work |
 | --- | --- |
@@ -37,6 +37,7 @@
 | 31 | Added capacitors and inductors. Verified a two-layer LC divider with ngspice and checked signed current after reversing the inductor leads. |
 | 32 | Added I, E, G, F and H sources, including four-pin sensing, UUID links across layers, DC feedback checks and an editable controlled-source example. |
 | 33 | Added D, NPN, PNP, NMOS and PMOS with explicit pins, per-device model cards and signed anode, collector and drain currents. |
+| 34 | Ran ascending and descending sweeps across layers. Verified grids, signed source and device readings, per-point probes and agreement with separate operating points. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -126,4 +127,8 @@ The [first Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions
 
 Step 33 passed Ruff, strict TypeScript, 117/117 model tests, 78/78 solver and service tests and 122/122 browser tests in each of Chrome and Edge. Built and saved the [two-layer bias example](examples/semiconductor-bias.piespice.json) in the editor. Windows ngspice 47 gave 118.72 µA at the diode anode, ±11.87 µA at the collectors and ±125 µA at the drains. Independent series sensors confirmed the PMOS sign conversion. A printed PNP reading initially failed due to rounding. Increasing the console precision in the test fixture resolved the discrepancy. The [checks](TESTING.md#semiconductor-checks) use illustrative DC parameters at 27 °C. Measured-device validation remains pending.
 
-**Next step upon request** — Step 34. Run DC sweeps.
+Step 34 passed Ruff, strict TypeScript, 117/117 model tests, 100/100 solver and service tests and 126/126 browser tests in each of Chrome and Edge. Windows ngspice 47 produced identical decks and all five sample mappings through the graphical form and `.dc v3 400m 600m 50m` entry. D1 rose from about 52.04 nA to 118.72 µA. The [checks](TESTING.md#dc-sweep-checks) include a 1,001-point divider, a descending current sweep and a seven-point comparison against separate operating points.
+
+Initial checks found a hidden-layer test selector and a false rejection of microvolt steps on a biased node. Corrected the selector and accounted for subtraction of separately rounded pin voltages. Unresolved steps, malformed records and incomplete sweeps still block results. The implementation covers one linear source sweep with session settings and tabular output. The examples remain illustrative.
+
+**Next step upon request** — Step 35. Run transient analysis.

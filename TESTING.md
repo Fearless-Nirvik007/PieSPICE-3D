@@ -29,6 +29,17 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## Heatmap checks
+
+Run `npm run test:browser -- heatmap.spec.ts` with the local solver installed. The [six browser tests](tests/browser/heatmap.spec.ts) exercise the actual projection after response validation.
+
+- Compare the divider’s rendered element IDs, potentials, via landings and signed currents against the solver response and hand calculations. Check colors, camera zoom, isolation, 2D switching, unchanged history and one solver request.
+- Set the supply to zero and add a disconnected junction. Require separate unsolved styling and a finite, single-tick zero legend. Check the controls at 320 pixels.
+- Sweep V1 from −0.2 V to +0.2 V. Verify the shared cursor, probe, current direction and stable limits. An edit and subsequent undo must leave the overlay disabled.
+- Compare capacitor current magnitudes with 1 V / hypot(R, 1/(2πfC)) for a −150° drive and R = 10 kΩ. The scale includes the 10 kHz, 1 µF case while another case is active. Check absolute differences below 10⁻¹² A.
+- Compare four native transient samples directly with the solver mapping for C1. Abort a replacement request and verify that no color remains.
+- Step M1.kp from 100 to 200 µA/V². Check all five semiconductor signs and estimates within 10⁻⁴ relative error, the 250 µA drain current and shared-rail balance within 3 pA, and the [supply limit](PHYSICS.md#heatmap-quantities) within 0.1 nA.
+
 ## Model library checks
 
 Run `npm run test:browser -- spice-models.spec.ts` with the console solver installed. The [six checks](tests/browser/spice-models.spec.ts) cover these cases.

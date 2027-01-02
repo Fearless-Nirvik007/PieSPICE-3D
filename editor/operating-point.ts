@@ -35,7 +35,7 @@ export function currentDirection(kind: string, transient = false, ac = false) {
   return "1 → 2 · Ohm’s law";
 }
 
-function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) => void,
+function readingsTable(points: CheckedDC[], publishSample: (result: CheckedDC) => void,
   grid?: Grid | Timeline | Spectrum | Steps, runs?: ParameterRun[], selected = 0) {
   const stepped = grid?.kind === "step";
   const ac = grid?.kind === "ac";
@@ -52,7 +52,7 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
   function select(index: number) {
     picker.selectedIndex = index;
     data = points[index];
-    updateProbes(data);
+    publishSample(data);
     if (view === 3) return plot!.move(index);
     if (view !== 2) return render(view);
     table.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
@@ -204,16 +204,19 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
       picker.selectedIndex = index;
       data = points[index];
       render(previous.view);
-      updateProbes(data);
+      publishSample(data);
     },
   };
 }
 
 export type ParameterRun = { label: string; points: CheckedDC[] };
 
+export type ReadingFrame = { point: CheckedDC; runs: ParameterRun[]; caption: string };
+export type PublishReading = (frame?: ReadingFrame) => void;
+
 export function installOperatingPoint(
   items: WorkspaceObjects, session: string | undefined, play: HTMLButtonElement,
-  updateProbes: (result?: CheckedDC) => void, busy: (value: boolean) => void, show: (tab: string) => void,
+  publish: PublishReading, busy: (value: boolean) => void, show: (tab: string) => void,
   log: (state: "ready" | "busy" | "error" | "info", title: string, detail: string) => void,
   locate: Locate,
 ) {
@@ -240,14 +243,14 @@ export function installOperatingPoint(
     if (session) analysis.refresh();
     if (submitted !== undefined && submitted !== JSON.stringify(items.snapshot())) {
       submitted = undefined;
-      updateProbes();
+      publish();
       message("stale", "Circuit changed", "Run again with the current drawing.");
     }
   }
 
   function fail(detail: string, title = analysis.grid()?.kind === "ac" ? "AC analysis unavailable" : analysis.grid()?.kind === "tran" ? "Transient unavailable" : analysis.grid() ? "DC sweep unavailable" : "DC operating point unavailable", record = "") {
     // Keep the submitted snapshot so edits invalidate any diagnostic navigation.
-    updateProbes();
+    publish();
     message("error", title, caseInfo + detail);
     log("error", title, caseInfo + detail + record);
   }
@@ -276,7 +279,7 @@ export function installOperatingPoint(
     let version: string | null = null;
     let count = 0, samples = 0;
     const command = [steps?.constants, steps?.command, grid?.command ?? ".op"].filter(Boolean).join(" · ");
-    updateProbes();
+    publish();
     submitted = circuit;
     busy(true);
     show("results");
@@ -393,13 +396,18 @@ export function installOperatingPoint(
         const previous = view?.current();
         const points = steps && !grid ? runs.map(r => r.points[0]) : runs[index].points;
         message(count ? "warning" : "ready", title, pulse + note);
-        view = readingsTable(points, updateProbes, grid ?? steps, cases, index);
+        function publishSample(point: CheckedDC) {
+          const sample = grid ? (timed ? "t" : ac ? "f" : grid.reference) + " = " + measurement(point.bias!, grid.unit) :
+            steps ? steps.reference + " = " + parameterLabel(point.bias!, steps.unit) : "DC operating point";
+          publish({ point, runs, caption: (cases ? runs[index].label + " · " : "") + sample });
+        }
+        view = readingsTable(points, publishSample, grid ?? steps, cases, index);
         disposePlot = view.dispose;
         results.prepend(view.controls);
         if (cases) results.append(selector);
         results.append(...view.content);
         if (previous) view.restore(previous);
-        else updateProbes(points[0]);
+        else publishSample(points[0]);
         results.scrollTop = 0;
       }
       selector.onchange = () => {

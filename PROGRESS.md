@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 39 of 80.** Added offline SPICE model libraries and verified exported models with ngspice.
+**Step 40 of 80.** Voltage and current heatmaps now follow the selected simulation sample in both views.
 
 | Step | Completed work |
 | --- | --- |
@@ -43,6 +43,7 @@
 | 37 | Added two-trace plots, zoom, reference measurements and a cursor shared with tables and probes. Verified the plotted RC samples against ngspice. |
 | 38 | Added ranges, lists, .param constants and .step param input for all four analyses. Verified independent divider runs, AC responses, transient overlays and a model coefficient. |
 | 39 | Added preview, import, reuse and export of model cards for five semiconductor families. Verified numeric round trips, project edits and an independent five-device bias deck. |
+| 40 | Added 3D and planar heatmaps for conductor voltage and device current with shared scales, signed readings, AC magnitudes and stale-result clearing. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -162,4 +163,8 @@ Step 39 added [model library exchange](docs/workspace.md#import-and-export-spice
 
 The first full Chrome run passed 151/152 tests. Chrome blocked the randomly assigned port 6000 before an existing DC sweep test could load. Restarted the full suite with fresh local workspaces as described in [known issues](KNOWN_ISSUES.md). The complete run passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and service tests and 152/152 tests in each of Chrome and Edge. An additional Chrome check verified 512 cards at 320 pixels and confirmed a delayed file read could not overwrite a later manual edit.
 
-**Next step upon request** — Step 40. Show voltage and current heatmaps in 3D.
+Step 40 added [heatmaps](docs/workspace.md#voltage-and-current-heatmaps) for the selected result across the visible circuit. The legend covers all layers, samples and parameter cases. The [six focused checks](TESTING.md#heatmap-checks) verify DC, transient, AC and parameter results, including signed currents, missing data and zero-only scales. Local checks passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and service tests and 158/158 browser tests each in Chrome and Edge. Inspected the 3D divider at two camera angles and the controls at 320 pixels.
+
+The first screenshot script selected both resistors where it expected one. Scoped its wait to the first resistor. The first five-test run passed 4/5 because the short 150 mV midpoint wire lost its label at 1280 × 720. Added offset placement and compact captions. The new semiconductor check initially expected an uppercase field name and then assumed the 250 µA drain current set the maximum. The editor uses `M1.kp` and the supply also feeds the NPN collector on another layer. Verified the resulting 261.872 µA approximate supply magnitude and the drain and rail balance within 3 pA of their respective values. All six focused tests passed. The colors represent checked circuit readings only. No per-via current or measured-device validation is claimed.
+
+**Next step upon request** — Step 41. Define the memory model interface.

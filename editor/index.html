@@ -38,6 +38,7 @@
     <button data-icon="trash" id="delete-object" aria-label="Delete object" title="Delete selected object (Delete)">Delete</button>
     <button data-icon="wire" id="place-wire">Wire</button>
     <button data-icon="via" id="place-via">Via</button>
+    <button id="heatmap" data-icon="heatmap" aria-pressed="false" disabled title="Run an analysis first">Heatmap</button>
     <button id="probe" data-icon="probe" disabled title="Run a DC operating point first">Probe</button>
     <i></i>
     <button data-icon="focus" id="fit" title="Fit all (F)">Fit</button>
@@ -101,6 +102,21 @@
             <svg id="projection" aria-hidden="true"></svg>
           </div>
         </div>
+        <section id="heatmap-bar" hidden aria-label="Heatmap controls">
+          <div class="heatmap-modes" role="group" aria-label="Heatmap quantity">
+            <button id="heatmap-voltage" aria-pressed="true">Voltage</button>
+            <button id="heatmap-current" aria-pressed="false">Current</button>
+          </div>
+          <div id="heatmap-scale" aria-label="Scale across all layers, samples and runs" role="group" title="Linear scale across all layers, samples and parameter runs">
+            <div id="heatmap-ramp"></div>
+            <div id="heatmap-ticks"></div>
+          </div>
+          <div class="heatmap-info">
+            <strong id="heatmap-caption"></strong>
+            <span id="heatmap-note"></span>
+          </div>
+          <button id="heatmap-close" data-icon="close" aria-label="Close heatmap"></button>
+        </section>
         <div id="probe-bar" hidden>
           <select id="probe-target" aria-label="DC probe target"></select>
           <output id="probe-reading" aria-atomic="true"></output>
@@ -195,6 +211,8 @@
       <p>Choose File → Save or press Ctrl+S to download a project copy. Save as lets you change the name. Check your downloads before closing. Choose File → Open project or press Ctrl+O to reopen a .piespice.json file. Only placed objects and finished wires are included. A new or opened project starts with empty undo history.</p>
       <h3>Browse components</h3>
       <p>Search for a name, reference prefix or unit in Components. Open a part to check its symbol, terminal order and inputs. Press Enter in the search box to inspect the first match.</p>
+      <h3>Voltage and current heatmaps</h3>
+      <p>After Run, choose Heatmap. Voltage colors conductors and pins relative to ground. Current colors device bodies using the directions in Devices. AC shows magnitudes. The linear scale covers all layers, samples and parameter runs. Dashed wires have no voltage result. Use Probe for precise readings on the active layer.</p>
       <h3>SPICE models</h3>
       <p>Use File → Import SPICE models to preview .model cards for diodes, bipolar transistors and Level 1 MOSFETs. Choose a preset when placing or editing a matching device. Applied coefficients are saved with the project. Use File → Export SPICE models to save a separate library.</p>
       <h3>Place and edit components</h3>

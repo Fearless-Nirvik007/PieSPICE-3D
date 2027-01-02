@@ -1,5 +1,7 @@
 # Tests
 
+- [Heatmap checks](../TESTING.md#heatmap-checks) compare projected readings with solver mappings and analytical references across layers, waveform samples and parameter cases.
+
 - [Model library checks](../TESTING.md#model-library-checks) exercise SPICE text, preset selection, project persistence, direct inclusion of the downloaded file in ngspice and the effect of a changed coefficient.
 
 - [Parameter sweep checks](../TESTING.md#parameter-sweep-checks) cover independent component variants, all four analyses, cross-run comparisons and failed or stale batches.

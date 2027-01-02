@@ -44,6 +44,8 @@ Open [two-layer-lc-divider.piespice.json](two-layer-lc-divider.piespice.json) in
 
 ## Two-layer voltage divider
 
+For a [heatmap](../docs/workspace.md#voltage-and-current-heatmaps), run the divider, choose **Heatmap** and compare both quantities across layers. The 150 mV midpoint connects the two resistors. Each carries 5 µA toward the return.
+
 Open [two-layer-divider.piespice.json](two-layer-divider.piespice.json) using **File → Open project**. This file was saved from the editor. It illustrates a [two-layer drawing](../docs/workspace.md#try-a-two-layer-drawing) and file exchange.
 
 1. Choose **Check**. Expect three nets, one branch point and no wiring findings.

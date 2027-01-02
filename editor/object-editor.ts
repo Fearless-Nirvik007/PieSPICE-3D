@@ -4,6 +4,7 @@ import { WorkspaceObjects, position, type WorkspaceItem } from "./objects";
 import { createComponent, componentLabel, definitions, partName, type Component, type ComponentType } from "./components";
 import { installModelPanel } from "./model-panel";
 import type { ModelCard } from "./spice-models";
+import { installHeatmap } from "./heatmap";
 import { installComponentForm } from "./component-form";
 import { drawComponent } from "./component-view";
 import { terminal, wireLabel, type Wire } from "./wires";
@@ -52,6 +53,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   const projection = document.querySelector<SVGSVGElement>("#projection")!;
   const wiring = wireEditor(items, history, () => setTool("wire"), wire => select(undefined, wire));
 
+  const heatmap = installHeatmap(redraw);
   const probes = installProbes(items, redraw, (active, focus) => {
     if (active) items.selected = undefined;
     setTool(active ? "probe" : "select", focus);
@@ -101,6 +103,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     }
     hint.classList.toggle("error", !!error);
     nets.paint(svg);
+    heatmap.paint(svg);
     if (tool === "probe") {
       if (!view.edgeOn) hint.textContent = "L" + stack.active.id +
         " · Pin or wire for voltage · Device for current · Esc to exit";
@@ -481,7 +484,7 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
   refresh();
   return {
     draw, edit, place, wire, via, junction, nets, placeComponent, key, begin, drag, cancelDrag, click, cursorChanged, pointAt,
-    checks, netlist, models, history, items, probes,
+    checks, netlist, models, history, items, probes, heatmap,
     locate(id: string) {
       const item = items.active.find(p => p.type !== "marker" && p.terminals.some(pin => pin.id === id));
       if (!item) return;

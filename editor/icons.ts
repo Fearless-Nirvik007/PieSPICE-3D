@@ -21,6 +21,7 @@ const icons: Record<string, string> = {
   junction: "M3 12h6m6 0h6M12 3v6m0 6v6M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   wire: "M2 16h4v4H2zM18 4h4v4h-4zM6 18h6V6h6",
   via: "M12 5v14M6 5a6 2.5 0 1 0 12 0 6 2.5 0 1 0-12 0M6 19a6 2.5 0 1 0 12 0 6 2.5 0 1 0-12 0",
+  heatmap: "M3 5h18v14H3zM9 5v14M15 5v14M3 12h18M5 7h2v3H5zM17 14h2v3h-2z",
   probe: "M3 21l6-6M7 13l9-9 4 4-9 9zM6 12l6 6M18 6l4-4",
   focus: "M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6M9 12h6M12 9v6",
   expand: "M3 9V3h6M15 3h6v6M3 15v6h6M21 15v6h-6",

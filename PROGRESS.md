@@ -109,4 +109,6 @@ Step 30 passed Ruff, strict TypeScript, 96/96 model tests, 60/60 solver and serv
 
 Each Windows ngspice 47 comparison report showed zero differences at the returned precision for all 13 series and 12 bypass comparisons. Both layouts gave 150 mV at R1.2 and −5 µA into V1 in series, then 0 V and −20 µA with the bypass. Nonzero rounding differences relative to hand calculations remained within tolerance. Both layouts share the same solver and ideal connection model. Real via impedance and memory-device physics remain outside these checks.
 
+The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53275846069) passed both divider workflows and 107/108 browser tests. An existing mouse probe test received a null bounding box for a resistor terminal after switching to 2D. A redraw can replace the selected SVG child between lookup and measurement. The test now queries and measures the current target together from the persistent projection. It passed 12/12 repeated local checks using software rendering. Probe behavior, expected readings and tolerances are unchanged.
+
 **Next step upon request** — Step 31. Add capacitors and inductors.

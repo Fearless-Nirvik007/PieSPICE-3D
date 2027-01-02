@@ -111,8 +111,13 @@ test.describe("local solver workspace", () => {
   }
 
   async function center(page: Page, selector: string) {
-    const box = (await page.locator("#projection " + selector).first().boundingBox())!;
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // A view change replaces SVG children. Resolve and measure the current
+    // target in one browser operation, including horizontal or vertical wires.
+    return page.locator("#projection").evaluate((svg, query) => {
+      const box = svg.querySelector(query)?.getBoundingClientRect();
+      if (!box || (!box.width && !box.height)) throw new Error("Missing probe target " + query);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, selector);
   }
 
   test("probe picks active pins, vias, wires and signed currents across views without edits", async ({ page }) => {

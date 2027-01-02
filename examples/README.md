@@ -1,5 +1,17 @@
 # Examples
 
+## Two-layer semiconductor bias
+
+Open [semiconductor-bias.piespice.json](semiconductor-bias.piespice.json) in the launched workspace. Choose **Check**, **Run**, then **Devices**. Layer 1 provides ±1 V to the MOSFETs and, through two vias, to the BJT collectors on Layer 2. V3 biases the diode and the NPN base at +0.6 V. V4 biases the PNP base at −0.6 V.
+
+| Device | Pin voltage difference | Current entering first pin |
+| --- | ---: | ---: |
+| D1 | VAK = 0.6 V | 118.72 µA |
+| Q1, Q2 | VCE = +1 V, −1 V | +11.87 µA, −11.87 µA |
+| M1, M2 | VDS = +1 V, −1 V | +125 µA, −125 µA |
+
+See the [calculation and assumptions](../PHYSICS.md#semiconductor-dc-models) and [checks](../TESTING.md#semiconductor-checks). All five examples use illustrative values.
+
 ## Independent and controlled sources
 
 Open [controlled-sources.piespice.json](controlled-sources.piespice.json) with the local launcher and choose **Check**, then **Run**. On Layer 1, a 1 mA source and 1 kΩ resistor provide 1 V to E1 and G1. A series 0 V source measures the current for F1 and H1 on Layer 2. Each output drives its own 1 kΩ load. The control links use the voltage source ID across layers.

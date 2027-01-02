@@ -15,7 +15,7 @@ These are analytical examples from Ohm’s law. No memory-device parameters or e
 
 ## DC operating point
 
-The solver uses the ideal built-in equations and Kirchhoff’s current law with constant sources. Ground is fixed at zero volts. The local runner requests one real `.op` sample and reports each non-ground device voltage in volts and each ideal source and inductor current in amperes. No individual wire or via current is inferred.
+The solver uses the selected built-in device equations and Kirchhoff’s current law with constant sources. Ground is fixed at zero volts. The local runner requests one real `.op` sample and reports each non-ground device voltage in volts and each reported current in amperes. No individual wire or via current is inferred.
 
 For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 000 / 40 000 and I(V1) = −V1 / 40 000. For V1 = 0.2 V, expect 0.15 V and −5 µA. For V1 = −0.4 V, expect −0.3 V and +10 µA. Zero excitation gives zero for both. A separate single-plane case drives a 3 kΩ resistor between +2 V and −1 V. Ohm’s law gives 1 mA from the higher to the lower potential. With the lower source positive terminal grounded, both sources have −1 mA entering their positive terminals.
 
@@ -41,15 +41,29 @@ Agreement checks electrical connectivity, result mapping and the ideal DC soluti
 
 ## Device reading conventions
 
-Using the stored terminal order, the voltage drop is the potential of the first pin minus the potential of the second. For a resistor these are pins 1 and 2. Ohm’s law gives I₁₂ = (V₁ − V₂) / R. The calculation uses unrounded solver readings in SI units. The example gives (0.2 − 0.15) / 10 000 = 5 µA for R1 and (0.15 − 0) / 30 000 = 5 µA for R2. Reversing a resistor’s terminal assignments reverses both signs.
+The reported voltage is the potential of the first pin minus that of the second, except for transistors where the reference is the third pin. For a resistor these are pins 1 and 2. Ohm’s law gives I₁₂ = (V₁ − V₂) / R. The calculation uses unrounded solver readings in SI units. The example gives (0.2 − 0.15) / 10 000 = 5 µA for R1 and (0.15 − 0) / 30 000 = 5 µA for R2. Reversing a resistor’s terminal assignments reverses both signs.
 
-For a source the pins are + and −. Its reported branch current comes directly from ngspice. In the example the −5 µA source current balances the +5 µA resistor current at the supply node. Ground potential is a defined constant. No extra branch is created for a ground symbol. Small drops between nearly equal voltages can lose significant digits through subtraction, especially when converted to current through a small resistance. These calculated currents are model outputs and have no independent measurement status.
+For an independent voltage source the pins are + and −. Its reported branch current comes directly from ngspice. In the example the −5 µA source current balances the +5 µA resistor current at the supply node. Ground potential is a defined constant. No extra branch is created for a ground symbol. Small drops between nearly equal voltages can lose significant digits through subtraction, especially when converted to current through a small resistance. These calculated currents are model outputs and have no independent measurement status.
 
 ## Interpreting solver failures
 
 An ideal resistive branch contributes a conductance of 1/R in siemens. If two conductances differ greatly, adding a small one to a much larger one can lose precision. Even a graph with a DC path to ground can produce a numerically singular system. The solver’s reported node is a diagnostic hint. It does not prove a particular connection is wrong.
 
 The operating point uses the existing ngspice settings. PieSPICE 3D never inserts shunts or adjusts tolerances in response to a failed run. The adapter rejects recognized convergence diagnostics and solver warnings, including those followed by a fallback solution. This is a conservative acceptance rule for the current ideal model. It provides no error bound for accepted results.
+
+## Semiconductor DC models
+
+The [ngspice manual](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf) describes junction diodes, bipolar junction transistors and MOSFETs in chapters 7–9. The [catalog](models/README.md#built-in-library) exposes a subset of the parameters. Each device gets its own generated `.model` card. MOS width and length are instance values. The local solver fixes TEMP and TNOM at 27 °C (300.15 K) for circuits containing these devices. Other parameters retain ngspice defaults. The exported circuit omits analysis settings. Match these temperatures when comparing external runs.
+
+The following approximations check the [bias example](examples/semiconductor-bias.piespice.json). They do not replace the solver equations. Use the SI constants k = 1.380649 × 10⁻²³ J/K and q = 1.602176634 × 10⁻¹⁹ C, giving thermal voltage U = kT/q ≈ 25.865 mV.
+
+- **Diode**. VAK = V(A) − V(K). For negligible series resistance and no breakdown, current into A is approximately IS × (exp(VAK/(N U)) − 1). At 0.6 V, IS = 10 fA and emission coefficient N = 1 give about 118.72 µA.
+- **BJT**. VCE = V(C) − V(E). For the example in forward active operation with negligible reverse injection and Early effect, |IC| ≈ IS × (exp(|VBE|/U) − 1). The base current magnitude is approximately |IC|/BF. IS = 1 fA, |VBE| = 0.6 V and forward gain BF = 100 give about 11.87 µA into the NPN collector and −11.87 µA into the PNP collector.
+- **MOSFET**. VDS = V(D) − V(S). For these enhancement-mode Level 1 devices with body tied to source, define overdrive v = |VGS| − |VTO|. At v > 0 and |VDS| ≥ v, neglecting channel-length modulation, |ID| ≈ KP (W/L) v² / 2. With |VGS| = |VDS| = 1 V, VTO = ±0.5 V, KP = 100 µA/V², W = 10 µm and L = 1 µm, current entering D is +125 µA for NMOS and −125 µA for PMOS.
+
+Run saves `@D[id]`, `@Q[ic]` and `@M[id]` using each device reference. The SPICE table retains the solver signs. For the Level 1 PMOS, Devices and Probe negate the type-normalized drain reading to report current entering D. The [sensor checks](TESTING.md#semiconductor-checks) verify these conventions. Multi-terminal devices can exchange current at several pins. A single reported voltage and current pair is insufficient to determine total power.
+
+The wiring checks treat junctions and channels as possible DC paths. An insulated gate controls the channel without carrying steady current. A bypassed diode raises a warning. Topology alone cannot establish conduction, convergence or uniqueness. Numerical conductances may dominate tiny off-state currents. No fitted process data, validated bias range, breakdown characterization or measured leakage is supplied.
 
 ## Current and controlled sources
 
@@ -73,11 +87,11 @@ In the [two-layer LC divider](examples/two-layer-lc-divider.piespice.json), 1 mH
 
 ## DC probe interpretation
 
-Probing is a readout of the ideal operating point. A voltage probe reports V(node) − V(0) in volts without loading the circuit. An ungrounded conductor omitted from the solve has no reported potential. A current probe reports the signed device current in amperes using the conventions above. It inserts no sense element. Wires, junctions and via pads share node potentials and have no separate branch-current vectors in this model.
+Probing is a readout of the computed operating point. A voltage probe reports V(node) − V(0) in volts without loading the circuit. An ungrounded conductor omitted from the solve has no reported potential. A current probe reports the signed device current in amperes using the conventions above. It inserts no sense element. Wires, junctions and via pads share node potentials and have no separate branch-current vectors in this model.
 
 ## Circuit export conventions
 
-The exporter applies the ideal device equations below in catalog pin order. R, C and L lines carry resistance in ohms, capacitance in farads and inductance in henries respectively. The exporter writes the SI number without a unit suffix. Independent sources use DC and a signed value in volts or amperes, positive terminal first. E and G list the two output nodes then the two sensing nodes. F and H list the output nodes then the controlling voltage source reference. All four end with their signed SI coefficient. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
+The exporter writes device records in catalog pin order. R, C and L lines carry resistance in ohms, capacitance in farads and inductance in henries respectively. The exporter writes the SI number without a unit suffix. Independent sources use DC and a signed value in volts or amperes, positive terminal first. E and G list the two output nodes then the two sensing nodes. F and H list the output nodes then the controlling voltage source reference. All four end with their signed SI coefficient. All ground symbols share SPICE node `0`. Explicit ideal conductors collapse into a common node without adding tiny resistors, via elements or parasitic devices. The deck alone cannot recover individual ideal wire currents.
 
 The [two-layer example](examples/two-layer-divider.piespice.json) uses the second analytical divider above. Its generated node assignments and numerical inputs are checked against a hand-written circuit and the installed ngspice logical listing. These checks establish the tested input topology only. The export comparison is independent of the DC tests above.
 
@@ -117,4 +131,4 @@ The [version 1 catalog](models/README.md) uses ideal lumped elements for DC oper
 - The independent source fixes V(+) − V(−) to its signed DC value in volts. Positive source current enters the positive terminal. The ideal source imposes no current limit or series resistance.
 - Ground denotes a potential reference of 0 V. The grid origin and layer height do not establish a ground connection.
 
-The library checks required values, units and pin order. Model-to-solver verification remains a later milestone.
+The library checks required values, units and pin order. The [regression checks](TESTING.md) cover selected DC cases. Experimental validation remains pending.

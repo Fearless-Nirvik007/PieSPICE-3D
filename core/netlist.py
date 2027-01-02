@@ -48,12 +48,13 @@ def generate_netlist(circuit: Circuit) -> Netlist:
         return names.setdefault(node.endpoint_ids[0], f"N{len(names) + 1}")
 
     lines = ["* PieSPICE 3D"]
+    models = []
     devices = {part.id: part for part in circuit.components}
     for part in sorted(circuit.components, key=lambda p: p.reference.upper()):
         if part.kind == "builtin.ground.v1":
             continue
         prefix = definition(part.kind).prefix
-        if prefix not in {"R", "C", "L", "V", "I", "E", "G", "F", "H"}:
+        if prefix not in {"R", "C", "L", "V", "I", "E", "G", "F", "H", "D", "Q", "M"}:
             raise ModelError("Unsupported netlist device")
         # Model references can be arbitrary printable text. Only emit editor-safe tokens.
         if not re.fullmatch(prefix + r"[a-z0-9_]{1,23}", part.reference, re.ASCII | re.I):
@@ -65,8 +66,22 @@ def generate_netlist(circuit: Circuit) -> Netlist:
             if part.control_id is None:
                 raise ModelError("Missing controlling voltage source")
             tokens.append(devices[part.control_id].reference)
-        tokens.append(_number(part.parameters[0].value_si))
+        if prefix in {"D", "Q", "M"}:
+            # The model vocabulary comes exclusively from the checked catalog.
+            spec = definition(part.kind)
+            model = "PS_" + part.reference
+            tokens.append(model)
+            family = "D" if prefix == "D" else spec.symbol.upper()
+            fields = ["LEVEL=1"] if prefix == "M" else []
+            values = {p.name: _number(p.value_si) for p in part.parameters}
+            for parameter in spec.parameters:
+                target = tokens if parameter.name in {"w", "l"} else fields
+                target.append(parameter.name.upper() + "=" + values[parameter.name])
+            models.append(f".model {model} {family} ({' '.join(fields)})")
+        else:
+            tokens.append(_number(part.parameters[0].value_si))
         lines.append(" ".join(tokens))
+    lines.extend(models)
     lines.append(".end")
 
     # Use the exact names assigned above. An unused conductor has no solver voltage.

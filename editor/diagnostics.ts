@@ -1,11 +1,11 @@
-import { definitions } from "./components";
+import { definitions, semiconductorKind } from "./components";
 import { extractNodes } from "./connectivity";
 import type { WorkspaceObjects } from "./objects";
 
 type Snapshot = ReturnType<WorkspaceObjects["snapshot"]>;
 export type Diagnostic = {
   severity: "error" | "warning";
-  code: "missing_control" | "bypassed_current" | "shorted_controlled_voltage" | "no_devices" | "missing_ground" | "floating_island" | "shorted_source" |
+  code: "bypassed_diode" | "missing_control" | "bypassed_current" | "shorted_controlled_voltage" | "no_devices" | "missing_ground" | "floating_island" | "shorted_source" |
     "shorted_inductor" | "bypassed_capacitor" | "redundant_source" | "source_loop" | "bypassed_resistor" | "open_pin" |
     "unused_net" | "unused_contact" | "dangling_junction";
   endpoint_ids: string[];
@@ -53,6 +53,22 @@ export function checkCircuit(snapshot: Snapshot, nodes = extractNodes(snapshot))
     const { kind } = part;
     if ((kind === definitions.cccs.kind || kind === definitions.ccvs.kind) && !part.control_id) {
       issues.push({ severity: "error", code: "missing_control", endpoint_ids: ends });
+    }
+    const semiconductor = semiconductorKind(kind);
+    if (semiconductor) {
+      const mos = semiconductor === "nmos" || semiconductor === "pmos";
+      const first = owner.get(part.terminals[0].id)!;
+      part.terminals.forEach((pin, index) => {
+        const peer = owner.get(pin.id)!;
+        voltage.join(first, peer);
+        if (mos && index === 1) return;
+        dc.join(first, peer);
+        balance.join(first, peer);
+      });
+      if (semiconductor === "diode" && a === b) {
+        issues.push({ severity: "warning", code: "bypassed_diode", endpoint_ids: ends });
+      }
+      continue;
     }
     const gain = part.parameters[0].value_si;
     if (gain && (kind === definitions.vccs.kind || kind === definitions.vcvs.kind)) {

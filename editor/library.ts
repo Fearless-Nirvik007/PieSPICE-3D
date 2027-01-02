@@ -13,6 +13,17 @@ function controlled(voltage: boolean, sensePins: boolean): SymbolDrawing {
   return { path, pins };
 }
 
+function transistor(mos: boolean, p: boolean): SymbolDrawing {
+  const path = mos ?
+    "M130 14V30H120M130 82V66H120M118 25V37M118 42V54M118 59V71M110 26V70M34 48H110M120 48H226" +
+      (p ? "M134 42L144 48L134 54" : "M134 42L124 48L134 54") :
+    "M130 14V26L110 40M130 82V70L110 56M110 30V66M34 48H110" +
+      (p ? "M122 56L112 57L116 67" : "M124 59L128 69L118 69");
+  const pins: SymbolDrawing["pins"] = [[130, 10], [30, 48], [130, 86]];
+  if (mos) pins.push([230, 48]);
+  return { path, pins };
+}
+
 const drawings: Record<string, SymbolDrawing> = {
   resistor: {
     path: "M34 48H76l9-16 18 32 18-32 18 32 18-32 18 32 9-16H226",
@@ -38,6 +49,14 @@ const drawings: Record<string, SymbolDrawing> = {
   vccs: controlled(false, true),
   cccs: controlled(false, false),
   ccvs: controlled(true, false),
+  diode: {
+    path: "M34 48H108M108 24V72L152 48ZM152 24V72M152 48H226",
+    pins: [[30, 48], [230, 48]],
+  },
+  npn: transistor(false, false),
+  pnp: transistor(false, true),
+  nmos: transistor(true, false),
+  pmos: transistor(true, true),
   ground: {
     path: "M130 24V52M98 52H162M110 63H150M122 74H138",
     pins: [[130, 20]],
@@ -110,7 +129,7 @@ export function installLibrary(reveal: () => void, place: (type: ComponentType) 
     button.onclick = () => showDetails(part, commands.get(part.kind));
     list.append(button);
 
-    const fullName = part.category === "Controlled sources" ? part.description.split(".")[0].replaceAll("-", " ") : "";
+    const fullName = ["Controlled sources", "Semiconductors"].includes(part.category) ? part.description.split(".")[0].replaceAll("-", " ") : "";
     const terms = [part.name, part.prefix, part.category, fullName, ...part.parameters.flatMap(p =>
       [p.name, p.label, p.unit, unitLabel(p.unit)])].join(" ").toLowerCase();
     return { button, terms, prefix: part.prefix.toLowerCase() };

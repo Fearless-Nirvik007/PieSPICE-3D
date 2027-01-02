@@ -1,7 +1,7 @@
 import type { GridPoint } from "./coordinates";
 import type { Junction } from "./junctions";
 import type { ViaContact } from "./vias";
-import { pinOffset, type Component } from "./components";
+import { pinOffset, transistorOffset, type Component } from "./components";
 
 // A pin belongs to a committed component. Coordinates are only for drawing and picking.
 export type Pin = { part: Component | ViaContact | Junction; index: number };
@@ -14,6 +14,10 @@ export const pinLabel = (pin: Pin) => pin.part.type === "junction" ? pin.part.na
 export const wireLabel = (wire: Wire) => pinLabel(wire.start) + " ↔ " + pinLabel(wire.end);
 
 export function pinPoint({ part, index }: Pin, at: Pick<GridPoint, "x" | "y"> = part): GridPoint {
+  if ("model" in part && part.type !== "diode") {
+    const [dx, dy] = transistorOffset(part.angle, index);
+    return { x: at.x + dx, y: at.y + dy, z: part.layer.z };
+  }
   const [dx, dy] = pinOffset(index < 2 ? part.angle : (part.angle + 90) % 360);
   const sign = part.type === "junction" || part.type === "ground" || part.type === "via" ? 0 : index % 2 === 0 ? -1 : 1;
   return { x: at.x + sign * dx, y: at.y + sign * dy, z: part.layer.z };

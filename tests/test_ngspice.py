@@ -145,3 +145,48 @@ def test_ngspice_lists_generated_stack_without_analysis(tmp_path: Path):
         "r2 n2 0 30000",
         "v1 n1 0 dc 0.2",
     ]
+
+
+def test_semiconductor_independent_sense_currents(tmp_path):
+    # Independent deck. Series 0 V current sensors point into each measured pin.
+    output = run_reference(
+        tmp_path,
+        """* DC semiconductor reference
+Vhigh hi 0 1
+Vlow lo 0 -1
+Vpos p 0 0.6
+Vneg n 0 -0.6
+Vdiode p a 0
+Vnpn hi c 0
+Vpnp lo cp 0
+Vnmos hi d 0
+Vpmos lo dp 0
+Dtest a 0 junction
+Qn c p 0 bipolar_n
+Qp cp n 0 bipolar_p
+Mn d hi 0 0 channel_n w=10u l=1u
+Mp dp lo 0 0 channel_p w=10u l=1u
+.model junction D(is=10f n=1)
+.model bipolar_n NPN(is=1f bf=100)
+.model bipolar_p PNP(is=1f bf=100)
+.model channel_n NMOS(level=1 vto=0.5 kp=100u)
+.model channel_p PMOS(level=1 vto=-0.5 kp=100u)
+.temp 27
+.options tnom=27
+.control
+set numdgt=12
+.endc
+.op
+.end
+""",
+    )
+    check_printed(
+        output,
+        {
+            "vdiode#branch": 118.71963e-6,
+            "vnpn#branch": 11.87196e-6,
+            "vpnp#branch": -11.87196e-6,
+            "vnmos#branch": 125e-6,
+            "vpmos#branch": -125e-6,
+        },
+    )

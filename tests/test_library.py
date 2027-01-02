@@ -190,3 +190,46 @@ def test_control_id_is_a_checked_voltage_source_link(layer, symbol, key):
             Circuit.from_json(json.dumps(data))
     with pytest.raises(ModelError):
         replace(model, components=(replace(v, control_id=other.id), other))
+
+
+@pytest.mark.parametrize(
+    ("kind", "ref", "pins", "values", "units"),
+    [
+        ("diode", "D1", "AK", {"is": 1e-14, "n": 1}, ["A", "1"]),
+        ("npn", "Q1", "CBE", {"is": 1e-15, "bf": 100}, ["A", "1"]),
+        ("pnp", "Q2", "CBE", {"is": 1e-15, "bf": 100}, ["A", "1"]),
+        (
+            "nmos",
+            "M1",
+            "DGSB",
+            {"vto": 0.5, "kp": 1e-4, "w": 10e-6, "l": 1e-6},
+            ["V", "A/V²", "m", "m"],
+        ),
+        (
+            "pmos",
+            "M2",
+            "DGSB",
+            {"vto": -0.5, "kp": 1e-4, "w": 10e-6, "l": 1e-6},
+            ["V", "A/V²", "m", "m"],
+        ),
+    ],
+)
+def test_semiconductor_model_contract(layer, kind, ref, pins, values, units):
+    key = f"builtin.{kind}.v1"
+    part = make(layer, key, ref, **values)
+    assert [p.name for p in part.terminals] == list(pins)
+    assert [p.unit for p in part.parameters] == units
+    model = Circuit(layers=(layer,), components=(part,))
+    assert Circuit.from_json(model.to_json()) == model
+    for name in values:
+        with pytest.raises(ModelError):
+            make(layer, key, ref, **{k: v for k, v in values.items() if k != name})
+        if name != "vto":
+            for invalid in (0, -1):
+                with pytest.raises(ModelError, match="positive"):
+                    make(layer, key, ref, **(values | {name: invalid}))
+    with pytest.raises(ModelError, match="ordered terminals"):
+        replace(model, components=(replace(part, terminals=part.terminals[::-1]),))
+    with pytest.raises(ModelError, match="requires"):
+        bad = replace(part.parameters[0], unit="ohm")
+        replace(model, components=(replace(part, parameters=(bad, *part.parameters[1:])),))

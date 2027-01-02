@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 32** adds [current and controlled sources](#place-current-and-controlled-sources) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 33** adds [diodes and transistors](#place-diodes-and-transistors) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -177,6 +177,16 @@ To [repeat the bypass edit](../examples/README.md#compare-one-and-two-layers), j
 The voltage field accepts V, scientific notation and multipliers such as µ, m, k, Meg and G. Use `mV` for millivolts or `MV` for megavolts. A bare uppercase M is rejected. Inputs must be finite with magnitude at most 9007199254740991 V. Values that silently round to zero are rejected.
 
 These are component settings. Placing ground assigns its pin to the common reference node 0. It creates no wire or via. Use the 2D view when signs or pins overlap in a shallow 3D view.
+
+## Place diodes and transistors
+
+1. Search Components for **Diode**, **NPN**, **PNP**, **NMOS** or **PMOS**. Check the pin order in the preview and choose **Place** for that part.
+2. Enter the parameters or choose **Load illustrative values** for a starting example. Check the SI preview. Use `10fA` for 10 femtoamperes and `100uA/V^2` for 100 µA/V². In width and length, `10u` and `10 µm` both mean 10 micrometres. A single `m` is the metre unit here. Use `mm` for millimetres.
+3. Choose **Choose position** and place the part. Wire the diode from anode to cathode. For a BJT connect collector, base and emitter. For a MOSFET provide a DC path for the gate and explicitly wire the fourth pin B (body). In the example B connects to the same ground as S.
+4. Choose **Check**, inspect the generated `.model` cards in **Netlist**, then choose **Run** in the launched workspace. Choose **Devices** to read VAK and anode current, VCE and collector current, or VDS and drain current. Each current is positive into the first named pin. Probe any pin for voltage to ground. The SPICE view preserves the solver's PMOS vector, whose sign is reversed in Devices and Probe.
+5. Open the [two-layer example](../examples/semiconductor-bias.piespice.json). On Layer 1 select M1 and press **E**. Change W from 10 to 20 µm and run again. Its drain current should rise from about 125 to 250 µA. M2 should stay near −125 µA.
+
+These [models](../PHYSICS.md#semiconductor-dc-models) use illustrative settings at 27 °C. Verify model parameters and bias range independently before interpreting a physical device.
 
 ## Place current and controlled sources
 

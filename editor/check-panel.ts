@@ -4,12 +4,13 @@ import type { ConnectionContext } from "./connectivity";
 type Locate = (layer: number, endpoint: string) => void;
 
 const advice: Record<Diagnostic["code"], string> = {
+  bypassed_diode: "Bypassed diode. Anode and cathode share a net.",
   missing_control: "Missing control. Edit the source and select an independent voltage source to sense current.",
   bypassed_current: "Bypassed current source. Both output pins share one net.",
   shorted_controlled_voltage: "Shorted controlled voltage source. Separate the two output pins.",
   no_devices: "No devices. Place a resistor or voltage source to begin.",
   missing_ground: "Missing ground. Place Ground and wire it to the reference net.",
-  floating_island: "Floating circuit. Connect this group to a DC reference path. Check capacitor plates, current outputs and sensing pins.",
+  floating_island: "Floating circuit. Connect this group to a DC reference path. Check capacitor plates, current outputs, MOS gates and sensing pins.",
   shorted_source: "Shorted voltage source. Separate its + and − nets or remove the bypass.",
   redundant_source: "Both ends of a 0 V source share a net. Remove the bypass to define its current.",
   shorted_inductor: "Shorted inductor. Remove the bypass to define its DC current.",

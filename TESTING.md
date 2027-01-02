@@ -29,6 +29,17 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## Semiconductor checks
+
+Run `python -m pytest tests -k semiconductor` and `npm run test:browser -- -g semiconductor` for focused coverage. Use the full commands above for regression checks. The [two-layer example](examples/semiconductor-bias.piespice.json) uses all five devices. Check with the [analytical estimates](PHYSICS.md#semiconductor-dc-models) and a separately written ngspice deck in `test_ngspice.py` with 0 V series sensors oriented into A, C and D.
+
+- Compare generated device voltages within 1 pV and currents within 10⁻⁴ relative or 2 pA absolute. The current allowance accounts for approximate equations and solver constants. Require a residual below 3 pA at each shared rail.
+- Check the console sensors against the recorded reference values within 10⁻⁶ relative or 1 pA absolute. A first run rounded the negative PNP reading too early. Setting `numdgt=12` in the reference deck preserved precision without changing tolerances.
+- Modify IS, BF, KP and W individually and check current ratios within 10⁻⁵ relative or 3 pA absolute. In the selected reverse and cutoff case expect magnitudes below 1 pA. These thresholds apply to this test circuit only.
+- Verify project round trips, SI units, history, disconnected gate detection, generated model cards, both views and signed probes. Reject a substituted base-current vector and a flipped PMOS mapping.
+
+These checks use ngspice for both decks. They test integration and selected analytical limits. They cannot establish the accuracy of a fabricated device or process.
+
 ## Current and controlled source checks
 
 The full suite opens the [two-layer example](examples/controlled-sources.piespice.json) and compares the two generators to fixed device lines. Run `python -m pytest tests/test_operating_point.py -k controlled` for the ngspice cases. Run `npm run test:browser -- -g "controlled source|source coefficients"` for focused browser checks.

@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 SCHEMA_VERSION = 1
 # Integer schematic coordinates must survive transfer to the TypeScript editor.
 MAX_INTEGER = 2**53 - 1
-SI_UNITS = frozenset({"1", "V", "A", "ohm", "S", "F", "H", "s", "Hz", "K", "m"})
+SI_UNITS = frozenset({"1", "V", "A", "ohm", "S", "F", "H", "s", "Hz", "K", "m", "A/V²"})
 
 
 class ModelError(ValueError):

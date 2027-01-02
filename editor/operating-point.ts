@@ -15,6 +15,9 @@ export function measurement(value: number, unit: string) {
 export type CheckedDC = ReturnType<typeof checkedResults>;
 
 export function currentDirection(kind: string) {
+  if (kind === definitions.diode.kind) return "VAK · into A";
+  if (kind === definitions.npn.kind || kind === definitions.pnp.kind) return "VCE · into C";
+  if (kind === definitions.nmos.kind || kind === definitions.pmos.kind) return "VDS · into D";
   if (kind === definitions.current.kind) return "+ → − · DC setting";
   if (kind === definitions.vccs.kind) return "+ → − · gm × Vctrl";
   if (kind === definitions.cccs.kind) return "+ → − · gain × Ictrl";
@@ -69,12 +72,13 @@ function readingsTable(data: CheckedDC) {
         row.insertCell().textContent = currentDirection(part.kind);
       }
     } else {
-      for (const { name, value, pins } of data.rows) {
+      for (const { name, value, pins, type } of data.rows) {
         const row = body.insertRow();
         const voltage = name.startsWith("v(");
         row.insertCell().textContent = name.toUpperCase();
         reading(row, value, voltage ? "V" : "A");
-        row.insertCell().textContent = voltage ? "Ground (0)" : name.startsWith("i(l") ? "Into pin 1" : "Into source (+)";
+        row.insertCell().textContent = voltage ? "Ground (0)" : type === "pmos" ? "PMOS · −ID" :
+          type ? "Into " + pins[0].split(".")[1] : name.startsWith("i(l") ? "Into pin 1" : "Into source (+)";
         row.insertCell().textContent = pins.join(" · ");
       }
     }

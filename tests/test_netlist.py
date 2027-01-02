@@ -148,3 +148,51 @@ def test_explicit_midpoint_junction_and_ground_tap(stack):
     result = generate_netlist(shunt)
     assert result.text == EXPECTED.replace("N2", "0")
     assert [issue.code for issue in result.warnings] == ["bypassed_resistor"]
+
+
+def test_semiconductor_netlist_and_insulated_gate():
+    path = Path(__file__).parents[1] / "examples" / "semiconductor-bias.piespice.json"
+    circuit = Circuit.from_json(json.dumps(json.loads(path.read_bytes())["circuit"]))
+    expected = """* PieSPICE 3D
+D1 N1 0 PS_D1
+M1 N2 N2 0 0 PS_M1 W=0.00001 L=0.000001
+M2 N3 N3 0 0 PS_M2 W=0.00001 L=0.000001
+Q1 N2 N1 0 PS_Q1
+Q2 N3 N4 0 PS_Q2
+V1 N2 0 DC 1
+V2 N3 0 DC -1
+V3 N1 0 DC 0.6
+V4 N4 0 DC -0.6
+.model PS_D1 D (IS=1e-14 N=1)
+.model PS_M1 NMOS (LEVEL=1 VTO=0.5 KP=0.0001)
+.model PS_M2 PMOS (LEVEL=1 VTO=-0.5 KP=0.0001)
+.model PS_Q1 NPN (IS=1e-15 BF=100)
+.model PS_Q2 PNP (IS=1e-15 BF=100)
+.end
+"""
+    assert generate_netlist(circuit).text == expected
+    shuffled = replace(
+        circuit,
+        components=tuple(
+            replace(part, parameters=part.parameters[::-1])
+            for part in reversed(circuit.components)
+        ),
+    )
+    assert shuffled.revision == circuit.revision
+    assert generate_netlist(shuffled).text == expected
+    mos = next(p for p in circuit.components if p.reference == "M1")
+    gate = mos.terminals[1].id
+    cut = replace(
+        circuit, wires=tuple(w for w in circuit.wires if gate not in (w.start_id, w.end_id))
+    )
+    with pytest.raises(ModelError, match="floating_island"):
+        generate_netlist(cut)
+    for bad in ("D3", "M x", "M1;run"):
+        changed = replace(
+            circuit,
+            components=tuple(
+                replace(p, reference=bad) if p == mos else p for p in circuit.components
+            ),
+        )
+        with pytest.raises(ModelError, match="valid M"):
+            generate_netlist(changed)

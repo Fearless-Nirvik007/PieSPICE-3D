@@ -64,7 +64,13 @@ test("menu restores the explorer and keyboard search handles units and no matche
   await field.press("Enter");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await field.press("Escape");
-  await expect(page.locator("#part-list button:visible")).toHaveCount(10);
+  await expect(page.locator("#part-list button:visible")).toHaveCount(15);
+  for (const term of ["Q", "M", "BJT", "MOSFET"]) {
+    await field.fill(term);
+    await expect(page.locator("#part-list button:visible")).toHaveCount(2);
+  }
+  await field.fill("semiconductors");
+  await expect(page.locator("#part-list button:visible")).toHaveCount(5);
   for (const query of ["oHm", "Ω"]) {
     await field.fill(query);
     await expect(page.locator("#part-list button:visible")).toHaveCount(2);
@@ -166,4 +172,26 @@ test("controlled source placement checks the sense selection and rotates all fou
   const after = await coords();
   expect(after.map(p => p[0])).toEqual(before.map(p => p[0]));
   expect(after.map(p => p.slice(1))).toEqual([[0, 1], [0, -1], [1, 0], [-1, 0]]);
+});
+
+test("semiconductor pin previews and opt-in values fit narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto(app);
+  for (const [part, order, values] of [
+    ["Diode", "A K", "IS=1e-14 · N=1"],
+    ["NPN", "C B E", "IS=1e-15 · BF=100"],
+    ["PNP", "C B E", "IS=1e-15 · BF=100"],
+    ["NMOS", "D G S B", "VTO=0.5 · KP=0.0001"],
+    ["PMOS", "D G S B", "VTO=-0.5 · KP=0.0001"],
+  ]) {
+    await button(page, part).click();
+    await expect(page.locator("#part-pins text")).toHaveText(order.split(" "));
+    await button(page, "Place " + (part === "Diode" ? "diode" : part)).click();
+    const form = page.locator("#component-dialog");
+    await expect(form.locator("#model-fields input").first()).toHaveValue("");
+    await button(page, "Load illustrative values").click();
+    await expect(page.locator("#si-value")).toContainText(values);
+    expect(await form.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.keyboard.press("Escape");
+  }
 });

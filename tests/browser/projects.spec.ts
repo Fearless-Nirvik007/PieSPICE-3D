@@ -347,3 +347,39 @@ test("controlled source files reject dangling IDs and references to other device
     expect(() => prepareProject(JSON.stringify(project))).toThrow();
   }
 });
+
+test("semiconductor edits preserve pin identities, history and gate diagnostics", async ({ page }) => {
+  const path = "examples/semiconductor-bias.piespice.json";
+  await page.goto(app);
+  await page.locator("#open-project").setInputFiles(path);
+  await expect(page.locator(".npn")).toHaveCount(1);
+  const original = await save(page);
+  expect(original).toEqual(JSON.parse(readFileSync(path, "utf8")));
+  await page.locator("#plan-layer").selectOption("1");
+  await page.locator("#object-list").selectOption("M1");
+  await page.locator("#grid").press("e");
+  await page.locator("#model-w").fill("0");
+  await button(page, "Apply changes").click();
+  await expect(page.locator("#model-w")).toHaveAttribute("aria-invalid", "true");
+  await page.locator("#model-w").fill("20 µm");
+  await button(page, "Apply changes").click();
+  await page.locator("#netlist").click();
+  const deck = page.locator("#netlist-text");
+  await expect(deck).toContainText("PS_M1 W=0.00002 L=0.000001");
+  await button(page, "Undo").click();
+  await expect(deck).toContainText("PS_M1 W=0.00001 L=0.000001");
+  await button(page, "Redo").click();
+  const edited = await save(page);
+  const mos = original.circuit.components.find(c => c.reference === "M1")!;
+  mos.parameters.find(p => p.name === "w")!.value_si = 0.00002;
+  expect(edited.circuit).toEqual(original.circuit);
+  await page.reload();
+  await upload(page, JSON.stringify(edited));
+  await page.locator("#netlist").click();
+  await expect(deck).toContainText("PS_M1 W=0.00002 L=0.000001");
+  await page.locator("#object-list").selectOption("W3");
+  await page.locator("#grid").press("Delete");
+  await page.locator("#confirm-object").click();
+  await button(page, "Check").click();
+  await expect(page.locator('[data-code="floating_island"]')).toContainText("M1.G");
+});

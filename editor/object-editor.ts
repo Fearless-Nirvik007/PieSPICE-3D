@@ -168,12 +168,18 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     } else if (selected) {
       const attached = items.attached(selected);
       note.textContent = attached.length ? attached.map(w => w.name + " · " + wireLabel(w)).join("\n") :
+        "model" in selected ? "Pins · " + selected.terminals.map(pin => pin.name).join("  ") :
         selected.type === "source" ? "V(+) − V(−) sets the DC voltage. Both pins are unconnected." :
         selected.type === "vcvs" || selected.type === "vccs" ? "Output + and − · Sense C+ and C−" :
         selected.type === "current" ? "Positive current flows from + to −." :
         selected.type === "ground" ? "Shared reference node 0 · No local wires." :
         selected.type === "cccs" || selected.type === "ccvs" ? "Output + and − are unconnected." :
         selected.type !== "marker" ? "Pins 1 and 2 are unconnected." : "Direction markers are non-electrical.";
+      if ("model" in selected) {
+        note.textContent = definitions[selected.type].parameters.map((rule, i) =>
+          rule.name.toUpperCase() + " = " + selected.model[i] + (rule.unit === "1" ? "" : " " + rule.unit)
+        ).join(" · ") + "\n" + note.textContent;
+      }
       if (selected.type === "cccs" || selected.type === "ccvs") {
         const sense = items.voltageSources.find(v => v.id === selected.controlId);
         note.textContent = (sense ? "Control · I(" + sense.name + ")" : "Missing control · Edit to reconnect") +
@@ -482,10 +488,10 @@ export function installObjects(stack: LayerStack, surface: HTMLElement, redraw: 
     },
     contents() {
       const active = items.active;
-      const counts = ["marker", "resistor", "capacitor", "inductor", "source", "current", "vcvs", "vccs", "cccs", "ccvs", "ground", "junction"].map(type => {
+      const counts = ["marker", "resistor", "capacitor", "inductor", "source", "current", "vcvs", "vccs", "cccs", "ccvs", "diode", "npn", "pnp", "nmos", "pmos", "ground", "junction"].map(type => {
         const n = active.filter(item => item.type === type).length;
         const label = type === "ground" ? "ground reference" : type === "source" ? "voltage source" :
-          type === "current" ? "current source" : type.endsWith("cs") || type.endsWith("vs") ? type.toUpperCase() : type;
+          type === "current" ? "current source" : ["vcvs", "ccvs", "vccs", "cccs", "npn", "pnp", "nmos", "pmos"].includes(type) ? type.toUpperCase() : type;
         return n ? n + " " + label + (n === 1 ? "" : "s") : "";
       });
       const n = items.activeWires.length;

@@ -72,6 +72,7 @@ export class WorkspaceObjects {
       changes.field(item, "angle");
       if (item.type === "marker" || item.type === "junction") continue;
       changes.field(item, "name");
+      if ("model" in item) changes.field(item, "model");
       if (item.type === "capacitor") changes.field(item, "farads");
       if (item.type === "inductor") changes.field(item, "henries");
       if (item.type === "resistor") changes.field(item, "ohms");
@@ -313,8 +314,9 @@ export class WorkspaceObjects {
     if (item && item.layer !== layer) return "Select an object on this layer.";
     if (item?.type === "via") return this.viaProblem(point, item.via.contacts.map(c => c.layer), item.via);
     if (item && item.type !== "marker" && item.type !== "junction" && item.type !== "ground") {
-      const [dx, dy] = item.terminals.length === 4 ? [2, 2] : pinOffset(angle);
+      const [dx, dy] = item.terminals.length >= 3 ? [2, 2] : pinOffset(angle);
       if (Math.abs(point.x) + Math.abs(dx) > limit || Math.abs(point.y) + Math.abs(dy) > limit) {
+        if ("model" in item) return "All device pins must fit inside the grid.";
         if (item.terminals.length === 4) return "All four source pins must fit inside the grid.";
         return "Both " + item.type + " terminals must fit inside the grid.";
       }
@@ -345,6 +347,8 @@ export class WorkspaceObjects {
       target.y = y;
       this.selected = target;
     } else {
+      // Direction markers and MOSFETs share the M namespace in the object picker.
+      if (!pending) while (this.referenceTaken("M" + this.next)) this.next++;
       this.selected = pending && pending.type !== "via" ? { ...pending, x, y } :
         { type: "marker", name: "M" + this.next++, layer: this.stack.active, x, y, angle: 0 };
       this.items.push(this.selected);

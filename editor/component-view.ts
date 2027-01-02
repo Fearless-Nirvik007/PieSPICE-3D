@@ -39,10 +39,11 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
   const controlled = "gain" in item;
   const voltage = item.type === "source" || item.type === "vcvs" || item.type === "ccvs";
   const current = item.type === "current" || item.type === "vccs" || item.type === "cccs";
-  const sense = item.terminals.length === 4 ? halfSpan(item, view, true) : undefined;
+  const transistor = "model" in item && item.type !== "diode";
+  const sense = transistor || item.terminals.length === 4 ? halfSpan(item, view, true) : undefined;
   if (controlled) group.classList.add("controlled");
   if (voltage || current) group.classList.add("supply");
-  if (sense) {
+  if (sense && !transistor) {
     const leads = document.createElementNS(ns, "path");
     leads.setAttribute("d", ["M", -sense.x, -sense.y, "L", sense.x, sense.y].join(" "));
     leads.setAttribute("stroke-dasharray", "3 3");
@@ -53,6 +54,26 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
   const radius = Math.min(16, Math.max(0, size - 5));
   if (item.type === "ground") {
     body.setAttribute("d", "M0 0H14M14-12V12M20-8V8M26-4V4");
+  } else if (transistor && sense) {
+    // Local X points towards the body and local Y towards the emitter/source.
+    // The two projected axes need not be perpendicular in a 3D view.
+    const sx = Math.max(size, 1e-6);
+    const sy = Math.max(Math.hypot(sense.x, sense.y), 1e-6);
+    const scale = Math.max(1e-6, Math.min(1, sx / 24, sy / 24));
+    body.setAttribute("transform", ["matrix(", span.x / sx, span.y / sx, -sense.x / sy, -sense.y / sy,
+      "0 0) scale(" + scale + ")"].join(" "));
+    body.setAttribute("vector-effect", "non-scaling-stroke");
+    const x = sx / scale, y = sy / scale;
+    const leads = "M0 " + -y + "V-14M0 " + y + "V14M" + -x + " 0H-12";
+    const bjt = "M-7 -12V12M-12 0H-7M0 -14L-7 -5M0 14L-7 5";
+    const mos = "M-12 -12V12M-6 -17V-10M-6 -4V4M-6 10V17M0 -14H-6M0 14H-6M-6 0H" + x;
+    body.setAttribute("d", leads + (item.type === "npn" ? bjt + "M-1 7L0 14L-7 12" :
+      item.type === "pnp" ? bjt + "M0 7L-7 5L-6 12" :
+      item.type === "nmos" ? mos + "M6 -4L0 0L6 4" : mos + "M0 -4L6 0L0 4"));
+  } else if (item.type === "diode") {
+    const r = Math.min(10, size / 2);
+    body.setAttribute("d", ["M", -size, 0, "H", -r, "M", -r, -r, "V", r, "L", r, 0, "Z",
+      "M", r, -r, "V", r, "M", r, 0, "H", size].join(" "));
   } else if (controlled) {
     body.setAttribute("d", ["M", -size, 0, "H", -radius, "L", 0, -radius, "L", radius, 0,
       "L", 0, radius, "L", -radius, 0, "M", radius, 0, "H", size].join(" "));
@@ -101,8 +122,9 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
     return label;
   }
   item.terminals.forEach((terminal, index) => {
-    const sign = item.type === "ground" ? 0 : index % 2 === 0 ? -1 : 1;
-    const offset = index >= 2 ? sense! : span;
+    const sign = transistor ? (index === 0 || index === 3 ? 1 : -1) :
+      item.type === "ground" ? 0 : index % 2 === 0 ? -1 : 1;
+    const offset = (transistor ? index % 2 === 0 : index >= 2) ? sense! : span;
     const x = sign * offset.x;
     const y = sign * offset.y;
     const pin = document.createElementNS(ns, "circle");
@@ -112,7 +134,9 @@ export function drawComponent(svg: SVGSVGElement, view: Projection, item: Compon
     pin.dataset.id = terminal.id;
     pin.dataset.terminal = terminal.name;
     group.append(pin);
-    if (index >= 2) {
+    if ("model" in item) {
+      text(terminal.name, x - 11, y + 13);
+    } else if (index >= 2) {
       text(terminal.name, x + 15, y + 4);
     } else if (voltage && size > 1e-6) {
       // Keep the signs upright when the symbol is rotated or viewed from below.

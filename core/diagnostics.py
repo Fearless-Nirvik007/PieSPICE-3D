@@ -56,6 +56,25 @@ def check_circuit(circuit: Circuit) -> tuple[Diagnostic, ...]:
             pins[owner[pin.id]].append(pin.id)
         if part.kind in ("builtin.cccs.v1", "builtin.ccvs.v1") and not part.control_id:
             issues.append(Diagnostic("error", "missing_control", ends))
+        if part.kind in {
+            "builtin.diode.v1",
+            "builtin.npn.v1",
+            "builtin.pnp.v1",
+            "builtin.nmos.v1",
+            "builtin.pmos.v1",
+        }:
+            # Junctions are possible DC paths. Never use an insulated gate
+            # to supply DC current. Its voltage can affect the channel.
+            first = owner[part.terminals[0].id]
+            is_mos = part.kind in {"builtin.nmos.v1", "builtin.pmos.v1"}
+            for index, pin in enumerate(part.terminals[1:], 1):
+                peer = owner[pin.id]
+                edges = voltage if is_mos and index == 1 else neighbors
+                edges[first].add(peer)
+                edges[peer].add(first)
+            if part.kind == "builtin.diode.v1" and a == b:
+                issues.append(Diagnostic("warning", "bypassed_diode", ends))
+            continue
         gain = part.parameters[0].value_si
         if part.kind in ("builtin.vcvs.v1", "builtin.vccs.v1") and gain:
             c, d = (owner[t.id] for t in part.terminals[2:])

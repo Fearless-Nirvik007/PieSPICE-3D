@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added editable diode, NPN, PNP, NMOS and PMOS models, generated SPICE model cards, signed operating-point probes and a [two-layer bias example](examples/semiconductor-bias.piespice.json).
+
 - Fixed a false busy response when a new request arrived immediately after an invalid circuit was rejected.
 
 - Added independent DC current and linear E, G, F and H sources. Added four-pin voltage sensing, cross-layer current controls, feedback wiring checks, signed probe methods and a two-layer [example](examples/controlled-sources.piespice.json).

@@ -111,8 +111,13 @@ test.describe("local solver workspace", () => {
   }
 
   async function center(page: Page, selector: string) {
-    const box = (await page.locator("#projection " + selector).first().boundingBox())!;
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // A view change replaces SVG children. Resolve and measure the current
+    // target in one browser operation, including horizontal or vertical wires.
+    return page.locator("#projection").evaluate((svg, query) => {
+      const box = svg.querySelector(query)?.getBoundingClientRect();
+      if (!box || (!box.width && !box.height)) throw new Error("Missing probe target " + query);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }, selector);
   }
 
   test("probe picks active pins, vias, wires and signed currents across views without edits", async ({ page }) => {
@@ -249,14 +254,17 @@ test.describe("local solver workspace", () => {
     });
   });
 
-  test("divider-verification checks a 3D wire edit, undo and saved projects", async ({ page }) => {
-    const stop = await start(page);
-    try {
-      await verifyDivider(page);
-    } finally {
-      await stop();
-    }
-  });
+  for (const layers of [2, 1] as const) {
+    test("divider-verification checks " + (layers === 2 ? "a 3D wire edit, undo and saved projects" :
+      "the one-layer divider against the stack"), async ({ page }) => {
+      const stop = await start(page);
+      try {
+        await verifyDivider(page, layers);
+      } finally {
+        await stop();
+      }
+    });
+  }
 
   test("Run submits the committed circuit, computes all layers and invalidates old results", async ({ page }) => {
     const stop = await start(page);

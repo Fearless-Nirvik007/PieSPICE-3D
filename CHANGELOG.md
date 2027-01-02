@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added one-layer divider and bypass projects. Extended `npm run verify:divider` to compare direct wiring with the two-layer stack and record the numerical differences.
+
 - Added a two-layer divider bypass example and a repeatable verification command. It checks hand-written ngspice inputs, a 3D wire edit, voltage and current probes, conservation laws, undo, reopening and rejection of a shorted source.
 
 - Added DC failure diagnostics, navigation to recognized singular nodes and source branches, and manual retry. Failed runs retain local evidence and withhold readings. Improved delivery of rejection statuses for in-flight workspace requests.

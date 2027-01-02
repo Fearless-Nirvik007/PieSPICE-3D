@@ -93,6 +93,29 @@ def test_two_layer_reference(tmp_path: Path, bypass: bool):
     check_printed(output, expected)
 
 
+@pytest.mark.parametrize("bypass", [False, True], ids=["series", "return-link"])
+def test_one_layer_reference(tmp_path: Path, bypass: bool):
+    # Direct supply and return wires. The optional zero-volt branch senses
+    # the additional link to ground without placing an artificial resistance.
+    link = "Vlink mid 0 0\n" if bypass else ""
+    output = run_reference(
+        tmp_path,
+        "* One-layer divider reference\n"
+        "Vbias supply 0 0.2\n"
+        "Rabove supply mid 10000\n"
+        "Rbelow mid 0 30000\n"
+        f"{link}.op\n.end\n",
+    )
+    expected = {
+        "supply": 0.2,
+        "mid": 0.0 if bypass else 0.15,
+        "vbias#branch": -20e-6 if bypass else -5e-6,
+    }
+    if bypass:
+        expected["vlink#branch"] = 20e-6
+    check_printed(output, expected)
+
+
 def test_ngspice_lists_generated_stack_without_analysis(tmp_path: Path):
     import json
 

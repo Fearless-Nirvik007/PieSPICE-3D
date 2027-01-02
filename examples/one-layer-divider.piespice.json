@@ -1,0 +1,219 @@
+{
+  "format": "PieSPICE 3D",
+  "version": 1,
+  "name": "One-layer divider",
+  "circuit": {
+    "id": "5d6ff29b-cb1d-4239-898f-ab47e93a9dba",
+    "schema_version": 1,
+    "layers": [
+      {
+        "id": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+        "name": "Layer 1",
+        "z": 0
+      }
+    ],
+    "components": [
+      {
+        "id": "7f57b7f1-d35c-4f3f-9fca-27c7b2abc3e5",
+        "kind": "builtin.dc_voltage.v1",
+        "reference": "V1",
+        "layer_id": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+        "x": -6,
+        "y": 1,
+        "rotation_deg": 270,
+        "terminals": [
+          {
+            "id": "d3ffa513-34cc-4ea3-9989-71457225fc61",
+            "name": "+"
+          },
+          {
+            "id": "addf2394-63d1-47a8-ae6e-5d4f4501ae7c",
+            "name": "-"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dc",
+            "unit": "V",
+            "value_si": 0.2
+          }
+        ]
+      },
+      {
+        "id": "05e41483-9e3a-4721-8be5-a0a5db2ddaf8",
+        "kind": "builtin.resistor.v1",
+        "reference": "R1",
+        "layer_id": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+        "x": 3,
+        "y": 4,
+        "rotation_deg": 270,
+        "terminals": [
+          {
+            "id": "dede8809-10a4-4a7e-ad54-cd43c3af0a6e",
+            "name": "1"
+          },
+          {
+            "id": "6a47ce96-e03a-43af-beb0-cdcfafcee9b5",
+            "name": "2"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resistance",
+            "unit": "ohm",
+            "value_si": 10000
+          }
+        ]
+      },
+      {
+        "id": "33c33ec0-06cd-40b8-8851-243d1cd25bdb",
+        "kind": "builtin.resistor.v1",
+        "reference": "R2",
+        "layer_id": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+        "x": 3,
+        "y": -2,
+        "rotation_deg": 270,
+        "terminals": [
+          {
+            "id": "0aff8260-fa63-465b-9e04-5545e78dc7df",
+            "name": "1"
+          },
+          {
+            "id": "bef703af-36ed-4b64-927f-cce4dfe6a285",
+            "name": "2"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resistance",
+            "unit": "ohm",
+            "value_si": 30000
+          }
+        ]
+      },
+      {
+        "id": "181d7247-85e7-4478-9f59-6ea9c591ea9a",
+        "kind": "builtin.ground.v1",
+        "reference": "GND1",
+        "layer_id": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+        "x": 0,
+        "y": -6,
+        "rotation_deg": 0,
+        "terminals": [
+          {
+            "id": "9dc7b3e6-f133-439a-8911-00732f7db29b",
+            "name": "0"
+          }
+        ],
+        "parameters": []
+      }
+    ],
+    "junctions": [],
+    "wires": [
+      {
+        "id": "0bb17f25-035f-430c-a3b7-63675ac354ca",
+        "start_id": "d3ffa513-34cc-4ea3-9989-71457225fc61",
+        "end_id": "dede8809-10a4-4a7e-ad54-cd43c3af0a6e"
+      },
+      {
+        "id": "3d89dff2-11e8-4a89-95b1-4a611811443c",
+        "start_id": "6a47ce96-e03a-43af-beb0-cdcfafcee9b5",
+        "end_id": "0aff8260-fa63-465b-9e04-5545e78dc7df"
+      },
+      {
+        "id": "bc0c0266-b335-45ae-8406-77daa4f46956",
+        "start_id": "bef703af-36ed-4b64-927f-cce4dfe6a285",
+        "end_id": "9dc7b3e6-f133-439a-8911-00732f7db29b"
+      },
+      {
+        "id": "4c87fe52-edd9-45b9-9ba7-9e75f138462a",
+        "start_id": "addf2394-63d1-47a8-ae6e-5d4f4501ae7c",
+        "end_id": "9dc7b3e6-f133-439a-8911-00732f7db29b"
+      }
+    ],
+    "vias": [],
+    "nets": []
+  },
+  "drawing": {
+    "order": [
+      "7f57b7f1-d35c-4f3f-9fca-27c7b2abc3e5",
+      "05e41483-9e3a-4721-8be5-a0a5db2ddaf8",
+      "33c33ec0-06cd-40b8-8851-243d1cd25bdb",
+      "181d7247-85e7-4478-9f59-6ea9c591ea9a"
+    ],
+    "markers": [],
+    "junctions": [],
+    "vias": [],
+    "routes": [
+      {
+        "id": "0bb17f25-035f-430c-a3b7-63675ac354ca",
+        "name": "W1",
+        "bends": [],
+        "xFirst": false
+      },
+      {
+        "id": "3d89dff2-11e8-4a89-95b1-4a611811443c",
+        "name": "W2",
+        "bends": [],
+        "xFirst": false
+      },
+      {
+        "id": "bc0c0266-b335-45ae-8406-77daa4f46956",
+        "name": "W3",
+        "bends": [],
+        "xFirst": false
+      },
+      {
+        "id": "4c87fe52-edd9-45b9-9ba7-9e75f138462a",
+        "name": "W4",
+        "bends": [],
+        "xFirst": false
+      }
+    ],
+    "next": {
+      "marker": 1,
+      "junction": 1,
+      "via": 1,
+      "wire": 5
+    }
+  },
+  "stack": {
+    "layers": [
+      {
+        "id": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+        "number": 1,
+        "hidden": false
+      }
+    ],
+    "active": "a9bd7630-d8b1-41bf-8ae5-1d3abe1894ef",
+    "isolated": false,
+    "next": 2
+  },
+  "view": {
+    "planar": true,
+    "preset": "Default",
+    "spatial": {
+      "azimuth": 36.86989764584402,
+      "elevation": 30,
+      "frame": {
+        "azimuth": 36.86989764584402,
+        "elevation": 30
+      },
+      "zoom": 1,
+      "panX": 0,
+      "panY": 0
+    },
+    "plan": {
+      "azimuth": 0,
+      "elevation": 90,
+      "frame": {
+        "azimuth": 0,
+        "elevation": 90
+      },
+      "zoom": 1.25,
+      "panX": 0,
+      "panY": 0
+    },
+    "lines": true
+  }
+}

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "workspace": "npm run build && python -m core.workspace",
-    "verify:divider": "python -m pytest tests/test_ngspice.py -k two_layer_reference && npm run test:browser -- solver.spec.ts -g divider-verification",
+    "verify:divider": "python -m pytest tests/test_ngspice.py -k layer_reference && npm run test:browser -- solver.spec.ts -g divider-verification",
     "check:ngspice": "python -m core.ngspice",
     "dev": "vite editor --host 127.0.0.1",
     "build": "node scripts/build.mjs",

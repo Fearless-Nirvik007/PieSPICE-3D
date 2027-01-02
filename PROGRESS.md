@@ -1,6 +1,6 @@
 # PieSPICE 3D progress
 
-**Step 29 of 80.** Verified the ideal two-layer divider before and after a Layer 2 bypass.
+**Step 30 of 80.** Verified the one-layer divider against the two-layer stack, both in series and with R2 bypassed.
 
 | Step | Completed work |
 | --- | --- |
@@ -33,6 +33,7 @@
 | 27 | Added read-only DC probes with active-layer picking, a keyboard-accessible target list, direction labels and stale-result clearing. |
 | 28 | Classified solver and convergence failures, added navigation to recognized targets, protected failed-run evidence and tested clean retries. |
 | 29 | Verified a two-layer divider, an explicit midpoint bypass, undo, reopening and a shorted-source control. Added a saved example and a repeatable command with local reports. |
+| 30 | Drew and saved single-layer examples with direct wires. Compared both topologies against hand calculations, separate console inputs and fresh two-layer simulations. |
 
 After relocation the checks passed on Windows with Chrome and Edge. Both rendered the offline WebGL sample. The separate ngspice installation test returned 0.5 V and 0.5 mA for a 1 V supply and two 1 kΩ series resistors. These checks cover development tools only.
 
@@ -104,4 +105,10 @@ Step 29 passed Ruff, strict TypeScript, 96/96 model tests, 58/58 solver and serv
 
 Across the five Windows ngspice 47 jobs in each browser, the largest absolute discrepancies including balance residuals were 1.39 × 10⁻¹⁷ V, 3.39 × 10⁻²¹ A and 5.30 × 10⁻²² W or less. The two separately written reference decks also agreed with the [hand calculations](PHYSICS.md#two-layer-divider-and-bypass) within console precision. Both paths use ngspice. This verifies the stated ideal DC cases only. No measured devices, parasitics or paper benchmarks were evaluated.
 
-**Next step upon request** — Step 30. Verify the same circuit in one layer.
+Step 30 passed Ruff, strict TypeScript, 96/96 model tests, 60/60 solver and service tests and 108/108 browser tests each in Chrome and Edge. The [focused verification](TESTING.md#one-layer-and-two-layer-divider-verification) passed four hand-written ngspice inputs and both browser workflows. A separate drawing on Layer 1 uses four wires without vias. W5 grounds R1.2 for the bypass case. The test verified the R2 advisory, confirmed that undo and reopening recovered the expected revisions, checked probe continuity between projections and blocked a deliberate source short.
+
+Each Windows ngspice 47 comparison report showed zero differences at the returned precision for all 13 series and 12 bypass comparisons. Both layouts gave 150 mV at R1.2 and −5 µA into V1 in series, then 0 V and −20 µA with the bypass. Nonzero rounding differences relative to hand calculations remained within tolerance. Both layouts share the same solver and ideal connection model. Real via impedance and memory-device physics remain outside these checks.
+
+The [initial Ubuntu run](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53275846069) passed both divider workflows and 107/108 browser tests. An existing mouse probe test received a null bounding box for a resistor terminal after switching to 2D. A redraw can replace the selected SVG child between lookup and measurement. The test now queries and measures the current target together from the persistent projection. It passed 12/12 repeated local checks using software rendering. Probe behavior, expected readings and tolerances are unchanged.
+
+**Next step upon request** — Step 31. Add capacitors and inductors.

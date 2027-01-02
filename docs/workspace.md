@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 29** verifies the [two-layer divider before and after adding a bypass](../examples/README.md#verify-a-layer-2-bypass). [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 30** compares the [one-layer and two-layer dividers](../examples/README.md#compare-one-and-two-layers) before and after adding a bypass. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -158,9 +158,13 @@ Multiple wires may share one pin. A duplicate pair in either order or a wire bac
 
 ### Try a one-layer divider
 
+Open the [one-layer example](../examples/one-layer-divider.piespice.json) or begin a new project in **2D layer**. The example has a single circuit layer with no vias. Changing the camera on a multilayer project keeps all its layers in the simulation.
+
 Place V1 at (−6, 1), R1 at (3, 4), R2 at (3, −2) and GND1 at (0, −6). Use **Shift+R** once on each two-pin part before placing it so its first terminal points up. For the illustrative second case in [Electrical conventions](../PHYSICS.md), use 200 mV, 10 kΩ and 30 kΩ respectively.
 
-Choose **Wire** for each pair in turn. Join V1.+ to R1.1, R1.2 to R2.1, R2.2 to GND1.0 and V1.- to GND1.0. Check the four entries under **Objects** in both views. In the launched workspace, choose **Run** to solve the drawing.
+Choose **Wire** for each pair in turn. Join V1.+ to R1.1, R1.2 to R2.1, R2.2 to GND1.0 and V1.- to GND1.0. Check the four entries under **Objects** in both views. In the launched workspace, choose **Run** to solve the drawing. Probe R1.2 for 150 mV.
+
+To [repeat the bypass edit](../examples/README.md#compare-one-and-two-layers), join R1.2 directly to GND1.0. Expect one warning about R2 and a midpoint of 0 V after rerunning.
 
 ## Place a DC voltage source and ground
 

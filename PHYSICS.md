@@ -31,6 +31,14 @@ For each case the supply current residual is I(V1) + I(R1). The loop voltage res
 
 The [hand-written reference circuits](tests/test_ngspice.py) use 0 V sensing sources in the two ideal via paths and, in the edited case, in the bypass. These enforce equal potentials while exposing branch currents in the reference solve. The application still merges ideal conductors and reports no individual wire currents. Both workflows use ngspice and share its numerical limitations. The analytical predictions follow independently from Ohm’s law and Kirchhoff’s laws.
 
+## One-layer equivalence
+
+The [one-layer series circuit](examples/one-layer-divider.piespice.json) connects V1.+ to R1.1 and R2.2 to GND1.0 directly. The source return also connects to GND1.0. The midpoint still joins R1.2 and R2.1. In the [one-layer bypass](examples/one-layer-divider-bypass.piespice.json), W5 grounds that midpoint directly. On the stack W7 reaches the same ground through Via 2.
+
+All four drawings use the same signed source voltage, resistance values and terminal order. The two versions of each topology have the same electrical nodes after ideal connections are merged. The [series and bypass equations](#two-layer-divider-and-bypass) therefore apply in either layout. The separate one-layer console reference uses direct supply and return connections and a 0 V sensing source only for the optional bypass.
+
+Agreement checks electrical connectivity, result mapping and the ideal DC solution. Both layouts share the ngspice backend. The model assigns zero impedance to wires and vias. This comparison cannot estimate the effects of real interconnect resistance, parasitics, heating or memory-device behavior.
+
 ## Device reading conventions
 
 Using the stored terminal order, the voltage drop is the potential of the first pin minus the potential of the second. For a resistor these are pins 1 and 2. Ohm’s law gives I₁₂ = (V₁ − V₂) / R. The calculation uses unrounded solver readings in SI units. The example gives (0.2 − 0.15) / 10 000 = 5 µA for R1 and (0.15 − 0) / 30 000 = 5 µA for R2. Reversing a resistor’s terminal assignments reverses both signs.

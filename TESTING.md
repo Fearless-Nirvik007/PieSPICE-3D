@@ -27,15 +27,19 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-## Two-layer divider verification
+<a id="two-layer-divider-verification"></a>
 
-After setup, run `npm run verify:divider` from the repository root. Use `npm.cmd` in PowerShell. This runs two independent hand-written inputs through the installed ngspice console, builds the editor and exercises the [two-layer examples](examples/README.md#verify-a-layer-2-bypass) through a local workspace. These tests are also included in the full suite.
+## One-layer and two-layer divider verification
 
-The [browser test](tests/browser/divider-verification.ts) compares five fresh jobs covering the original project, a wire added through the 3D editor, undo, the saved edit reopened after reload, and the distributed bypass example. It checks the submitted snapshot, retained circuit, executed deck, warning list, pin and via mappings, signed device values, probes and revision changes. A separate wrong-pin case must flag a shorted source and block the solver request.
+After setup, run `npm run verify:divider` from the repository root. Use `npm.cmd` in PowerShell. This runs four hand-written inputs through the installed ngspice console, builds the editor and exercises the [one-layer and two-layer examples](examples/README.md#compare-one-and-two-layers) in a local workspace. These tests are also included in the full suite.
 
-The focused command prints the path of a new `reports/divider/<first-job>.json` after a successful browser check. It contains the five job IDs, ngspice versions, circuit revisions, warnings and numerical comparisons in SI units. Look up each job in `runs/<job>/`. The baseline and undo revisions should agree, as should the edit and the reopened copy. W7 receives a new ID when drawn, so the distributed example can have a different revision despite identical electrical behavior. Reports and run directories remain local.
+The [browser tests](tests/browser/divider-verification.ts) each compare five fresh jobs covering the original project, a wire added through the editor, undo, the saved edit reopened after reload, and the distributed bypass example. Each test checks the submitted snapshot, retained circuit, executed deck, warning list, pin and via mappings, signed device values, probes and revision changes. A separate wrong-pin case must flag a shorted source and block the solver request.
 
-Compare the [analytical predictions](PHYSICS.md#two-layer-divider-and-bypass) with unrounded DC report values. For each voltage, current, power or residual, require absolute error ≤ max(10⁻¹⁵ in its SI unit, 10⁻¹⁰ × |expected|). The separately printed ngspice reference rows use 10⁻¹² absolute or 10⁻⁶ relative tolerance for console precision. These bounds apply to the stated cases only. Review the console and Playwright output on failure. A report from a previous run cannot certify a failed attempt.
+Each passing browser test prints a new report path under `reports/divider/<first-job>.json`. The reports contain job IDs, ngspice versions, circuit revisions, warnings and numerical comparisons in SI units. Look up each job in `runs/<job>/`. The baseline and undo revisions should agree, as should the edit and the reopened copy. The new wire (W5 on one layer or W7 on the stack) receives a new ID when drawn, so the distributed example can have a different revision despite identical electrical behavior. Reports and run directories remain local.
+
+The one-layer test also runs both two-layer examples in the same session for seven jobs in total. It verifies different circuit IDs, a single schematic layer with direct wires and no vias, and the same electrical deck after the revision title. It checks that the source current probe survives a change of projection. In the one-layer report, `absolute_differences` compares the two original drawings and the two saved bypass drawings. Each entry compares unrounded values under the same ngspice version. Expect 13 comparisons for the series pair and 12 for the bypass pair because the grounded midpoint has no separate node balance.
+
+Compare the [analytical predictions](PHYSICS.md#two-layer-divider-and-bypass) with unrounded DC report values. For each voltage, current, power or residual, require absolute error ≤ max(10⁻¹⁵ in its SI unit, 10⁻¹⁰ × |expected|). Apply the same bounds to the absolute differences between layouts. The separately printed ngspice reference rows use 10⁻¹² absolute or 10⁻⁶ relative tolerance for console precision. These bounds apply to the stated cases only. Review the console and Playwright output on failure. A report from a previous run cannot certify a failed attempt.
 
 ## What a pass means
 

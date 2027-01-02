@@ -249,14 +249,17 @@ test.describe("local solver workspace", () => {
     });
   });
 
-  test("divider-verification checks a 3D wire edit, undo and saved projects", async ({ page }) => {
-    const stop = await start(page);
-    try {
-      await verifyDivider(page);
-    } finally {
-      await stop();
-    }
-  });
+  for (const layers of [2, 1] as const) {
+    test("divider-verification checks " + (layers === 2 ? "a 3D wire edit, undo and saved projects" :
+      "the one-layer divider against the stack"), async ({ page }) => {
+      const stop = await start(page);
+      try {
+        await verifyDivider(page, layers);
+      } finally {
+        await stop();
+      }
+    });
+  }
 
   test("Run submits the committed circuit, computes all layers and invalidates old results", async ({ page }) => {
     const stop = await start(page);

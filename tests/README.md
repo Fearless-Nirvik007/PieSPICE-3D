@@ -1,6 +1,6 @@
 # Tests
 
-- [Two-layer divider verification](../TESTING.md#two-layer-divider-verification) combines the hand-written cases in `test_ngspice.py` with `browser/divider-verification.ts`, invoked by the existing local solver suite. It checks one explicit bypass wire, its electrical consequences and a wrong-pin control.
+- [One-layer and two-layer divider verification](../TESTING.md#one-layer-and-two-layer-divider-verification) combines the hand-written cases in `test_ngspice.py` with `browser/divider-verification.ts`, invoked by the existing local solver suite. It checks a direct-wire circuit against the stacked equivalent in series and bypass configurations, including probes, undo, saved projects, electrical balances and a wrong-pin control.
 
 - `test_operating_point.py` exercises signed DC solutions, retained inputs, raw file revisions, reordered vectors, stable device and conductor IDs and invalid raw data. `test_solver.py` checks both local operations. `browser/solver.spec.ts` runs edited projects through the launched workspace and tests both result views, DC probes in both projections, late responses, mismatched mappings, diagnostic navigation and recovery. The solver tests include a real singular deck, controlled failure messages with valid raw files and rejected HTTP uploads.
 

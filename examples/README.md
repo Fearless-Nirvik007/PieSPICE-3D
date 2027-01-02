@@ -29,4 +29,19 @@ Use the local workspace for these simulations. Start with the original divider a
 | R2 voltage drop | 150 mV | 0 V |
 | R2 current, 1 → 2 | 5 µA | 0 A |
 
-See the [hand calculations](../PHYSICS.md#two-layer-divider-and-bypass) and [automated verification](../TESTING.md#two-layer-divider-verification). These examples assume ideal wires and contacts.
+See the [hand calculations](../PHYSICS.md#two-layer-divider-and-bypass) and [automated verification](../TESTING.md#one-layer-and-two-layer-divider-verification). These examples assume ideal wires and contacts.
+
+## Compare one and two layers
+
+The one-layer examples were drawn separately in the editor. All four components sit on Layer 1. Four wires make the original circuit and a fifth bypasses R2. In the two-layer versions, two ideal vias carry the supply and return to the resistor layer.
+
+| Circuit | One layer | Two layers | R1.2 voltage | Current entering V1.+ |
+| --- | --- | --- | ---: | ---: |
+| Series | [Open project](one-layer-divider.piespice.json) | [Open project](two-layer-divider.piespice.json) | 150 mV | −5 µA |
+| R2 bypassed | [Open project](one-layer-divider-bypass.piespice.json) | [Open project](two-layer-divider-bypass.piespice.json) | 0 V | −20 µA |
+
+1. Open the one-layer series project in the local workspace. It starts in **2D layer**. Choose **Check** and expect no wiring issues. Choose **Run**, then **Probe**. Inspect R1.2 and the center of V1.
+2. Switch to **3D stack** with the probe active. The readout follows the same object. Switch back and choose **Done**.
+3. To reproduce the bypass, choose **Wire**. Start at R1.2 (X 3, Y 2), press **R** to route horizontally first, then finish at GND1.0 (X 0, Y −6). This adds W5. The equivalent connection on the stack is W7 to the return via.
+4. Choose **Check** and review the intentional R2 bypass warning. Run again. R2 now has zero drop and zero current. Undo W5 and rerun to restore the series result. In a separately opened bypass example, delete W5 to restore the series circuit.
+5. Compare the two-layer examples in the table. Use the [verification command](../TESTING.md#one-layer-and-two-layer-divider-verification) for unrounded values and [electrical assumptions](../PHYSICS.md#one-layer-equivalence) for the limits of this comparison.

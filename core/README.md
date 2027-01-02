@@ -12,7 +12,7 @@ Run `python -m core.ngspice` to print the installation report and return a nonze
 
 Call `core.operating_point.run_ac(circuit, spec)` with `core.ac.AC(source_id, magnitude, phase_deg, scale, points, start_hz, stop_hz)`. Use an independent source UUID, volts or amperes, degrees, `lin`, `dec` or `oct`, an integer count and frequencies in hertz. The loopback POST to `/ngspice/ac` takes exactly `circuit` and `ac` with those seven fields.
 
-Each job stores `circuit.json` and `report.json`, with `ac/input.cir` and `ac/ac.raw` when produced. Compare `command` (requested) with `executed` (solver input) for the [two-point linear case](../PHYSICS.md#ac-response). Check `passed` before reading `points`. Each point has `frequency_hz` and separate `real` and `imag` records containing `readings` and `mapping`. A failure withholds the complete series.
+Each job stores `circuit.json` and `report.json`, with `ac/input.cir` and `ac/ac.raw` when produced. Compare `command` (requested) with `executed` (solver input) for [two-point linear and single-sample decade sweeps](../PHYSICS.md#ac-response). Check `passed` before reading `points`. Each point has `frequency_hz` and separate `real` and `imag` records containing `readings` and `mapping`. A failure withholds the complete series.
 
 ## Transient analysis
 

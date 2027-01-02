@@ -45,7 +45,7 @@ export function frequenciesMatch(grid: Spectrum, frequencies: number[]) {
   if (!n) return matches(() => a);
   if (scale === "lin") return matches(i => a + (b - a) * i / n);
   return matches(i => a * (scale === "dec" ? 10 : 2) ** (i / points)) ||
-    (scale === "dec" && b / a >= 10 && matches(i => a * (b / a) ** (i / n)));
+    (scale === "dec" && matches(i => a * (b / a) ** (i / n)));
 }
 
 function hz(input: string) {

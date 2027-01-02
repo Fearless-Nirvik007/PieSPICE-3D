@@ -92,6 +92,7 @@ def test_ac_cutoff(tmp_path, rc, spec):
         ("oct", 2, 8, [2 ** (i / 2) for i in range(7)]),
         ("oct", 1, 20, [1, 2, 4, 8, 16]),
         ("dec", 1, 100, [1, 10, 100]),
+        ("dec", 1, 2, [1]),
     ],
 )
 def test_ac_grids_on_single_layer(tmp_path, scale, n, stop, frequencies):
@@ -104,6 +105,21 @@ def test_ac_grids_on_single_layer(tmp_path, scale, n, stop, frequencies):
     )
     for p in result["points"]:
         assert phasor(p, by_ref["R2"]) == pytest.approx(0.75 + 0j, abs=1e-12)
+
+
+def test_ac_partial_decade(tmp_path, rc, spec):
+    spec = replace(spec, points=3, stop_hz=5)
+    plan = spec.checked(rc)
+    fixed = [1, 10 ** (1 / 3), 10 ** (2 / 3)]
+    fitted = [1, math.sqrt(5), 5]
+    plan.check_frequencies(fixed)
+    plan.check_frequencies(fitted)
+    with pytest.raises(SolverError):
+        plan.check_frequencies([1, 2, 5])
+    result = run_ac(rc, spec, tmp_path)
+    assert result["passed"], result.get("message")
+    grid = [p["frequency_hz"] for p in result["points"]]
+    assert any(grid == pytest.approx(g, rel=1e-11) for g in (fixed, fitted))
 
 
 def test_ac_current_and_dependent_sources(tmp_path):
@@ -178,12 +194,17 @@ def test_ac_raw_integrity(tmp_path, rc, spec):
         values[index] = token
         return header + "Values:\n" + " ".join(values)
 
+    # Only the first field of the frequency axis represents physical data.
+    path.write_text(corrupt(1, "1,6.91e-310"))
+    assert parse_ac(path, rc, netlist, spec.checked(rc)) == result["points"]
+
     for bad in (
         raw.replace("Flags: complex", "Flags: real"),
         raw.replace("AC Analysis", "Operating Point"),
         raw.replace("i(v.c1)", "i(v.c2)"),
         raw + " 0",
-        corrupt(1, "1,1"),
+        corrupt(1, "0,1"),
+        corrupt(1, "1,NaN"),
         corrupt(7, "1,0"),
         corrupt(7, "1.25,0"),
         corrupt(-1, "NaN,0"),

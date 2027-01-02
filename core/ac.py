@@ -77,12 +77,16 @@ class Spectrum:
 
     @property
     def executed(self):
+        # A shorter span than one decade step would divide by zero in ngspice 42.
+        if self.spec.scale == "dec" and self.count == 1:
+            start = spice_number(float(self.spec.start_hz))
+            return f".ac lin 1 {start} {start}"
         # ngspice 47 returns only the start for lin 2. Retain both endpoints.
         return self.command.replace(".ac lin 2 ", ".ac lin 3 ")
 
     @property
     def raw_count(self):
-        return 3 if self.executed != self.command else self.count
+        return 3 if self.spec.scale == "lin" and self.count == 2 else self.count
 
     def identity(self, revision: str):
         key = " ".join((revision, self.command, self.reference, self.drive))
@@ -124,7 +128,7 @@ class Spectrum:
             base = 10 if s.scale == "dec" else 2
             ok = matches(lambda i: s.start_hz * base ** (i / s.points))
             # Some ngspice versions fit a partial final decade to the stop.
-            if not ok and base == 10 and s.stop_hz / s.start_hz >= 10:
+            if not ok and base == 10:
                 ok = matches(lambda i: s.start_hz * (s.stop_hz / s.start_hz) ** (i / n))
         if not ok:
             raise SolverError("AC frequency grid does not match the request.")

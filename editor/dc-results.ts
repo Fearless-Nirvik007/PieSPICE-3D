@@ -65,8 +65,10 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
   if (report.analysis === ".ac") {
     if (grid?.kind !== "ac") throw new Error("Unexpected AC report");
     const { spec } = grid;
+    const executed = spec.scale === "dec" && grid.count === 1 ?
+      [".ac lin 1", spec.start_hz, spec.start_hz].join(" ") : grid.command.replace(".ac lin 2 ", ".ac lin 3 ");
     requireMatch(!("mapping" in report) && !("readings" in report) && report.unit === "Hz" &&
-      report.command === grid.command && report.executed === grid.command.replace(".ac lin 2 ", ".ac lin 3 ") &&
+      report.command === grid.command && report.executed === executed &&
       report.drive === grid.drive && Object.entries(spec).every(([key, value]) => report.ac[key as keyof AC] === value) &&
       Array.isArray(report.points) && frequenciesMatch(grid, report.points.map(p => p.frequency_hz)));
     return report.points.map(point => {

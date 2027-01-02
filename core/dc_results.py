@@ -231,8 +231,10 @@ def parse_ac(path: Path, circuit: Circuit, netlist: Netlist, plan: Spectrum):
     raw = _raw_points(path, expected, plan.identity(netlist.revision), plan.raw_count, ac=True)
     points = []
     for values in raw:
-        frequency, imaginary = values.pop("frequency")
-        if imaginary or frequency <= 0:
+        # CKTacDump sets only the real frequency. The batch writer emits
+        # a second numeric field for every vector, including this real axis.
+        frequency, _ = values.pop("frequency")
+        if frequency <= 0:
             raise SolverError("Expected a positive real frequency.")
         components = []
         for axis in range(2):

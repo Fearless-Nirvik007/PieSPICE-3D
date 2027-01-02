@@ -21,6 +21,12 @@ For the [example](examples/two-layer-divider.piespice.json), V(N2) = V1 × 30 00
 
 The [DC tests](tests/test_operating_point.py) compare these small analytical cases with relative tolerance 10⁻¹⁰ and absolute tolerance 10⁻¹⁵ in the corresponding SI unit. The tolerances allow rounding in a double-precision solve and ASCII output. They establish no accuracy bound for other circuits, parasitics, materials or measurements.
 
+## Waveform readings
+
+Use the checked SI values and sign conventions of each analysis below. Time is in s, DC bias in V or A and frequency in Hz. Plot the sample position `(s(x) − s(first)) / (s(last) − s(first))`, with `s(x) = x` for linear axes and `s(x) = log(x)` for logarithmic frequency axes. A single sample sits at the center. A device voltage is the terminal difference used in Devices. Node voltages are relative to ground. The [AC gain definition](#ac-response) applies to either voltage with the same drive.
+
+The reference measurement is `Δq = q(cursor) − q(reference)` in the selected unit, using the unrounded sample values. In dB the subtraction gives the difference of the two gains. Phase differences subtract the two principal angles in degrees without unwrapping. A missing or undefined operand leaves a gap. Lines between samples guide the eye only. There is no resampling, curve fitting or interpolation of measurements. The numerical sources are the checked solver samples described in [result mapping](ARCHITECTURE.md#results-and-circuit-identity).
+
 ## AC response
 
 ngspice solves the DC bias at 27 °C with nominal temperature 27 °C, then linearizes the devices around that solution. One independent source has phasor `A exp(jφ)`, with positive magnitude A in V or A and angle φ converted from degrees to radians. Other independent sources contribute zero AC excitation. See the [ngspice manual, AC small-signal analysis and independent sources](https://ngspice.sourceforge.io/docs/ngspice-manual.pdf#page=329).

@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 36** adds [AC analysis](#run-an-ac-analysis) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 37** adds [interactive waveforms](#inspect-waveforms) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -12,6 +12,24 @@
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Inspect waveforms
+
+Use the local workspace. Run a [transient analysis](#run-a-transient-analysis), [DC sweep](#run-a-dc-sweep) or [AC analysis](#run-an-ac-analysis) and choose **Results → Waveforms**. A single `.op` reading uses the SPICE and Devices tables.
+
+### Compare an input and output
+
+1. Run the [two-layer RC pulse example](#run-a-transient-analysis) with `.tran 20u 8m` and `PULSE(0 1 1m 100u 100u 3m 10m)` on V1. In **Waveforms** choose **Voltage** and **C1**. Under **Compare with…** choose **V1**. The solid trace shows the capacitor charging and discharging. The dashed trace shows the input pulse.
+2. Click, tap or drag across the chart. The cursor snaps to the nearest displayed sample along the horizontal axis. With the chart focused, use **←** or **→** for a single sample and **Home** or **End** for the first or last sample in the run. The sample picker, tables and any active [probe](#probe-a-drawing) follow the same sample. Switch to the second layer and probe pin 1 of C1 to check the capacitor voltage.
+3. Choose **Δ Measure** to pin a reference, then move the cursor. The legend gives each current reading and the signed change from the reference. The last difference shows elapsed time, frequency change or bias change. **Δ Clear** removes the reference.
+4. Use **+** and **−** to change the number of samples visible around the cursor. **Fit waveform** restores the full range. The vertical scale fits the visible values. Use **Expand waveforms** to see more detail. **Close** or **Esc** brings the same plot back to the circuit.
+
+### Read the axes and traces
+
+- A device voltage is the signed pin difference used by **Devices**. Choose a node such as `V(N1)` for voltage relative to ground. The list includes its connected pins. Device currents follow [the table conventions](#read-results-by-device). Both traces share a quantity and axis. Choose the first comparison option to hide the dashed trace.
+- The horizontal axis follows the actual sample times, source biases or frequencies. A descending DC sweep runs from higher to lower bias, left to right. Decade and octave sweeps use a logarithmic scale. The axis shows offsets from a labeled origin if absolute ticks would round to identical labels.
+- AC quantities include magnitude and phase in degrees. Voltage gain in dB requires a voltage drive. Phase is absolute and wraps at ±180°. The trace breaks at a wrap and at undefined values. At zero magnitude, phase is undefined and voltage gain is −∞ dB.
+- Straight segments connect solver samples. Zoom changes the view and never adds samples. To resolve a feature, rerun with a finer sweep or smaller transient maximum step. Plot selections are temporary. A new run or circuit edit clears the previous plot.
 
 ## Run an AC analysis
 
@@ -46,7 +64,7 @@ Open [two-layer-rc-pulse.piespice.json](../examples/two-layer-rc-pulse.piespice.
 
 Use `.tran step stop [start [max]]` with times in seconds. The form accepts units such as `ms`, `µs` and `ns`. The step is a suggestion. **Max step** limits the integration interval. Each row shows a real ngspice sample and intervals can vary. **Save from** suppresses earlier output while the solver still starts at zero. The first saved sample may be slightly later than this setting.
 
-Use a positive step and a stop time at least as long as the step. Enter positive rise, fall and width values that fit within one period. For short features, reduce the maximum step and compare reruns. If the output exceeds the [sample limits](../PHYSICS.md#transient-response), shorten the run. Results are tabular. Interactive waveform plots are planned for Step 37.
+Use a positive step and a stop time at least as long as the step. Enter positive rise, fall and width values that fit within one period. For short features, reduce the maximum step and compare reruns. If the output exceeds the [sample limits](../PHYSICS.md#transient-response), shorten the run. Switch between the sample table and [Waveforms](#inspect-waveforms) in Results.
 
 ## Run a DC sweep
 

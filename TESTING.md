@@ -29,6 +29,15 @@ npm run check
 
 The service regression test holds the first handler after the upload limit rejection reaches the client. A malformed follow-up must receive HTTP 422. A separate test requires HTTP 409 while a real operation holds the lock.
 
+## Waveform checks
+
+Run `npm run test:browser -- -g Waveforms` with the local solver. The [walkthrough](docs/workspace.md#inspect-waveforms) uses the same RC example. Test both browsers with the full suite.
+
+- Compare every RC path coordinate with its actual solver time and capacitor reading. Infer voltage from the 0 V and 1 V grid lines. Require less than 1e−10 error in normalized horizontal position and 1e−10 V vertical error before rasterization. This checks the plot transformation. See [transient checks](#transient-checks) for the underlying circuit comparison.
+- Compare the input pulse with C1. Verify the active probe and table row, reference differences, expansion, keyboard navigation and zoom without another solver call.
+- Drag across a descending divider sweep. Check the signed source current, bias difference, a ground-referenced node and stale clearing after an edit. Keep `.op` tabular.
+- Check equally spaced decades to seven decimal places in SVG coordinates, a phase-wrap break, RC cutoff values and a single-frequency marker. A failed retry must clear the active plot. Tap an octave sweep on a 320 px screen and check zero-magnitude phase, the current-drive controls and dialog width.
+
 ## AC checks
 
 Run `python -m pytest tests/test_ac.py` with local ngspice and `npm run test:browser -- -g AC.analysis` for the focused UI checks. The full suite also exercises the launcher and the standalone editor.

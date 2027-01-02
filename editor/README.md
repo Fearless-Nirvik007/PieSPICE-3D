@@ -1,5 +1,7 @@
 # Editor
 
+`heatmap.ts` colors the projected conductors or device symbols using the verified sample selected in Results. Camera changes reuse the same UUID associations and scale. See [heatmaps](../ARCHITECTURE.md#heatmaps).
+
 `spice-models.ts` parses and writes the [supported model cards](../docs/workspace.md#accepted-model-cards). `model-panel.ts` manages local preview, session presets and downloads. `component-form.ts` applies numeric coefficients to drafts and preserves independent MOS dimensions.
 
 `netlist.ts` assigns the node labels shared by Trace net and the circuit preview. `netlist-panel.ts` renders the current committed deck and controls offline export. Keep the output identical to the Python generator, including line endings and signed numeric values. The export contains no analysis requests.

@@ -753,3 +753,45 @@ header #layout { margin-left: 0; }
 #model-preset { margin-top: 5px; }
 #model-fields .preset-actions { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 #model-fields .preset-actions button { min-height: 30px; }
+
+/* Checked result overlays. Keep selection, probe and trace outlines independent of the scale. */
+#heatmap-bar {
+  display: flex; align-items: center; gap: 16px; margin: 4px 12px 8px; padding: 8px 10px;
+  border: 1px solid #395266; border-radius: 8px; background: #142332; font-size: 12px;
+}
+.heatmap-modes { display: flex; padding: 3px; background: #0d1825; border-radius: 6px; }
+.heatmap-modes button { min-height: 30px; padding: 5px 11px; font-weight: 600; }
+#heatmap-scale { flex: 1; min-width: 0; }
+#heatmap-ramp { height: 8px; border-radius: 4px; }
+#heatmap-ticks { display: flex; justify-content: space-between; margin-top: 4px; gap: 3px; font-variant-numeric: tabular-nums; }
+#heatmap-ticks span { overflow-wrap: anywhere; }
+#heatmap-ticks span:only-child { margin: auto; }
+#heatmap-ticks span:first-child:nth-last-child(3), #heatmap-ticks span:last-child:nth-child(3) { flex: 1; }
+#heatmap-ticks span:last-child { text-align: right; }
+.heatmap-info { display: grid; gap: 3px; max-width: 35%; overflow-wrap: anywhere; }
+#heatmap-note { color: var(--soft); }
+#heatmap-close { padding: 5px; }
+@container (max-width: 680px) {
+  #heatmap-bar { gap: 7px; flex-wrap: wrap; justify-content: space-between; margin-inline: 6px; }
+  .heatmap-info { max-width: none; order: 2; flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; }
+  #heatmap-scale { order: 1; flex-basis: 100%; }
+}
+#projection[data-heatmap] :is(.wire, .via, .component, .junction).context { opacity: 1; }
+#projection[data-heatmap] [data-heat] { color: var(--heat); }
+#projection[data-heatmap] .wire[data-heat] { stroke-width: 4; }
+#projection[data-heatmap] .wire[data-heat] text { fill: var(--heat); stroke: #0b1421; stroke-width: 6px; font-weight: 700; }
+#projection[data-heatmap] circle[data-heat] { fill: var(--heat); stroke: #0b1421; stroke-width: 1.5; }
+#projection[data-heatmap] .component circle[data-heat] { r: 5px; }
+#projection[data-heatmap] .component[data-heat] path:not(.outline) { stroke-width: 3.5; }
+#projection[data-heatmap="voltage"] .component:not(.selected, .pending, .invalid, .probed),
+#projection[data-heatmap="current"] :is(.wire, .via, .ground, .junction):not(.traced, .selected, .probed, .pending, .invalid),
+#projection[data-heatmap] .unsolved { color: #75899d; }
+#projection[data-heatmap="voltage"] .component text.value { fill: #c7d6e6; }
+#projection[data-heatmap="current"] circle.wired:not(.traced, .probed),
+#projection[data-heatmap="current"] .junction circle:not(.traced, .probed) { fill: #75899d; }
+#projection[data-heatmap] .unsolved { stroke-dasharray: 5 4; }
+#projection[data-heatmap] circle.unsolved { fill: #0b1421; stroke: #8295ab; }
+#projection[data-heatmap] :is(.traced, .selected, .probed) .outline { stroke: #fff0c5; stroke-width: 7; }
+#projection[data-heatmap] circle:is(.traced, .probed), #projection[data-heatmap] .selected circle[data-heat] {
+  stroke: #fff0c5; stroke-width: 2;
+}

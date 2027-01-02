@@ -187,7 +187,10 @@ function historyCommand(id: "undo" | "redo", label: string, key: string) {
 }
 const undo = historyCommand("undo", "Undo", "Ctrl+Z");
 const redo = historyCommand("redo", "Redo", "Ctrl+Y");
-const solver = installSolver(showOutput, grid.objects.items, grid.objects.probes.update, locate);
+const solver = installSolver(showOutput, grid.objects.items, frame => {
+  grid.objects.heatmap.update(frame);
+  grid.objects.probes.update(frame?.point);
+}, locate);
 edits.onChange = () => {
   undo.refreshButton();
   redo.refreshButton();
@@ -211,7 +214,7 @@ const closeMenu = installMenus({
   }, ...grid.camera, layers.isolate, layers.showAll],
   Place: [library.browse, grid.objects.place, ...library.commands, grid.objects.wire, grid.objects.junction, grid.objects.via],
   Circuit: [layers.add, layers.manage, check, trace, netlist],
-  Simulate: [solver.check, solver.settings, solver.sweep, solver.transient, solver.ac, solver.steps, solver.op, "Stop", grid.objects.probes.command,
+  Simulate: [solver.check, solver.settings, solver.sweep, solver.transient, solver.ac, solver.steps, solver.op, "Stop", grid.objects.probes.command, grid.objects.heatmap.command,
     { label: "View results", run: () => showOutput("results") },
     { label: "View log", run: () => showOutput("log") }],
   Help: Object.values(help),

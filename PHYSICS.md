@@ -29,6 +29,14 @@ For a linear sweep use `pᵢ = first + i × increment`, from index 0 through `(l
 
 For the [divider](#two-layer-divider-and-bypass) with load R2, `Vout = 0.2 R2 / (10,000 + R2)` V and `I(V1) = −0.2 / (10,000 + R2)` A, with resistances in Ω. For the [RC circuit](#ac-response), capacitor voltage gain is `−10 log10(1 + (2πfRC)²)` dB. The [NMOS example](#semiconductor-dc-models) uses fixed geometry and bias, so doubling KP doubles the ideal channel current. These relationships check parameter substitution. They do not establish measured-device accuracy.
 
+## Heatmap quantities
+
+The map reuses [checked device readings](#device-reading-conventions) and [probe conventions](#dc-probe-interpretation). A conductor has potential V(node) − V(0) in volts. Each [ideal via](#ideal-vias) and all its contacts share one electrical node. An absent voltage result is distinct from a solved zero. The current map uses the signed device current in amperes, including anode, collector and drain conventions for semiconductors. No per-segment current, current density, dissipation, temperature or electric field is inferred from color or geometry.
+
+For each quantity separately, let P = max |x| over all checked samples and parameter cases, including hidden layers. Use x/P on [−1, 1] for DC and transient values. For [AC](#ac-response), x = hypot(real, imaginary) and x/P lies in [0, 1]. At P = 0 use a uniform zero color without division. Piecewise linear color interpolation uses half-scale stops. Display rounding never changes the scale, solver value or sign.
+
+In the [semiconductor example](#semiconductor-dc-models), the positive supply feeds the NMOS drain and the NPN collector across two layers. For M1.KP = 200 µA/V² the expected currents are about +250 µA and +11.872 µA. Kirchhoff’s current law gives I(V1) ≈ −261.872 µA. The [map checks](TESTING.md#heatmap-checks) distinguish this full-scale supply reading from the smaller drain current.
+
 ## Waveform readings
 
 Use the checked SI values and sign conventions of each analysis below. Time is in s, DC bias in V or A and frequency in Hz. Plot the sample position `(s(x) − s(first)) / (s(last) − s(first))`, with `s(x) = x` for linear axes and `s(x) = log(x)` for logarithmic frequency axes. A single sample sits at the center. A device voltage is the terminal difference used in Devices. Node voltages are relative to ground. The [AC gain definition](#ac-response) applies to either voltage with the same drive.

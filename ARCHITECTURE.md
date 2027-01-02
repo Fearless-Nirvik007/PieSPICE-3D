@@ -168,6 +168,12 @@ The [editor runner](editor/operating-point.ts) substitutes one field in a tempor
 
 Operating points use the parameter itself as the table and plot axis. For other analyses a run selector changes the active series. The comparison trace projects its own native samples onto the shared physical axis. A cursor value is available only at an exact matching coordinate. No fixed time increment is assumed. See [sweep limits and conventions](PHYSICS.md#parameter-sweeps).
 
+## Heatmaps
+
+After the entire batch passes validation, [operating-point.ts](editor/operating-point.ts) publishes the selected point, run collection and sample caption to the workspace. The probe and [heatmap](editor/heatmap.ts) consume the same checked point as the table and waveform. Scan the batch once to obtain separate absolute limits for node voltage and device current. Changes of projection, visibility or sample reuse those limits.
+
+After each projection draw, resolve wire, via, landing, junction and pin UUIDs through `voltages`. Resolve device UUIDs through a separate signed current map. Screen geometry chooses label positions only. Trace and probe outlines retain the underlying measurement color. The overlay has no solver calls, history entries, project fields or separate sample index. Clearing a published point invalidates both probes and heatmaps.
+
 ## Interactive waveforms
 
 The [waveform controls](editor/waveforms.ts) receive a single verified series and a callback for selecting a sample. Device UUIDs identify menu items and resolve to the same checked device order at each point. Voltage vectors identify nodes within one result only. The sample picker, plot, tables and probe share one index. The [reading helpers](editor/readings.ts) keep SI formatting and voltage gain consistent with the tables.

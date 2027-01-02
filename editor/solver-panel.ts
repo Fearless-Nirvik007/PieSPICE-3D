@@ -1,4 +1,4 @@
-import { installOperatingPoint, type CheckedDC } from "./operating-point";
+import { installOperatingPoint, type PublishReading } from "./operating-point";
 import { failureRecord, type Locate, type SolverFailure } from "./solver-failure";
 import type { WorkspaceObjects } from "./objects";
 
@@ -12,7 +12,7 @@ type CheckReport = {
 };
 
 export function installSolver(show: (tab: string) => void, items: WorkspaceObjects,
-  updateProbes: (result?: CheckedDC) => void, locate: Locate) {
+  publish: PublishReading, locate: Locate) {
   const session = document.querySelector<HTMLMetaElement>('meta[name="piespice-session"]')?.content;
   const button = document.querySelector<HTMLButtonElement>("#check-ngspice")!;
   const status = document.getElementById("solver-status")!;
@@ -108,6 +108,6 @@ export function installSolver(show: (tab: string) => void, items: WorkspaceObjec
   }
   button.onclick = run;
   const check = { label: "Check ngspice", run, disabled: () => running };
-  const analysis = installOperatingPoint(items, session, play, updateProbes, busy, show, display, locate);
+  const analysis = installOperatingPoint(items, session, play, publish, busy, show, display, locate);
   return { check, ...analysis };
 }

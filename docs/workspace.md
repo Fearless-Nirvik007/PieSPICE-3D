@@ -1,6 +1,6 @@
 # Using the PieSPICE 3D workspace
 
-**Step 39** adds [SPICE model libraries](#import-and-export-spice-models) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
+**Step 40** adds [voltage and current heatmaps](#voltage-and-current-heatmaps) in both views. [Build and open the HTML file](../README.md#open-the-workspace) or open an existing build directly in a browser. **Save a copy before closing or reloading.** The workspace starts empty on reload. The solver check runs fixed reference circuits. Exporting the drawing does not start an analysis.
 
 ## Check the ngspice installation
 
@@ -12,6 +12,18 @@
 6. Save edits before closing the workspace. Press Ctrl+C in its terminal to stop the service.
 
 If the check cannot find the solver, install the console build or set `NGSPICE` to the full path of `ngspice_con.exe` on Windows or `ngspice` on Linux. Restart the launcher after changing the environment. Keep the project folder writable. If a check fails, review that job’s logs before retrying. A pass verifies these two references only. Checking the installation leaves project Results unchanged.
+
+## Voltage and current heatmaps
+
+1. Start the local workspace and open the [two-layer divider](../examples/two-layer-divider.piespice.json). Select **3D stack**, choose **Run**, then select **Heatmap** on the toolbar or under **Simulate**. The control becomes available after the editor checks a complete simulation.
+2. Choose **Voltage**. Wires, pins, junctions and vertical connections share the voltage of their electrical node relative to ground. In the divider, follow 200 mV from the source through the first via, find 150 mV between R1 and R2 and follow the return at 0 V. Unsolved conductors appear dashed or hollow.
+3. Choose **Current**. R1 and R2 each show +5 µA. V1 shows −5 µA because it supplies the circuit. Check **Results → Devices** for each direction convention. Wires and vias are muted. The model has no separate current reading for an ideal conductor.
+4. Rotate or zoom, isolate a layer or switch to **2D layer**. Use **Probe** on the active layer for a precise value, direction or AC phase. Voltage labels appear on selected wire segments where space allows. Overlapping projections can obscure labels. The legend uses all layers, including hidden ones.
+5. Try a DC sweep with `.dc V1 -0.2 0.2 0.1`. Reopen **Heatmap**, choose **Current** and move the **Waveforms** cursor. V1 changes from +5 µA through zero to −5 µA. In a parameter sweep the caption includes the selected case. For transient and AC analyses, select a time or frequency sample.
+
+Blue and cyan indicate negative values. Gray marks zero. Yellow and orange indicate positive values. The signed scale extends equally above and below zero. AC shows phasor magnitudes from zero to the maximum. Each scale spans the complete set of samples and parameter cases in the current analysis. The legend collapses to one tick when all readings are zero.
+
+Choose **Close heatmap** to restore the drawing labels. A new run, failure or circuit edit removes the old overlay. The project file stores no heatmap or simulation result. See [conventions](../PHYSICS.md#heatmap-quantities) and [checks](../TESTING.md#heatmap-checks).
 
 ## Import and export SPICE models
 

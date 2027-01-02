@@ -1,3 +1,4 @@
+import { frequenciesMatch, type AC, type Spectrum } from "./ac";
 import type { Timeline, Transient } from "./transient";
 import type { Grid, Sweep } from "./dc-sweep";
 import type { SolverFailure } from "./solver-failure";
@@ -37,7 +38,9 @@ export type DCReport = Metadata & (
     points: (Point & { value_si: number })[] } |
   { analysis: ".tran"; passed: true; transient: Transient; command: string; unit: string; drive: string;
     points: (Point & { time_s: number })[] } |
-  { analysis: ".op" | ".dc" | ".tran"; passed: false; message: string; failure: SolverFailure }
+  { analysis: ".ac"; passed: true; ac: AC; command: string; executed: string; drive: string; unit: string;
+    points: { frequency_hz: number; real: Point; imag: Point }[] } |
+  { analysis: ".op" | ".dc" | ".tran" | ".ac"; passed: false; message: string; failure: SolverFailure }
 );
 
 function requireMatch(ok: boolean) {
@@ -52,12 +55,32 @@ export async function requestDigest(body: string) {
 // Cross-check the service against the committed editor graph before building any row.
 // A matching set of SPICE vector names alone cannot identify a circuit.
 export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: string,
-  report: DCReport & { passed: true }, grid?: Grid | Timeline) {
+  report: DCReport & { passed: true }, grid?: Grid | Timeline | Spectrum) {
   requireMatch(report.request_sha256 === digest && /^[a-f0-9]{64}$/.test(report.revision));
   const nodes = numberNodes(snapshot, extractNodes(snapshot));
   if (report.analysis === ".op") {
     requireMatch(!grid && !("points" in report));
     return [checkPoint(snapshot.id, nodes, report.revision, report)];
+  }
+  if (report.analysis === ".ac") {
+    if (grid?.kind !== "ac") throw new Error("Unexpected AC report");
+    const { spec } = grid;
+    const executed = spec.scale === "dec" && grid.count === 1 ?
+      [".ac lin 1", spec.start_hz, spec.start_hz].join(" ") : grid.command.replace(".ac lin 2 ", ".ac lin 3 ");
+    requireMatch(!("mapping" in report) && !("readings" in report) && report.unit === "Hz" &&
+      report.command === grid.command && report.executed === executed &&
+      report.drive === grid.drive && Object.entries(spec).every(([key, value]) => report.ac[key as keyof AC] === value) &&
+      Array.isArray(report.points) && frequenciesMatch(grid, report.points.map(p => p.frequency_hz)));
+    return report.points.map(point => {
+      const component = (axis: Point) => checkPoint(snapshot.id, nodes, report.revision, axis, undefined,
+        point.frequency_hz, false, true);
+      const real = component(point.real), imag = component(point.imag);
+      const key = grid.reference[0].toUpperCase() === "V" ? "voltage_v" : "current_a";
+      const angle = spec.phase_deg * Math.PI / 180;
+      requireMatch(Math.hypot(point.real.mapping.devices[spec.source_id][key] - spec.magnitude * Math.cos(angle),
+        point.imag.mapping.devices[spec.source_id][key] - spec.magnitude * Math.sin(angle)) <= spec.magnitude * 1e-9);
+      return polar(real, imag);
+    });
   }
   if (report.analysis === ".tran") {
     if (grid?.kind !== "tran") throw new Error("Unexpected transient");
@@ -111,7 +134,7 @@ export function checkedResults(snapshot: ConnectionContext["snapshot"], digest: 
 }
 
 function checkPoint(id: string, nodes: ReturnType<typeof numberNodes>, revision: string, point: Point,
-  grid?: Grid, bias?: number, transient = false) {
+  grid?: Grid, bias?: number, transient = false, ac = false) {
   const { mapping, readings } = point;
   requireMatch(mapping.schema_version === 1 && mapping.circuit_id === id && mapping.revision === revision);
   const { names, parts, byPin } = nodes;
@@ -162,7 +185,11 @@ function checkPoint(id: string, nodes: ReturnType<typeof numberNodes>, revision:
     }
     let current: number;
     let vector: string | null = null;
-    if (transient && (kind === definitions.capacitor.kind || kind === definitions.current.kind)) {
+    if (ac && (type || kind === definitions.capacitor.kind || kind === definitions.current.kind)) {
+      vector = "i(v." + part.reference.toLowerCase() + ")";
+      vectors.set(vector, [part.reference + "." + a.name]);
+      current = readings[vector];
+    } else if (transient && (kind === definitions.capacitor.kind || kind === definitions.current.kind)) {
       const cap = kind === definitions.capacitor.kind;
       vector = "i(@" + part.reference.toLowerCase() + (cap ? "[i])" : "[current])");
       vectors.set(vector, [a, b].map(pin => part.reference + "." + pin.name));
@@ -196,5 +223,38 @@ function checkPoint(id: string, nodes: ReturnType<typeof numberNodes>, revision:
     requireMatch(Number.isFinite(readings[name]));
     return { name, pins, type: modelVectors.get(name), value: readings[name] };
   });
-  return { rows, devices, voltages, readings, bias, transient };
+  return { rows, devices, voltages, readings, bias, transient, phases: undefined as Phases | undefined };
+}
+
+type Phases = {
+  vectors: Record<string, number | null>;
+  devices: Record<string, { v: number | null; i: number | null }>;
+};
+
+function polar(real: ReturnType<typeof checkPoint>, imag: ReturnType<typeof checkPoint>) {
+  const phases: Phases = { vectors: {}, devices: {} };
+  function angle(x: number, y: number) {
+    return x === 0 && y === 0 ? null : Math.atan2(y, x) * 180 / Math.PI;
+  }
+  function magnitude(x: number, y: number) {
+    const m = Math.hypot(x, y);
+    requireMatch(Number.isFinite(m));
+    return m;
+  }
+  const readings: Record<string, number> = {};
+  const rows = real.rows.map(row => {
+    const y = imag.readings[row.name];
+    phases.vectors[row.name] = angle(row.value, y);
+    readings[row.name] = magnitude(row.value, y);
+    return { ...row, value: readings[row.name] };
+  });
+  const devices = real.devices.map((part, index) => {
+    const other = imag.devices[index];
+    phases.devices[part.id] = {
+      v: angle(part.voltage_v, other.voltage_v), i: angle(part.current_a, other.current_a),
+    };
+    return { ...part, voltage_v: magnitude(part.voltage_v, other.voltage_v),
+      current_a: magnitude(part.current_a, other.current_a) };
+  });
+  return { ...real, rows, devices, readings, phases };
 }

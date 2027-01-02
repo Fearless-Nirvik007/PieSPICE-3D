@@ -1,3 +1,4 @@
+import { acForm, spectrum, type Spectrum } from "./ac";
 import { definitions, parseSourceValue, parseVoltage } from "./components";
 import { timeline, transientForm, type Timeline } from "./transient";
 import type { WorkspaceObjects } from "./objects";
@@ -60,27 +61,28 @@ export function installAnalysis(items: WorkspaceObjects, play: HTMLButtonElement
   const submit = document.querySelector<HTMLButtonElement>("#analysis-run")!;
   const summary = document.getElementById("analysis-summary")!;
   const mode = document.getElementById("analysis-mode")!;
-  let active: Grid | Timeline | undefined;
+  let active: Grid | Timeline | Spectrum | undefined;
   let circuitId = "";
 
   function refresh() {
     if (active) {
       const snapshot = items.snapshot();
-      const grid = active.kind === "tran" ? timeline(snapshot, active.spec) : sweepGrid(snapshot, active.spec);
+      const grid = active.kind === "ac" ? spectrum(snapshot, active.spec) : active.kind === "tran" ? timeline(snapshot, active.spec) : sweepGrid(snapshot, active.spec);
       active = snapshot.id === circuitId && typeof grid !== "string" ? grid : undefined;
     }
-    const drive = active?.kind === "tran" && active.reference ? " · " + active.reference + " pulse" : "";
-    mode.textContent = active ? (active.kind === "tran" ? "Transient · " : "DC sweep · ") +
+    const drive = active?.kind === "ac" ? " · " + active.reference + " " + active.drive : active?.kind === "tran" && active.reference ? " · " + active.reference + " pulse" : "";
+    mode.textContent = active ? (active.kind === "ac" ? "AC · " : active.kind === "tran" ? "Transient · " : "DC sweep · ") +
       active.command + drive : "DC operating point · .op";
     play.title = active ? "Run " + active.command + " on all layers" : "Run DC operating point (.op) on all layers";
   }
 
-  function open(mode?: "dc" | "tran") {
+  function open(mode?: "dc" | "tran" | "ac") {
     if (button.disabled) return;
     const snapshot = items.snapshot();
     const parts = sources(snapshot);
     kind.value = mode ?? active?.kind ?? "op";
     const dcGrid = active?.kind === "dc" ? active : undefined;
+    const readAC = acForm(snapshot, active?.kind === "ac" ? active : undefined);
     const readTransient = transientForm(snapshot, active?.kind === "tran" ? active : undefined);
     picker.replaceChildren();
     for (const p of parts) {
@@ -116,19 +118,23 @@ export function installAnalysis(items: WorkspaceObjects, play: HTMLButtonElement
       const spec = parseRange(part, inputs.map(i => i.value));
       return typeof spec === "string" ? spec : sweepGrid(snapshot, spec);
     }
-    let draft: Grid | Timeline | undefined;
+    let draft: Grid | Timeline | Spectrum | undefined;
     function update(target: EventTarget | null = null) {
+      const ac = kind.value === "ac";
+      document.getElementById("ac-fields")!.hidden = !ac;
+      if (ac) submit.textContent = "Run AC";
       const isTime = kind.value === "tran";
       document.getElementById("tran-fields")!.hidden = !isTime;
       document.getElementById("sweep-fields")!.hidden = kind.value !== "dc";
       if (isTime) submit.textContent = "Run transient";
-      const result = isTime ? readTransient(target) : validate(target === command);
+      const result = ac ? readAC(target) : isTime ? readTransient(target) : validate(target === command);
       const invalid = typeof result === "string";
       draft = invalid ? undefined : result;
-      if (!isTime && target !== command) command.value = draft?.command ?? "";
+      if (!ac && !isTime && target !== command) command.value = draft?.command ?? "";
       submit.disabled = invalid;
       summary.classList.toggle("invalid", invalid);
-      summary.textContent = invalid ? result : draft?.kind === "tran" ?
+      summary.textContent = invalid ? result : draft?.kind === "ac" ?
+        draft.count + (draft.count === 1 ? " frequency" : " frequencies") + " · Magnitude and phase · All layers" : draft?.kind === "tran" ?
         (draft.reference ? draft.reference + " pulse" : "Constant sources") + " · Adaptive time steps · All layers" : draft ?
         draft.count + " points · Both endpoints included · All layers" : "One point · All layers · Source values as drawn";
     }
@@ -157,6 +163,7 @@ export function installAnalysis(items: WorkspaceObjects, play: HTMLButtonElement
   return {
     settings: { label: "Analysis settings", run: () => open(), disabled },
     sweep: { label: "DC sweep", run: () => open("dc"), disabled },
+    ac: { label: "AC analysis", run: () => open("ac"), disabled },
     transient: { label: "Transient", run: () => open("tran"), disabled },
     refresh, grid: () => active,
   };

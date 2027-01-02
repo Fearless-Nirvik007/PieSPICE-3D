@@ -721,7 +721,150 @@ test.describe("local solver workspace", () => {
     }
   });
 
-  for (const analysis of ["op", "dc", "tran"]) {
+  async function openAC(page: Page) {
+    await button(page, "Simulate").click();
+    await page.getByRole("menuitem", { name: "AC analysis", exact: true }).click();
+    await expect(page.locator("#ac-fields")).toBeVisible();
+  }
+
+  test("AC analysis matches RC cutoff, both input paths and probes across projections", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/two-layer-rc-pulse.piespice.json");
+      await expect(page.locator(".capacitor")).toHaveCount(1);
+      await openAC(page);
+      await page.locator("#ac-scale").selectOption("lin");
+      await page.locator("#ac-points").fill("5");
+      await page.locator("#ac-start").fill("79.57747154594767 Hz");
+      await page.locator("#ac-stop").fill("238.73241463784302");
+      const command = ".ac lin 5 79.57747154594767 238.73241463784302";
+      await expect(page.locator("#ac-command")).toHaveValue(command);
+      const run = async () => {
+        const response = page.waitForResponse("**/ngspice/ac");
+        await button(page, "Run AC").click();
+        const data = await (await response).json();
+        await expect(page.getByLabel("Frequency sample")).toBeVisible();
+        return data;
+      };
+      const data = await run();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(5);
+      await expect(rows.nth(2).locator("td")).toHaveText([
+        "3", "159.154943 Hz", "707.106781 mV ∠ -45°", "70.7106781 µA ∠ 45°", "-3.0103",
+      ]);
+      await button(page, "Probe").click();
+      const target = page.locator("#probe-target");
+      await target.selectOption({ label: "I · V1" });
+      await page.getByLabel("Frequency sample").selectOption({ index: 2 });
+      await expect(page.locator("#probe-reading strong")).toHaveText("70.7106781 µA ∠ -135°");
+      await page.locator("#probe-done").click();
+      await button(page, "2D layer").click();
+      await page.locator("#plan-layer").selectOption("2");
+      await button(page, "Probe").click();
+      await target.selectOption({ label: "V · C1.1" });
+      await expect(page.locator("#probe-reading strong")).toHaveText("707.106781 mV ∠ -45°");
+      await target.selectOption({ label: "V · C1.2" });
+      await expect(page.locator("#probe-reading strong")).toHaveText("0 V ∠ —");
+      await target.selectOption({ label: "I · C1" });
+      await expect(page.locator("#probe-reading strong")).toHaveText("70.7106781 µA ∠ 45°");
+      await page.locator("#probe-done").click();
+      await button(page, "Devices").click();
+      await expect(rows.first()).toContainText("AC sensor");
+      await button(page, "SPICE").click();
+      await expect(rows.filter({ hasText: "I(V.C1)" })).toContainText("Into C1.1");
+      await expect(page.locator("#unsaved")).toBeHidden();
+      await button(page, "Analysis settings").click();
+      await page.locator("#ac-command").fill(command.toUpperCase());
+      const other = await run();
+      expect(other.request_sha256).toBe(data.request_sha256);
+      const deck = (job: string) => readFileSync(join("runs", job, "ac", "input.cir"), "ascii");
+      expect(deck(other.job)).toBe(deck(data.job));
+      expect(other.points).toEqual(data.points);
+      await button(page, "Analysis settings").click();
+      await page.locator("#analysis-kind").selectOption("op");
+      await button(page, "Run operating point").click();
+      await button(page, "Devices").click();
+      await expect(rows.first().locator("td")).toHaveText(["C1", "0 V", "0 A", "1 → 2 · DC open"]);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("AC analysis phased current drive and octaves work on a narrow screen", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await page.locator("#open-project").setInputFiles("examples/controlled-sources.piespice.json");
+      await expect(page.locator(".ccvs")).toHaveCount(1);
+      await page.setViewportSize({ width: 320, height: 760 });
+      await openAC(page);
+      const source = page.locator("#ac-source option").filter({ hasText: "I1" });
+      await page.locator("#ac-source").selectOption((await source.getAttribute("value"))!);
+      await page.locator("#ac-magnitude").fill("2 mA");
+      await page.locator("#ac-phase").fill("-30°");
+      await page.locator("#ac-command").fill(".ac oct 2 100 400");
+      await expect(page.locator("#analysis-summary")).toContainText("5 frequencies");
+      expect(await page.locator("#analysis-dialog").evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true);
+      await button(page, "Run AC").click();
+      const rows = page.locator("#results-view tbody tr");
+      await expect(rows).toHaveCount(5);
+      await expect(page.locator("#results-view")).not.toContainText("Gain (dB)");
+      await button(page, "Devices").click();
+      await expect(rows.filter({ hasText: "F1" })).toContainText("6 mA ∠ -30°");
+      await expect(rows.filter({ hasText: "H1" })).toContainText("8 V ∠ -30°");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await stop();
+    }
+  });
+
+  test("AC analysis rejects invalid settings and corrupted complex responses", async ({ page }) => {
+    const stop = await start(page);
+    try {
+      await openAC(page);
+      const submit = button(page, "Run AC");
+      await expect(submit).toBeDisabled();
+      await page.keyboard.press("Escape");
+      await load(page);
+      await openAC(page);
+      const input = page.locator("#ac-command");
+      for (const line of [".ac dec 10 0 1k", ".ac lin 1 1 3", ".ac oct 2.5 1 2",
+        ".ac dec 4096 1 1Meg", ".ac foo 10 1 10", ".ac lin 3 1 2 .end", ".ac lin 5 1 1MHz", ".op"]) {
+        await input.fill(line);
+        await expect(submit).toBeDisabled();
+      }
+      await input.fill(".ac dec 1 1k 1Meg");
+      await expect(page.locator("#analysis-summary")).toContainText("4 frequencies");
+      await page.locator("#ac-phase").fill("361");
+      await expect(submit).toBeDisabled();
+      await page.locator("#ac-phase").fill("0");
+      await page.locator("#ac-magnitude").fill("0");
+      await expect(submit).toBeDisabled();
+      await page.locator("#ac-magnitude").fill("1 V");
+      const response = page.waitForResponse("**/ngspice/ac");
+      await submit.click();
+      const original = await (await response).json();
+      const panel = page.locator("#results-view");
+      await expect(panel.locator("tbody tr")).toHaveCount(4);
+      for (const fault of ["frequency", "phase", "partial", "source", "pins", "imaginary"]) {
+        const data = structuredClone(original);
+        if (fault === "frequency") data.points[1].frequency_hz *= 1.1;
+        if (fault === "phase") data.ac.phase_deg = 30;
+        if (fault === "partial") data.points.pop();
+        if (fault === "source") data.points[2].real = data.points[2].imag;
+        if (fault === "pins") data.points[1].imag.mapping.devices = {};
+        if (fault === "imaginary") delete data.points[0].imag;
+        await page.route("**/ngspice/ac", route => route.fulfill({ json: data }), { times: 1 });
+        await button(page, "Run").click();
+        await expect(panel).toContainText("do not match this circuit");
+        await expect(panel.locator("table")).toHaveCount(0);
+        await expect(button(page, "Probe")).toBeDisabled();
+      }
+    } finally {
+      await stop();
+    }
+  });
+
+  for (const analysis of ["op", "dc", "tran", "ac"]) {
     test("edits during an actual solver request discard its late response · ." + analysis, async ({ page }) => {
       const stop = await start(page);
       let release!: () => void;
@@ -733,7 +876,10 @@ test.describe("local solver workspace", () => {
           await gate;
           await route.fulfill({ response });
         });
-        if (analysis === "tran") {
+        if (analysis === "ac") {
+          await openAC(page);
+          await button(page, "Run AC").click();
+        } else if (analysis === "tran") {
           await openTransient(page);
           await page.locator("#tran-command").fill(".tran 10u 1m");
           await button(page, "Run transient").click();

@@ -1,12 +1,18 @@
 # Circuit core
 
-The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) supports fixed installation checks, DC operating points, source sweeps and transient analysis.
+The Python module [circuit.py](circuit.py) defines version 1 of the in-memory circuit model. It uses only the Python standard library. Both a single plane and a stack use `Circuit`. The offline editor currently manages its own workspace. The [project file](../docs/project-format.md) embeds the circuit record. The [ngspice adapter](ngspice.py) supports fixed installation checks, DC operating points, source sweeps, transient and AC analysis.
 
 ## Local solver
 
 Run `python -m core.ngspice` to print the installation report and return a nonzero status on failure. Run `python -m core.workspace --no-browser` to serve an existing bundle and print its local URL. Omit `--no-browser` to open the default browser. See [setup and expected readings](../docs/workspace.md#check-the-ngspice-installation).
 
 `run_batch` accepts only trusted application-prepared input from Python callers. Always pass a fresh job directory. A successful process exit alone cannot validate a solution. `check_installation` independently verifies the two fixed readings per case. For a project, call `core.operating_point.run_operating_point(circuit)` with a validated schema 1 circuit. Wiring or model errors raise `ModelError` before any job. Check `passed` before reading the returned SI vector values in `readings`. Solver failures carry a message and no readings. The job directory retains the input snapshot, report, version check and DC process records. See [DC operating point](../ARCHITECTURE.md#dc-operating-point).
+
+## AC analysis
+
+Call `core.operating_point.run_ac(circuit, spec)` with `core.ac.AC(source_id, magnitude, phase_deg, scale, points, start_hz, stop_hz)`. Use an independent source UUID, volts or amperes, degrees, `lin`, `dec` or `oct`, an integer count and frequencies in hertz. The loopback POST to `/ngspice/ac` takes exactly `circuit` and `ac` with those seven fields.
+
+Each job stores `circuit.json` and `report.json`, with `ac/input.cir` and `ac/ac.raw` when produced. Compare `command` (requested) with `executed` (solver input) for [two-point linear and single-sample decade sweeps](../PHYSICS.md#ac-response). Check `passed` before reading `points`. Each point has `frequency_hz` and separate `real` and `imag` records containing `readings` and `mapping`. A failure withholds the complete series.
 
 ## Transient analysis
 

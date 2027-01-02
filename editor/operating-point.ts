@@ -1,3 +1,4 @@
+import type { Spectrum } from "./ac";
 import type { Timeline } from "./transient";
 import { installAnalysis, type Grid } from "./dc-sweep";
 import { definitions } from "./components";
@@ -16,7 +17,13 @@ export function measurement(value: number, unit: string) {
 
 export type CheckedDC = ReturnType<typeof checkedResults>[number];
 
-export function currentDirection(kind: string, transient = false) {
+export function phaseLabel(phase: number | null) {
+  return phase === null ? "∠ —" : "∠ " + Number(phase.toFixed(5)) + "°";
+}
+
+export function currentDirection(kind: string, transient = false, ac = false) {
+  if (ac && kind === definitions.current.kind) return "+ → − · AC sensor";
+  if (ac && kind === definitions.capacitor.kind) return "1 → 2 · AC sensor";
   if (transient && kind === definitions.current.kind) return "+ → − · ngspice";
   if (transient && kind === definitions.capacitor.kind) return "1 → 2 · ngspice";
   if (kind === definitions.diode.kind) return "VAK · into A";
@@ -31,15 +38,17 @@ export function currentDirection(kind: string, transient = false) {
   return "1 → 2 · Ohm’s law";
 }
 
-function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) => void, grid?: Grid | Timeline) {
+function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) => void, grid?: Grid | Timeline | Spectrum) {
+  const ac = grid?.kind === "ac";
+  const gain = ac && grid.reference[0].toUpperCase() === "V";
   const timed = grid?.kind === "tran";
   let data = points[0];
   const tools = document.createElement("div");
   tools.className = "sweep-tools";
   const picker = document.createElement("select");
-  picker.setAttribute("aria-label", timed ? "Time sample" : "Sweep point");
+  picker.setAttribute("aria-label", ac ? "Frequency sample" : timed ? "Time sample" : "Sweep point");
   const device = document.createElement("select");
-  device.setAttribute("aria-label", timed ? "Transient device" : "Sweep device");
+  device.setAttribute("aria-label", ac ? "AC device" : timed ? "Transient device" : "Sweep device");
   let view = grid ? 2 : 0;
   function select(index: number) {
     picker.selectedIndex = index;
@@ -50,15 +59,15 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
     table.tBodies[0].rows[index].querySelector("button")!.setAttribute("aria-pressed", "true");
   }
   if (grid) {
-    tools.append(timed ? "Sample" : "Point", picker, device);
+    tools.append(ac ? "Frequency" : timed ? "Sample" : "Point", picker, device);
     for (const [index, p] of points.entries()) {
-      picker.add(new Option((index + 1) + " · " + (timed ? "" : grid.reference + " = ") + measurement(p.bias!, grid.unit)));
+      picker.add(new Option((index + 1) + " · " + (timed || ac ? "" : grid.reference + " = ") + measurement(p.bias!, grid.unit)));
     }
-    for (const part of data.devices) device.add(new Option(part.reference + " · " + currentDirection(part.kind, timed), part.id));
-    if (!timed) device.value = grid.spec.source_id;
+    for (const part of data.devices) device.add(new Option(part.reference + " · " + currentDirection(part.kind, timed, ac), part.id));
+    if (!timed && !ac) device.value = grid.spec.source_id;
     else {
       const storage = data.devices.find(p => p.kind === definitions.capacitor.kind || p.kind === definitions.inductor.kind);
-      device.value = storage?.id ?? grid.spec.pulse?.source_id ?? data.devices[0].id;
+      device.value = storage?.id ?? (ac ? grid.spec.source_id : grid.spec.pulse?.source_id) ?? data.devices[0].id;
     }
     picker.onchange = () => {
       select(picker.selectedIndex);
@@ -70,18 +79,26 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
   const controls = document.createElement("div");
   controls.className = "dc-views";
   controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", timed ? "Transient result view" : "DC result view");
-  const buttons = (grid ? ["SPICE", "Devices", timed ? "Time" : "Sweep"] : ["SPICE", "Devices"]).map((title, index) => {
+  controls.setAttribute("aria-label", ac ? "AC result view" : timed ? "Transient result view" : "DC result view");
+  const buttons = (grid ? ["SPICE", "Devices", ac ? "Frequency" : timed ? "Time" : "Sweep"] : ["SPICE", "Devices"]).map((title, index) => {
     const button = document.createElement("button");
     button.textContent = title;
     button.onclick = () => render(index);
     controls.append(button);
     return button;
   });
-  function reading(row: HTMLTableRowElement, value: number, unit: string) {
+  function reading(row: HTMLTableRowElement, value: number, unit: string, phase?: number | null) {
     const cell = row.insertCell();
     cell.textContent = measurement(value, unit);
     cell.title = value + " " + unit;
+    if (phase !== undefined) {
+      cell.className = "ac-value";
+      const label = document.createElement("span");
+      label.className = "ac-angle";
+      label.textContent = " " + phaseLabel(phase);
+      cell.append(label);
+      cell.title += phase === null ? " · Phase undefined at zero" : " · " + phase + "°";
+    }
   }
   function render(index: number) {
     view = index;
@@ -89,15 +106,16 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
     const sweep = view === 2;
     device.hidden = !sweep;
     buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === view)));
-    if (timed && table.parentElement) table.parentElement.scrollTop = 0;
+    if ((timed || ac) && table.parentElement) table.parentElement.scrollTop = 0;
     table.replaceChildren();
     table.classList.toggle("sweep-table", sweep);
     table.classList.toggle("devices", devices);
-    table.setAttribute("aria-label", timed ? (sweep ? "Transient readings" : devices ? "Transient devices" : "Transient vectors") : sweep ? "DC sweep readings" : devices ? "DC device readings" : "DC operating point");
+    table.setAttribute("aria-label", ac ? (sweep ? "AC response" : devices ? "AC devices" : "AC vectors") : timed ? (sweep ? "Transient readings" : devices ? "Transient devices" : "Transient vectors") : sweep ? "DC sweep readings" : devices ? "DC device readings" : "DC operating point");
     const head = table.createTHead().insertRow();
     const ref = data.devices[device.selectedIndex]?.reference;
-    const titles = sweep ? ["Point", timed ? "Time" : grid!.reference + " bias", ref + " voltage", ref + " current"] : devices ? ["Device", "Voltage", "Current", "Direction · Method"] :
+    const titles = sweep ? ["Point", ac ? "Frequency" : timed ? "Time" : grid!.reference + " bias", ref + " voltage", ref + " current"] : devices ? ["Device", "Voltage", "Current", "Direction · Method"] :
       ["SPICE vector", "Value", "Reference", "Device pins"];
+    if (sweep && gain) titles.push("Gain (dB)");
     for (const title of titles) {
       const column = document.createElement("th");
       column.scope = "col";
@@ -116,8 +134,15 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
         pick.onclick = () => select(i);
         row.insertCell().append(pick);
         reading(row, point.bias!, grid!.unit);
-        reading(row, part.voltage_v, "V");
-        reading(row, part.current_a, "A");
+        const angles = point.phases?.devices[part.id];
+        reading(row, part.voltage_v, "V", angles?.v);
+        reading(row, part.current_a, "A", angles?.i);
+        if (gain) {
+          const db = 20 * (Math.log10(part.voltage_v) - Math.log10(grid.spec.magnitude));
+          const cell = row.insertCell();
+          cell.textContent = Number.isFinite(db) ? String(Number(db.toFixed(6))) : "−∞";
+          cell.title = "Voltage magnitude across " + part.reference + " relative to " + grid.reference;
+        }
       }
     } else if (devices) {
       for (const part of data.devices) {
@@ -126,24 +151,25 @@ function readingsTable(points: CheckedDC[], updateProbes: (result: CheckedDC) =>
         const label = row.insertCell();
         label.textContent = part.reference;
         label.title = "Component ID · " + part.id;
-        reading(row, part.voltage_v, "V");
-        reading(row, part.current_a, "A");
-        row.insertCell().textContent = currentDirection(part.kind, timed);
+        const angles = data.phases?.devices[part.id];
+        reading(row, part.voltage_v, "V", angles?.v);
+        reading(row, part.current_a, "A", angles?.i);
+        row.insertCell().textContent = currentDirection(part.kind, timed, ac);
       }
     } else {
       for (const { name, value, pins, type } of data.rows) {
         const row = body.insertRow();
         const voltage = name.startsWith("v(");
         row.insertCell().textContent = name.toUpperCase();
-        reading(row, value, voltage ? "V" : "A");
-        row.insertCell().textContent = voltage ? "Ground (0)" : type === "pmos" ? "PMOS · −ID" :
+        reading(row, value, voltage ? "V" : "A", data.phases?.vectors[name]);
+        row.insertCell().textContent = voltage ? "Ground (0)" : ac && name.startsWith("i(v.") ? "Into " + pins[0] : type === "pmos" ? "PMOS · −ID" :
           type ? "Into " + pins[0].split(".")[1] : name.startsWith("i(l") || name.startsWith("i(@c") ? "Into pin 1" : "Into source (+)";
         row.insertCell().textContent = pins.join(" · ");
       }
     }
   }
   render(view);
-  if (timed) {
+  if (timed || ac) {
     const scroll = document.createElement("div");
     scroll.className = "time-data";
     scroll.append(table);
@@ -182,7 +208,7 @@ export function installOperatingPoint(
     }
   }
 
-  function fail(detail: string, title = analysis.grid()?.kind === "tran" ? "Transient unavailable" : analysis.grid() ? "DC sweep unavailable" : "DC operating point unavailable", record = "") {
+  function fail(detail: string, title = analysis.grid()?.kind === "ac" ? "AC analysis unavailable" : analysis.grid()?.kind === "tran" ? "Transient unavailable" : analysis.grid() ? "DC sweep unavailable" : "DC operating point unavailable", record = "") {
     // Keep the submitted snapshot so edits invalidate any diagnostic navigation.
     updateProbes();
     message("error", title, detail);
@@ -200,10 +226,11 @@ export function installOperatingPoint(
 
     const grid = analysis.grid();
     const timed = grid?.kind === "tran";
+    const ac = grid?.kind === "ac";
     const operation = grid?.kind ?? "op";
-    const name = timed ? "Transient analysis" : grid ? "DC sweep" : "DC operating point";
+    const name = ac ? "AC analysis" : timed ? "Transient analysis" : grid ? "DC sweep" : "DC operating point";
     const circuit = JSON.stringify(snapshot);
-    const body = grid ? JSON.stringify({ circuit: snapshot, [timed ? "transient" : "sweep"]: grid.spec }) : circuit;
+    const body = grid ? JSON.stringify({ circuit: snapshot, [ac ? "ac" : timed ? "transient" : "sweep"]: grid.spec }) : circuit;
     updateProbes();
     submitted = circuit;
     busy(true);
@@ -253,7 +280,7 @@ export function installOperatingPoint(
           return;
         }
         const version = data.version ? " · ngspice " + data.version : "";
-        fail(data.message, failureTitle(failure, timed), " " + failureRecord(failure) + version +
+        fail(data.message, failureTitle(failure, timed, ac), " " + failureRecord(failure) + version +
           " · " + path + " · Circuit revision " + data.revision);
         const evidence = document.createElement("div");
         evidence.className = "dc-evidence";
@@ -272,18 +299,21 @@ export function installOperatingPoint(
       const count = data.warnings.length;
       const note = count ? count + (count === 1 ? " wiring warning" : " wiring warnings") + " · Review Checks" :
         "All layers · ngspice " + data.version;
-      const title = timed ? "Transient · " + checked.length + " samples" :
+      const title = ac ? "AC · " + checked.length + (checked.length === 1 ? " frequency" : " frequencies") :
+        timed ? "Transient · " + checked.length + " samples" :
         grid ? grid.reference + " sweep · " + grid.count + " points" : name;
-      const pulse = timed && grid.reference ? grid.reference + " pulse · " : "";
-      const drive = timed && grid.drive ? grid.reference + " " + grid.drive + " · " : "";
+      const pulse = ac ? grid.reference + " · " + grid.spec.magnitude + (grid.reference[0].toUpperCase() === "V" ? " V " : " A ") + phaseLabel(grid.spec.phase_deg) + " · " : timed && grid.reference ? grid.reference + " pulse · " : "";
+      const drive = (ac || timed) && grid.drive ? grid.reference + " " + grid.drive + " · " : "";
       message(count ? "warning" : "ready", title, pulse + note);
       const [controls, ...tables] = readingsTable(checked, updateProbes, grid);
       results.prepend(controls);
       results.append(...tables);
       results.scrollTop = 0;
       updateProbes(checked[0]);
+      const execution = data.analysis === ".ac" && data.executed !== data.command ?
+        "Endpoints from " + data.executed + " · " : "";
       log("ready", name + " complete · ngspice " + data.version,
-        (grid ? grid.command + " · " : "") + drive + path + " · Circuit revision " + data.revision);
+        (grid ? grid.command + " · " : "") + execution + drive + path + " · Circuit revision " + data.revision);
     } catch (error) {
       if (submitted && error instanceof DOMException && error.name === "TimeoutError") {
         fail("The workspace did not respond in time. Check the local process before retrying.",
@@ -295,5 +325,5 @@ export function installOperatingPoint(
     }
   }
   play.onclick = run;
-  return { settings: analysis.settings, sweep: analysis.sweep, transient: analysis.transient, op: { label: "Run", run, disabled: () => play.disabled }, changed };
+  return { settings: analysis.settings, sweep: analysis.sweep, transient: analysis.transient, ac: analysis.ac, op: { label: "Run", run, disabled: () => play.disabled }, changed };
 }

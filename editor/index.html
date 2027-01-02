@@ -236,7 +236,7 @@
       <h3>Check ngspice</h3>
       <p>Open the local workspace with Start-PieSPICE.cmd or python -m core.workspace. Choose Simulate → Check ngspice to test two fixed reference circuits. See Log for the solver version, signed readings and record folder. Your drawing stays separate. Save your project before closing the workspace.</p>
       <h3>Understand a netlist</h3>
-      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds the selected analysis to the local solver input. Choose Simulate → DC sweep to vary an independent source. Enter the range or a single directive such as <code>.dc V1 0 1 0.1</code>. Choose Simulate → Transient for time samples. Set a time step and stop time or enter <code>.tran 20u 8m</code>. Choose a pulse drive for a time-varying input. Pick a point in Results to inspect its readings and probes. Use Analysis settings to return to .op. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
+      <p>A netlist describes the circuit in text. Open Circuit → View netlist to inspect all layers or export a .cir file. Run adds the selected analysis to the local solver input. Choose Simulate → DC sweep to vary an independent source. Enter the range or a single directive such as <code>.dc V1 0 1 0.1</code>. Choose Simulate → Transient for time samples. Set a time step and stop time or enter <code>.tran 20u 8m</code>. Choose a pulse drive for a time-varying input. Choose Simulate → AC analysis for frequency response. Select one AC source and enter a range or a directive such as <code>.ac dec 10 1 10k</code>. Pick a point in Results to inspect its readings and probes. Use Analysis settings to return to .op. In SPICE, <code>.param</code> defines a parameter, <code>.op</code> requests the DC operating point and <code>.tran</code> requests a transient analysis.</p>
       <h3>Review a simulation</h3>
       <p>In the local workspace, choose Run for a DC operating point across every layer. Results shows node voltages relative to ground and branch currents into source (+) or inductor pin 1. Switch to Devices for signed voltage drops and currents. Resistor currents use Ohm’s law. Ideal capacitors carry zero DC current. Ideal inductors have zero DC drop. Check the Log for the local run folder. After an edit, run again.</p>
       <p>When a run fails, read Results and Log. If Locate is available, inspect the reported connection and its layers. Review values, units and wiring before running again. A solver warning can block readings even if ngspice wrote a file.</p>
@@ -287,6 +287,7 @@
       <select id="analysis-kind">
         <option value="op">DC operating point · .op</option>
         <option value="dc">DC sweep · .dc</option>
+        <option value="ac">AC analysis · .ac</option>
         <option value="tran">Transient · .tran</option>
       </select>
       <section id="sweep-fields" hidden>
@@ -300,6 +301,23 @@
         <p id="sweep-help"></p>
         <label for="sweep-command">SPICE directive</label>
         <input id="sweep-command" spellcheck="false" autocomplete="off" maxlength="240" placeholder=".dc V1 0 1 0.1">
+      </section>
+      <section id="ac-fields" hidden>
+        <label for="ac-source">Small-signal source</label>
+        <select id="ac-source"></select>
+        <div class="ac-range">
+          <div><label for="ac-magnitude" id="ac-level-label">Magnitude</label><input id="ac-magnitude" maxlength="64"></div>
+          <div><label for="ac-phase">Phase (°)</label><input id="ac-phase" maxlength="32"></div>
+          <div><label for="ac-scale">Spacing</label><select id="ac-scale">
+            <option value="lin">Linear</option><option value="dec">Decade</option><option value="oct">Octave</option>
+          </select></div>
+          <div><label for="ac-points" id="ac-count-label">Points</label><input id="ac-points" inputmode="numeric" maxlength="6"></div>
+          <div><label for="ac-start">Start (Hz)</label><input id="ac-start" maxlength="64"></div>
+          <div><label for="ac-stop">Stop (Hz)</label><input id="ac-stop" maxlength="64"></div>
+        </div>
+        <label for="ac-command">SPICE directive</label>
+        <input id="ac-command" spellcheck="false" autocomplete="off" maxlength="180" placeholder=".ac dec 10 1 10k">
+        <p>Use k for kilo, Meg for mega and m for milli. The AC signal uses the DC bias as drawn.</p>
       </section>
       <section id="tran-fields" hidden>
         <div class="tran-range">

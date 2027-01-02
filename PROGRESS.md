@@ -153,6 +153,8 @@ Step 38 passed Ruff, strict TypeScript, 117/117 model tests, 163/163 solver and 
 
 The initial rename test selected a component on an inactive layer. Selecting Layer 2 first resolved the test. The first full Chrome run passed 145/146 tests because a new help example triggered the empty-workspace check. Clarified the example to identify the component directly. The independent console check reported a missing spinit file on the first pass. Pointing that process to the installed scripts directory removed the warning and gave the same values. No system settings changed.
 
+The [first Ubuntu check](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53306574539/attempts/1) passed 145/146 browser tests. The existing new-project test timed out waiting for Ctrl+O. It passed 12/12 local software-rendered repeats and the [Ubuntu rerun](https://github.com/Fearless-Nirvik007/PieSPICE-3D/actions/runs/53306574539/attempts/2). The cause remains uncertain. The rerun passed 145/146 browser tests with a different failure. A probe click immediately after switching to 2D left the resistor body selected. The probe test now waits for a stable target center across animation frames before its single click. It passed 12/12 local software-rendered repeats. No solver expectations or tolerances changed.
+
 The [sweep controls](docs/workspace.md#sweep-a-parameter) support one numeric field, 2–32 ordered cases and numeric constants local to the sweep. The editor runs validated numeric circuit copies sequentially. No general-purpose expression evaluation or measured-device validation is claimed.
 
 **Next step upon request** — Step 39. Import and export supported SPICE models.

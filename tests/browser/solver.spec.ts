@@ -218,12 +218,22 @@ test.describe("local solver workspace", () => {
   }
 
   async function center(page: Page, selector: string) {
-    // A view change replaces SVG children. Resolve and measure the current
-    // target in one browser operation, including horizontal or vertical wires.
-    return page.locator("#projection").evaluate((svg, query) => {
-      const box = svg.querySelector(query)?.getBoundingClientRect();
-      if (!box || (!box.width && !box.height)) throw new Error("Missing probe target " + query);
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    // Switching views can resize the grid after the first redraw. Re-resolve
+    // the target across frames before sending one real mouse or touch event.
+    return page.locator("#projection").evaluate(async (svg, query) => {
+      let previous: { x: number; y: number } | undefined;
+      for (let frame = 0; frame < 30; frame++) {
+        await new Promise(requestAnimationFrame);
+        const box = svg.querySelector(query)?.getBoundingClientRect();
+        if (!box || (!box.width && !box.height)) {
+          previous = undefined;
+          continue;
+        }
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        if (previous?.x === x && previous.y === y) return { x, y };
+        previous = { x, y };
+      }
+      throw new Error("Missing or moving probe target " + query);
     }, selector);
   }
 
